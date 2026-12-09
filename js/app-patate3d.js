@@ -12,12 +12,12 @@
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz' }, GLTF = null, accObj = {}, accLoad = {};
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz' }, GLTF = null, accObj = {}, accLoad = {};
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
     bleu: '#6fb0e8,#649ed1,#93c4ee,#5b90be,#3d6180,#5f97c8,#9ac8ef,#6b4a1e', noir: '#2a2a2e,#202024,#45454b,#18181b,#000000,#55555b,#7a7a82,#141414' };
-  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7 };
+  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0 };   /* gants : poignet et pastille gardent le crème du fichier */
   /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
      Par défaut la patate est nue. */
   var tenueLoc = 0;
@@ -90,9 +90,11 @@
     var tn = tenueGet();
     h += sec('tenue', 'Tenue');
     if (ouvert.tenue) {
-      h += '<div class="corps"><div class="cl"><button class="c' + (tn.cas ? ' act' : '') + '" data-tn="cas">Casquette</button><button class="c" disabled>Gants</button><button class="c" disabled>Chaussures</button></div>';
-      h += '<h4>Couleur</h4><div class="cl">';
+      h += '<div class="corps"><div class="cl"><button class="c' + (tn.cas ? ' act' : '') + '" data-tn="cas">Casquette</button><button class="c' + (tn.gan ? ' act' : '') + '" data-tn="gan">Gants</button><button class="c" disabled>Chaussures</button></div>';
+      h += '<h4>Casquette</h4><div class="cl">';
       Object.keys(COUL).forEach(function (c) { h += '<button class="c' + (tn.cas === c ? ' act' : '') + '" data-coul="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
+      h += '</div><h4>Gants</h4><div class="cl">';   /* 9 déc : couleur des gants à part ; pas de crème (se confondrait avec la manchette et l'ourson) */
+      Object.keys(COUL).forEach(function (c) { if (c !== 'crème') h += '<button class="c' + (tn.gan === c ? ' act' : '') + '" data-coulg="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
       h += '</div></div>';
     }
     h += sec('anim', 'Animation');
@@ -117,9 +119,11 @@
       else if (b.dataset.a === 'fete') { if (window.mascotteFete) window.mascotteFete(); else fete(); }   /* vraie fête : cœurs, visage de joie tenu 5 s, 4 sauts bras levés */   /* saut seul, quelle que soit l'humeur */
       else if (b.dataset.a === 'close') fermer();
       else if (b.dataset.sec) { ouvert[b.dataset.sec] = !ouvert[b.dataset.sec]; renderPanel(); }
-      else if (b.dataset.tn || b.dataset.coul) {   /* tenue : mettre / enlever la casquette, choisir sa couleur */
+      else if (b.dataset.tn || b.dataset.coul || b.dataset.coulg) {   /* tenue : mettre / enlever casquette et gants, choisir leur couleur */
         var tn = tenueGet();
         if (b.dataset.coul) { tn.cas = tn.casC = b.dataset.coul; }
+        else if (b.dataset.coulg) { tn.gan = tn.ganC = b.dataset.coulg; }
+        else if (b.dataset.tn === 'gan') { if (tn.gan) { tn.ganC = tn.gan; tn.gan = null; } else tn.gan = tn.ganC || 'jaune'; }   /* gants : jaune du Labo par défaut */
         else if (tn.cas) { tn.casC = tn.cas; tn.cas = null; }
         else tn.cas = tn.casC || 'rouge';
         tenueSet(tn); majTenue(); renderPanel();
@@ -141,20 +145,38 @@
       charger(ACC[k], 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
         .then(function (g) {
-          g.scene.traverse(function (m) { if (m.isMesh) { m.frustumCulled = false; m.material = m.material.clone(); m.material.roughness = 0.85; m.material.metalness = 0; tissu(m.material); } });
-          accObj[k] = g.scene; T.root.children[0].add(g.scene); majTenue();
+          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main'; m.frustumCulled = false; m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; tissu(m.material, vel); } });
+          if (k === 'gan') accObj[k] = lierMains(g.scene);
+          else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }
+          majTenue();
         })
         .catch(function (e) { accLoad[k] = 0; console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); });
     });
   }
-  function tissu(m) {   /* 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
+  function lierMains(sc) {   /* gants : maillage à os (copie des mains de bras0/bras1), raccroché au squelette de la patate par le nom des os -> il plie avec les doigts */
+    var pm = null; T.root.traverse(function (m) { if (!pm && m.isSkinnedMesh && m.name === 'bras0') pm = m; });
+    var ix = {}; pm.skeleton.bones.forEach(function (b, i) { ix[b.name] = i; });
+    var gr = sc.getObjectByName('gants'), ms = [];
+    gr.traverse(function (m) { if (m.isSkinnedMesh) ms.push(m); });
+    ms.forEach(function (m) {
+      var os = m.skeleton.bones.map(function (b) { return pm.skeleton.bones[ix[b.name]]; });
+      var inv = m.skeleton.bones.map(function (b) { return pm.skeleton.boneInverses[ix[b.name]]; });
+      m.bind(new T.THREE.Skeleton(os, inv), pm.bindMatrix);
+    });
+    gr.position.copy(pm.position); gr.quaternion.copy(pm.quaternion); gr.scale.copy(pm.scale);
+    pm.parent.add(gr); return gr;
+  }
+  function tissu(m, vel) {   /* vel (gant, 9 déc) : tricot mat, léger reflet velouté sur les bords. 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
     var C = T.THREE.ShaderChunk.lights_fragment_begin, B = 'vec3(1.0,0.913,0.855)', L = 'vec3(0.2126,0.7152,0.0722)';
     m.onBeforeCompile = function (sh) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', C
         .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color =' + B + ' * dot( directLight.color, ' + L + ' ) / dot( ' + B + ', ' + L + ' );')
         .replace('irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', '{ vec3 hI = getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ); irradiance += ' + B + ' * dot( hI, ' + L + ' ) / dot( ' + B + ', ' + L + ' ); }'));
+      if (vel) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
+        /* tricot : pas de reflet blanc (il ternissait le jaune), ombres adoucies par une lumière diffuse dans la laine (les petites ondulations ne font plus de taches), bords veloutés */
+        'outgoingLight = mix( totalDiffuse * vec3( 1.06, 1.0, 0.86 ) + totalEmissiveRadiance, diffuseColor.rgb, 0.36 ) + diffuseColor.rgb * 0.15 * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.2 );\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = function () { return 'tissu'; };
+    m.customProgramCacheKey = function () { return vel ? 'tissu-vel' : 'tissu'; };
   }
   function teinte(o, c) {
     var v = (COUL[c] || COUL.rouge).split(',');
