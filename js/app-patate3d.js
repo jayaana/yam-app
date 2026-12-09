@@ -20,6 +20,7 @@
       '#homeMascot{display:none!important}' +   /* plus de patate photos à l'Accueil */
       '#p3dBtn{position:absolute;left:-6px;top:-6px;z-index:5;min-width:44px;height:36px;padding:0 12px;border:0;border-radius:18px;background:#ff6f61;color:#fff;font:700 15px/36px "Lilita One","Fredoka",sans-serif;letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.25)}' +
       '#p3dBtn.on{background:#c4352a}' +
+      'html:not(.yam-fps-on) #p3dBtn,html:not(.yam-fps-on) #p3dPanel{display:none!important}' +   /* bouton « 3D » visible seulement en mode suivi des perf (appui sur le logo, app-fps.js) */
       '#p3dCanvas{position:absolute;left:50%;top:50%;width:220px;height:240px;margin:-120px 0 0 -110px;pointer-events:none;z-index:2}' +
       '#p3dPanel{position:fixed;left:8px;right:8px;top:380px;bottom:84px;overflow:auto;-webkit-overflow-scrolling:touch;z-index:9990;background:rgba(255,248,244,.97);color:#4a2a24;border-radius:16px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 13px/1.35 "Fredoka",sans-serif}' +
       '#p3dPanel[hidden]{display:none}' +
@@ -143,7 +144,7 @@
     var avK = [];   /* paupière haute en avance sur le cil (avancePaupiere), posée après le repos */
     var pliK = []; gltf.scene.traverse(function (o) { var d = o.isMesh && o.morphTargetDictionary; if (d && d.plisse !== undefined && /^(paupiere|paupiere_bas|cils_ouv)\d$/.test(o.name)) pliK.push([o.morphTargetInfluences, d.plisse]); });   /* plissé (malicieux) en saut : sous la moitié = repos ; les images de passage (globe visible entre peau et cil) sont sautées, comme la joie et le clignement */
     var fermes = []; gltf.scene.traverse(function (o) { if (o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary.ferme !== undefined) fermes.push([o, o.morphTargetDictionary.ferme, o.morphTargetDictionary.plisse]); });
-    var jyK = [], jpK = [], pbK = []; gltf.scene.traverse(function (o) { var d = o.isMesh && o.morphTargetDictionary; if (!d) return; if (d.jy_pre !== undefined) jyK.push([o, d.jy_pre]); if (d.jy_in !== undefined) jyK.push([o, d.jy_in]); if (/^paupiere\d$/.test(o.name) && d.joie !== undefined) jpK.push([o, d.joie]); if (/^paupiere_bas\d$/.test(o.name) && d.joie !== undefined) pbK.push([o, d.joie]); });
+    var jyK = [], jpK = [], pbK = [], eyK = []; gltf.scene.traverse(function (o) { var d = o.isMesh && o.morphTargetDictionary; if (!d) return; if (/^oeil\d/.test(o.name) && d.joie !== undefined) eyK.push([o, d.joie]); if (d.jy_pre !== undefined) jyK.push([o, d.jy_pre]); if (d.jy_in !== undefined) jyK.push([o, d.jy_in]); if (/^paupiere\d$/.test(o.name) && d.joie !== undefined) jpK.push([o, d.joie]); if (/^paupiere_bas\d$/.test(o.name) && d.joie !== undefined) pbK.push([o, d.joie]); });
     /* Joie : l'œil se fermait en 6 étapes (paupière jpaup qui descend + traits cil0/1_haut/bas) → bourrelet autour de l'œil (« cernes »).
        Œil de joie tout-ou-rien (comme le clignement) : ces pièces sont cachées, l'arc de l'œil fermé est posé dès la mi-fermeture. */
     var arcK = [], cilK = [];
@@ -163,6 +164,7 @@
         tp = pj < 0.5 ? 0 : 1;
         for (ji = 0; ji < jyK.length; ji++) jyK[ji][0].morphTargetInfluences[jyK[ji][1]] = 0;
         for (ji = 0; ji < jpK.length; ji++) jpK[ji][0].morphTargetInfluences[jpK[ji][1]] = tp;
+        for (ji = 0; ji < eyK.length; ji++) eyK[ji][0].morphTargetInfluences[eyK[ji][1]] = tp;   /* iris, cornée, reflets : recul tout-ou-rien avec la paupière (9 déc : joie lancée en fondu depuis la tristesse = clé linéaire, iris rentré dans le globe paupières ouvertes → yeux blancs ~0,15 s) */
         if (tp) { wj[dic.joie] = 1; for (ji = 0; ji < pbK.length; ji++) pbK[ji][0].morphTargetInfluences[pbK[ji][1]] = 1; }
       }
       for (ji = 0; ji < arcK.length; ji++) { var aw = arcK[ji][0], ad = arcK[ji][1]; aw[ad.joie] = pj >= 0.5 ? 1 : 0; aw[ad.jy_sous] = 0; aw[ad.jy_sur] = 0; }
@@ -255,6 +257,7 @@
         S.visible = rc.width > 0 && rc.bottom > 0 && rc.right > 0 && rc.top < window.innerHeight && rc.left < window.innerWidth;
       }
       if (document.hidden || !S.visible) return;
+      mixer.timeScale = S.hum === 'triste' && S.saut === -1 && !S.acts.bras_haut ? 0.6 : 1;   /* triste = ralenti, SAUF pendant un saut ou la fête : le saut (S.saut) n'est pas ralenti, bras et visage à 0,6 le rendaient saccadé */
       mixer.update(dt); finir(); fondus(); tenir(); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;

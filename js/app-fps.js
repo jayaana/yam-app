@@ -37,7 +37,7 @@
     })(last);
   }
   function stop() { cancelAnimationFrame(raf); if (box && box.parentNode) box.parentNode.removeChild(box); box = null; }
-  function set(v) { on = !!v; save(on); if (on) start(); else stop(); }
+  function set(v) { on = !!v; save(on); document.documentElement.classList.toggle('yam-fps-on', on); if (on) start(); else stop(); }   /* yam-fps-on : affiche le bouton « 3D » (app-patate3d.js) */
   window.yamFps = set;
 
   document.addEventListener('DOMContentLoaded', function () {
