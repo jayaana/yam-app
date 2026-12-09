@@ -48,7 +48,8 @@
   function renderPanel() {
     var h = '<div class="cl"><button class="c" data-a="close">Fermer</button></div>';
     h += '<h4>Clips</h4><div class="cl" id="p3dClips">';
-    if (T) T.names.forEach(function (n) { h += '<button class="c" data-clip="' + n + '">' + n.replace('expr_', '').replace('_', ' ') + '</button>'; });
+    var NOMS = { accroupi: 'plier pied gauche', expr_rire: 'content' };   /* libellés du panneau (le nom du clip ne change pas) */
+    if (T) T.names.forEach(function (n) { h += '<button class="c" data-clip="' + n + '">' + (NOMS[n] || n.replace('expr_', '').replace('_', ' ')) + '</button>'; });
     h += '<button class="c" data-a="saut">saut</button><button class="c" data-a="fete">fête</button>';
     h += '</div>';
     h += '<h4>Routine</h4><label><input type="checkbox" id="p3dRout"' + (S && S.routine ? ' checked' : '') + '> routine automatique (clignement, regard, sourire, salut)</label>';
@@ -116,10 +117,10 @@
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xfff4ea, 0xb9785a, 1.0));
-    var key = new THREE.DirectionalLight(0xfff6ee, 2.7); key.position.set(-1.6, 2.4, 3); scene.add(key);
-    var fill = new THREE.DirectionalLight(0xffc9b0, 0.6); fill.position.set(2.2, 0.2, 1.5); scene.add(fill);
-    var rim = new THREE.DirectionalLight(0xffe2c8, 1.1); rim.position.set(1.5, 1.2, -2.5); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0xfff0e0, 0xb04a28, 0.65));   /* 9 déc : éclairage plus contrasté sans pâlir (ombres chaudes, liseré orangé) */
+    var key = new THREE.DirectionalLight(0xfff6ee, 2.8); key.position.set(-1.6, 2.4, 3); scene.add(key);
+    var fill = new THREE.DirectionalLight(0xffc9b0, 0.55); fill.position.set(2.2, 0.2, 1.5); scene.add(fill);
+    var rim = new THREE.DirectionalLight(0xff8a60, 2.2); rim.position.set(1.5, 1.2, -2.5); scene.add(rim);
     var root = new THREE.Group(); root.add(gltf.scene); scene.add(root);
     var grainU = { value: 1 }, skinU = { we: { value: 0 }, wm: { value: 0 }, ws: { value: 0 }, wb: { value: 0 } }, corps = null;
     var noise = bruit(THREE), blancs = [];
@@ -569,7 +570,7 @@
     for (i = 0; i < n * n; i++) { var v = 93 + Math.floor((Math.random() + Math.random() + Math.random()) / 3 * 70); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
     var t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
-  var GRAIN_F = { value: [2.2, 1.4] };   /* force du grain fin / très fin (bruit centré sur 0,5 ; l'ancien décalage qui éclaircissait la peau est gardé en facteur fixe) */
+  var GRAIN_F = { value: [0, 0] };   /* peau lisse, SANS grain (9 déc : le grain faisait des taches de rousseur / peau sableuse) ; force du grain fin / très fin (bruit centré sur 0,5 ; l'ancien décalage qui éclaircissait la peau est gardé en facteur fixe) */
   function feutre(m, noise, gU, skU) {   /* grain de feutre fin : bruit mélangé selon trois axes dans l'espace du modèle (suit le squelette) */
     m.roughness = 0.72; if (m.sheen !== undefined) { m.sheen = 0.6; }
     m.onBeforeCompile = function (sh) {
@@ -583,7 +584,7 @@
       if (m.name === 'paupiere_joie') sh.vertexShader = sh.vertexShader.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\nvOP = transformed;vON = objectNormal;');   /* paupière de joie : tassée au repos, dépliée par les formes → le grain pris au repos s'étirait en rayures ; il suit ici la forme */
       if (skU && skU.pts) { sh.uniforms.uPt0 = skU.pts[0]; sh.uniforms.uPt1 = skU.pts[1]; sh.uniforms.uPt2 = skU.pts[2]; sh.uniforms.uPt3 = skU.pts[3]; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPt0;uniform vec4 uPt1;uniform vec4 uPt2;uniform vec4 uPt3;'); }
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;varying vec3 vON;uniform sampler2D uGrain;uniform float uGA;uniform vec2 uGF;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 w=pow(abs(normalize(vON)),vec3(4.0));w/=w.x+w.y+w.z;vec3 q=vOP*8.0;float g=texture2D(uGrain,q.yz).r*w.x+texture2D(uGrain,q.xz).r*w.y+texture2D(uGrain,q.xy).r*w.z-0.5;vec3 q2=vOP*17.0;float g2=texture2D(uGrain,q2.yz+0.37).r*w.x+texture2D(uGrain,q2.xz+0.61).r*w.y+texture2D(uGrain,q2.xy+0.13).r*w.z-0.5;diffuseColor.rgb*=mix(vec3(1.0),vec3(1.162,1.198,1.234),uGA)*(1.0+(g*uGF.x+g2*uGF.y)*uGA*vec3(0.8,1.0,1.25));}' + (skU && skU.pts ?
+        .replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 w=pow(abs(normalize(vON)),vec3(4.0));w/=w.x+w.y+w.z;vec3 q=vOP*8.0;float g=texture2D(uGrain,q.yz).r*w.x+texture2D(uGrain,q.xz).r*w.y+texture2D(uGrain,q.xy).r*w.z-0.5;vec3 q2=vOP*17.0;float g2=texture2D(uGrain,q2.yz+0.37).r*w.x+texture2D(uGrain,q2.xz+0.61).r*w.y+texture2D(uGrain,q2.xy+0.13).r*w.z-0.5;diffuseColor.rgb*=mix(vec3(1.0),vec3(1.162,1.198,1.234),uGA)*(1.0+(g*uGF.x+g2*uGF.y)*uGA);}' + (skU && skU.pts ?
           '\n{float a=0.0;a=max(a,1.0-smoothstep(uPt0.w*0.8,uPt0.w,distance(vOP,uPt0.xyz)));a=max(a,1.0-smoothstep(uPt1.w*0.8,uPt1.w,distance(vOP,uPt1.xyz)));a=max(a,1.0-smoothstep(uPt2.w*0.8,uPt2.w,distance(vOP,uPt2.xyz)));a=max(a,1.0-smoothstep(uPt3.w*0.8,uPt3.w,distance(vOP,uPt3.xyz)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0,0.93,0.90),a);}' : ''))
         .replace('#include <opaque_fragment>', '{float rim=pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.6);outgoingLight+=vec3(1.0,0.74,0.52)*rim*0.30*uGA;}\n#include <opaque_fragment>');
     };
