@@ -44,14 +44,16 @@
     /* copie locale rangée par couple : si un autre couple se connecte sur le même appareil, on oublie la tenue/casque/jauge de l'ancien */
     try {
       var lc = localStorage.getItem('yam_mascotte_couple');
-      if (lc && lc !== cid) { localStorage.removeItem(KEY_TENUE); localStorage.removeItem(KEY_CASQUE); localStorage.removeItem(KEY_JAUGE); shared.tenue = null; shared.casque = null; shared.jauge = null; shared.jmaj = 0; lastFetch = 0; force = true; }
+      if (lc && lc !== cid) { localStorage.removeItem(KEY_TENUE); localStorage.removeItem(KEY_CASQUE); localStorage.removeItem(KEY_JAUGE); localStorage.removeItem('yam_patate3d_tenue'); if (window.yamP3dTenue) window.yamP3dTenue({}, true); shared.tenue = null; shared.casque = null; shared.jauge = null; shared.jmaj = 0; lastFetch = 0; force = true; }
       if (lc !== cid) localStorage.setItem('yam_mascotte_couple', cid);
     } catch (e) {}
     if (!force && Date.now() - lastFetch < 30000) return;
     lastFetch = Date.now();
     var q = 'couple_id=eq.' + encodeURIComponent(cid) + '&select=tenue,casque';
-    sb2Fetch('patate', q + ',jauge,jauge_maj').then(function (rows) {
-      /* colonnes de la jauge absentes (SQL pas encore lancé) : on relit sans elles */
+    sb2Fetch('patate', q + ',jauge,jauge_maj,tenue3d').then(function (rows) {
+      /* colonne tenue3d (patate-5-tenue3d.sql) ou colonnes de la jauge absentes : on relit sans elles */
+      return Array.isArray(rows) ? rows : sb2Fetch('patate', q + ',jauge,jauge_maj');
+    }).then(function (rows) {
       return Array.isArray(rows) ? rows : sb2Fetch('patate', q);
     }).then(function (rows) {
       var r = Array.isArray(rows) && rows[0];
@@ -62,6 +64,7 @@
         if (t && (!shared.jmaj || t > shared.jmaj)) { shared.jauge = r.jauge; shared.jmaj = t; saveJauge(); }
       }
       shared.tenue = r.tenue; shared.casque = r.casque;
+      if ('tenue3d' in r && window.yamP3dTenue) window.yamP3dTenue(r.tenue3d);   /* patate 3D : tenue commune (casquette...) */
       /* mode photos : la tenue de l'autre/du serveur est appliquée à chaud (images repointées, patate floue le temps du chargement) */
       if (ok(r.tenue, TENUES) && home) home.tenue(r.tenue);
       try { if (ok(r.tenue, TENUES)) localStorage.setItem(KEY_TENUE, r.tenue); if (ok(r.casque, CASQUES)) localStorage.setItem(KEY_CASQUE, r.casque); } catch (e) {}
@@ -73,6 +76,12 @@
     if (!cid || typeof sb2Upsert !== 'function') return;
     return sb2Upsert('patate', { couple_id: cid, tenue: tenue(), casque: casque(), updated_at: new Date().toISOString() });
   }
+  /* tenue de la patate 3D (js/app-patate3d.js) : commune au couple, l'autre la reçoit en direct (canal patate) */
+  window.yamTenue3dPush = function (t) {
+    var cid = coupleId();
+    if (!cid || typeof sb2Upsert !== 'function') return;
+    sb2Upsert('patate', { couple_id: cid, tenue3d: t || {}, updated_at: new Date().toISOString() });
+  };
   /* ---- JAUGE DE CŒURS (commune au couple : colonnes jauge / jauge_maj de la table patate) ----
      Niveau en % au moment jauge_maj ; il se vide de 100 → 0 en 12 h. Chaque cœur ajoute 5 %.
      Humeur : fête 5 s (max atteint, ou palier du compteur jauge pleine) > musique (casque) > triste (< 15 %) > repos. */

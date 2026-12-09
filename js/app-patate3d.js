@@ -11,6 +11,25 @@
   var btn, panel, stats, canvas, clipBox;
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
+  /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz' }, GLTF = null, accObj = {}, accLoad = {};
+  var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
+    jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
+    rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
+    bleu: '#6fb0e8,#649ed1,#93c4ee,#5b90be,#3d6180,#5f97c8,#9ac8ef,#6b4a1e', noir: '#2a2a2e,#202024,#45454b,#18181b,#000000,#55555b,#7a7a82,#141414' };
+  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7 };
+  /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
+     Par défaut la patate est nue. */
+  var tenueLoc = 0;
+  function tenueGet() { try { var t = JSON.parse(localStorage.getItem(TENUE_KEY)); return t && typeof t === 'object' ? t : {}; } catch (e) { return {}; } }
+  function tenueSet(t) { try { localStorage.setItem(TENUE_KEY, JSON.stringify(t)); } catch (e) {} tenueLoc = Date.now(); if (window.yamTenue3dPush) window.yamTenue3dPush(t); }
+  window.yamP3dTenue = function (t, force) {   /* tenue reçue du serveur (l'autre l'a changée, ou chargement) */
+    if (!force && Date.now() - tenueLoc < 2500) return;   /* notre propre clic pas encore relu : on ne revient pas en arrière */
+    t = t && typeof t === 'object' ? t : {};
+    if (JSON.stringify(t) === JSON.stringify(tenueGet())) return;
+    try { localStorage.setItem(TENUE_KEY, JSON.stringify(t)); } catch (e) {}
+    majTenue(); if (panelOpen) renderPanel();
+  };
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   /* ---------- interface : bouton + panneau ---------- */
@@ -29,7 +48,11 @@
       '#p3dPanel button.c{min-height:40px;padding:0 12px;border:0;border-radius:12px;background:#ffd9d0;color:#7a2418;font:700 13px "Fredoka",sans-serif}' +
       '#p3dPanel button.c.act{background:#ff6f61;color:#fff}' +
       '#p3dPanel pre{margin:0;white-space:pre-wrap;font:600 12px/1.45 ui-monospace,Menlo,monospace}' +
-      '#p3dPanel label{display:flex;gap:8px;align-items:center;min-height:36px}';
+      '#p3dPanel label{display:flex;gap:8px;align-items:center;min-height:36px}' +
+      '#p3dPanel button.sec{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:8px;padding:0 12px;border:0;border-radius:12px;background:#ffe9e2;color:#c4352a;font:700 15px "Lilita One","Fredoka",sans-serif}' +
+      '#p3dPanel button.sec svg{width:18px;height:18px;transition:transform .2s}#p3dPanel button.sec.ouv svg{transform:rotate(180deg)}' +
+      '#p3dPanel .corps{padding:4px 2px 2px}#p3dPanel button.c:disabled{opacity:.45}' +
+      '#p3dPanel .pt{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:50%;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}';
     document.head.appendChild(s);
   }
   function build() {
@@ -39,23 +62,49 @@
     btn = document.createElement('button'); btn.id = 'p3dBtn'; btn.type = 'button'; btn.textContent = '3D'; btn.setAttribute('aria-label', 'Patate en 3D (test)');
     par.appendChild(btn);
     panel = document.createElement('div'); panel.id = 'p3dPanel'; panel.hidden = true; document.body.appendChild(panel);
-    btn.addEventListener('click', function () { if (!on) activer(); else if (!panelOpen) { panelOpen = true; placePanel(); panel.hidden = false; renderPanel(); } else { panelOpen = false; panel.hidden = true; } });
+    btn.addEventListener('click', function () { if (!on) activer(); else if (!panelOpen) { panelOpen = true; ouvert = { tenue: false, anim: false }; placePanel(); panel.hidden = false; renderPanel(); } else fermer(); });
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    /* le panneau se ferme dès qu'on ouvre autre chose (Maison, musique, onglet, réglages, appli en arrière-plan) */
+    document.addEventListener('click', function (e) {
+      if (!panelOpen) return; var t = e.target;
+      if (t && t.closest && (t.closest('#p3dPanel') || t.closest('#p3dBtn') || t.closest('#p3dCanvas'))) return;
+      fermer();
+    }, true);
+    if ('MutationObserver' in window) new MutationObserver(function () {
+      var h = document.documentElement; if (panelOpen && (h.getAttribute('data-yam-tab') !== 'home' || h.hasAttribute('data-yam-settings'))) fermer();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-yam-tab', 'data-yam-settings'] });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) fermer(); });
     return true;
   }
-  function placePanel() {   /* le panneau se pose SOUS la patate pour qu'on la voie bouger */
+  function fermer() { if (!panelOpen) return; panelOpen = false; panel.hidden = true; }
+  function placePanel() {   /* le panneau se pose SOUS la patate pour qu'on la voie bouger, et AU-DESSUS du bloc noir des perf (app-fps.js, en bas à gauche) */
     var b = canvas ? canvas.getBoundingClientRect().bottom : 380; panel.style.top = Math.round(b + 4) + 'px';
+    var f = document.getElementById('yamFps'), r = f ? f.getBoundingClientRect() : null;
+    panel.style.bottom = (r && r.height ? Math.round(window.innerHeight - r.top + 6) : 84) + 'px';
   }
+  var ouvert = { tenue: false, anim: false };   /* catégories fermées à l'ouverture */
   function renderPanel() {
+    var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    function sec(id, nom) { return '<button class="sec' + (ouvert[id] ? ' ouv' : '') + '" data-sec="' + id + '">' + nom + CHEV + '</button>'; }
     var h = '<div class="cl"><button class="c" data-a="close">Fermer</button></div>';
-    h += '<h4>Clips</h4><div class="cl" id="p3dClips">';
-    var NOMS = { accroupi: 'plier pied gauche', expr_rire: 'content' };   /* libellés du panneau (le nom du clip ne change pas) */
-    if (T) T.names.forEach(function (n) { h += '<button class="c" data-clip="' + n + '">' + (NOMS[n] || n.replace('expr_', '').replace('_', ' ')) + '</button>'; });
-    h += '<button class="c" data-a="saut">saut</button><button class="c" data-a="fete">fête</button>';
-    h += '</div>';
-    h += '<h4>Routine</h4><label><input type="checkbox" id="p3dRout"' + (S && S.routine ? ' checked' : '') + '> routine automatique (clignement, regard, sourire, salut)</label>';
-    h += '<label><input type="checkbox" id="p3dGrain"' + (S && S.grain ? ' checked' : '') + '> grain de feutre</label>';
-    h += '<h4>Mesures</h4><pre id="p3dStats"></pre>';
+    var tn = tenueGet();
+    h += sec('tenue', 'Tenue');
+    if (ouvert.tenue) {
+      h += '<div class="corps"><div class="cl"><button class="c' + (tn.cas ? ' act' : '') + '" data-tn="cas">Casquette</button><button class="c" disabled>Gants</button><button class="c" disabled>Chaussures</button></div>';
+      h += '<h4>Couleur</h4><div class="cl">';
+      Object.keys(COUL).forEach(function (c) { h += '<button class="c' + (tn.cas === c ? ' act' : '') + '" data-coul="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
+      h += '</div></div>';
+    }
+    h += sec('anim', 'Animation');
+    if (ouvert.anim) {
+      h += '<div class="corps"><div class="cl" id="p3dClips">';
+      var NOMS = { accroupi: 'plier pied gauche', expr_rire: 'content' };   /* libellés du panneau (le nom du clip ne change pas) */
+      if (T) T.names.forEach(function (n) { h += '<button class="c" data-clip="' + n + '">' + (NOMS[n] || n.replace('expr_', '').replace('_', ' ')) + '</button>'; });
+      h += '<button class="c" data-a="saut">saut</button><button class="c" data-a="fete">fête</button></div>';
+      h += '<label><input type="checkbox" id="p3dRout"' + (S && S.routine ? ' checked' : '') + '> routine</label>';
+      h += '<label><input type="checkbox" id="p3dGrain"' + (S && S.grain ? ' checked' : '') + '> grain de feutre</label>';
+      h += '<h4>Mesures</h4><pre id="p3dStats"></pre></div>';
+    }
     panel.innerHTML = h; stats = document.getElementById('p3dStats'); majStats();
   }
   panel_events();
@@ -66,13 +115,50 @@
       if (b.dataset.clip) jouer(b.dataset.clip, true);
       else if (b.dataset.a === 'saut') { if (S && !S.acts.bras_haut) { if (S.saut === -1) S.saut = 0; visageJoie(); } }   /* saut + visage de joie, quelle que soit l'humeur */
       else if (b.dataset.a === 'fete') { if (window.mascotteFete) window.mascotteFete(); else fete(); }   /* vraie fête : cœurs, visage de joie tenu 5 s, 4 sauts bras levés */   /* saut seul, quelle que soit l'humeur */
-      else if (b.dataset.a === 'close') { panelOpen = false; panel.hidden = true; }
+      else if (b.dataset.a === 'close') fermer();
+      else if (b.dataset.sec) { ouvert[b.dataset.sec] = !ouvert[b.dataset.sec]; renderPanel(); }
+      else if (b.dataset.tn || b.dataset.coul) {   /* tenue : mettre / enlever la casquette, choisir sa couleur */
+        var tn = tenueGet();
+        if (b.dataset.coul) { tn.cas = tn.casC = b.dataset.coul; }
+        else if (tn.cas) { tn.casC = tn.cas; tn.cas = null; }
+        else tn.cas = tn.casC || 'rouge';
+        tenueSet(tn); majTenue(); renderPanel();
+      }
     });
     document.addEventListener('change', function (e) {
       if (!e.target) return;
       if (e.target.id === 'p3dRout') { S.routine = e.target.checked; if (S.routine) planning(); }
       if (e.target.id === 'p3dGrain') { S.grain = e.target.checked; if (S.grainU) S.grainU.value = S.grain ? 1 : 0; }
     });
+  }
+  function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
+    if (!T) return; var t = tenueGet();
+    Object.keys(ACC).forEach(function (k) {
+      var c = t[k], o = accObj[k];
+      if (!c) { if (o) o.visible = false; return; }
+      if (o) { o.visible = true; teinte(o, c); return; }
+      if (accLoad[k]) return; accLoad[k] = 1;
+      charger(ACC[k], 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+        .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
+        .then(function (g) {
+          g.scene.traverse(function (m) { if (m.isMesh) { m.frustumCulled = false; m.material = m.material.clone(); m.material.roughness = 0.85; m.material.metalness = 0; tissu(m.material); } });
+          accObj[k] = g.scene; T.root.children[0].add(g.scene); majTenue();
+        })
+        .catch(function (e) { accLoad[k] = 0; console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); });
+    });
+  }
+  function tissu(m) {   /* 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
+    var C = T.THREE.ShaderChunk.lights_fragment_begin, B = 'vec3(1.0,0.913,0.855)', L = 'vec3(0.2126,0.7152,0.0722)';
+    m.onBeforeCompile = function (sh) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', C
+        .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color =' + B + ' * dot( directLight.color, ' + L + ' ) / dot( ' + B + ', ' + L + ' );')
+        .replace('irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', '{ vec3 hI = getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ); irradiance += ' + B + ' * dot( hI, ' + L + ' ) / dot( ' + B + ', ' + L + ' ); }'));
+    };
+    m.customProgramCacheKey = function () { return 'tissu'; };
+  }
+  function teinte(o, c) {
+    var v = (COUL[c] || COUL.rouge).split(',');
+    o.traverse(function (m) { if (m.isMesh && MAT_K[m.material.name] !== undefined) m.material.color.set(v[MAT_K[m.material.name]]); });
   }
   function mo(x) { return (x / 1048576).toFixed(1) + ' Mo'; }
   function majStats() {
@@ -95,7 +181,7 @@
     if (loading) return; loading = true; lsSet(true);
     btn.textContent = '...'; var t0 = performance.now();
     Promise.all([import('./vendor/three.module.js'), import('./vendor/GLTFLoader.js')]).then(function (mods) {
-      var THREE = mods[0], GLTFLoader = mods[1].GLTFLoader;
+      var THREE = mods[0], GLTFLoader = GLTF = mods[1].GLTFLoader;
       return charger(GLB, 3).then(function (gz) {
         M.gz = gz.byteLength; M.tFetch = performance.now() - t0; var t1 = performance.now();
         if (typeof DecompressionStream === 'undefined') throw new Error('décompression non supportée');
@@ -236,6 +322,7 @@
     S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0 };
     on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F };
     baseMaj(); mixer.update(0); avK = avancePaupiere(THREE, gltf.scene) || [];
+    majTenue();
     /* Fin d'un clip traitée APRÈS mixer.update : arrêter une action (et changer le repos) pendant la mise à jour réordonne la liste des actions
        en cours → une autre action (ex. la joie, quand un regard finit pendant elle) était sautée une image : yeux rouverts 1 image (« clignement parasite »). */
     var finis = [];
