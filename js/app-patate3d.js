@@ -1,23 +1,25 @@
 /* ============================================================
    app-patate3d.js — patate en 3D de l'Accueil (seule patate de l'Accueil, les photos n'y sont plus)
-   Chargée au démarrage : three.js + modèle (assets/patate3d/patate-v5.glb.gz).
+   Chargée au démarrage : three.js + modèle (assets/patate3d/patate-v7f.glb.gz).
    Humeur décidée par js/app-mascotte.js (window.yamP3d.humeur / joie). Bouton « 3D » : panneau de test (un bouton par clip + mesures).
    ============================================================ */
 (function () {
   'use strict';
-  var KEY = 'yam_patate3d', GLB = 'assets/patate3d/patate-v5.glb.gz';
+  var KEY = 'yam_patate3d', GLB = 'assets/patate3d/patate-v7f.glb.gz';
   var host = null, T = null, S = null, on = false, loading = false, panelOpen = false;
   var M = { gz: 0, raw: 0, tFetch: 0, tUnzip: 0, tParse: 0, tFirst: 0, fps: 0, worst: 0, frames: 0, heap: 0 };
   var btn, panel, stats, canvas, clipBox;
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz' }, GLTF = null, accObj = {}, accLoad = {};
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
-    bleu: '#6fb0e8,#649ed1,#93c4ee,#5b90be,#3d6180,#5f97c8,#9ac8ef,#6b4a1e', noir: '#2a2a2e,#202024,#45454b,#18181b,#000000,#55555b,#7a7a82,#141414' };
-  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0 };   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
+    bleu: '#6fb0e8,#649ed1,#93c4ee,#5b90be,#3d6180,#5f97c8,#9ac8ef,#6b4a1e', vert: '#81b75f,#729d57,#98c47c,#678554,#3c4a33,#6c9156,#9dc782,#6b4a1e', noir: '#2a2a2e,#202024,#45454b,#18181b,#000000,#55555b,#7a7a82,#141414' };
+  var COUL_H = { vert: '#80a16b', 'crème': '#e8d2a6', jaune: '#e3c64a', rouge: '#d9485a', rose: '#f297b2', bleu: '#74a9dc', noir: '#3b3b41' };   /* haut (10 déc) : feutrine verte de l'image modèle ; col et boutons gardent leur couleur ; noir = assorti aux autres accessoires ; 11 déc : crème un peu plus foncé que le col pour qu'il reste visible */
+  var COUL_S = { 'crème': '#ffeac0,#f9e8c7', jaune: '#fbdc5a,#f9e39b', rouge: '#f45266,#eca3a9', rose: '#ff96b0,#ffbdcb', bleu: '#85bdf2,#b8d4f3', vert: '#91b579,#a6c691', noir: '#44444a,#5a5a61' };   /* short (10 déc) : velours côtelé crème de l'image modèle ; corps, revers un peu plus clair ; la corde garde sa couleur ; 11 déc : couleurs réglées pour que le rendu du short ait l'éclat du haut de même couleur (mesuré) */
+  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1 };   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
   /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
      Par défaut la patate est nue. */
   var tenueLoc = 0;
@@ -90,13 +92,17 @@
     var tn = tenueGet();
     h += sec('tenue', 'Tenue');
     if (ouvert.tenue) {
-      h += '<div class="corps"><div class="cl"><button class="c' + (tn.cas ? ' act' : '') + '" data-tn="cas">Casquette</button><button class="c' + (tn.gan ? ' act' : '') + '" data-tn="gan">Gants</button><button class="c' + (tn.cha ? ' act' : '') + '" data-tn="cha">Chaussures</button></div>';
+      h += '<div class="corps"><div class="cl"><button class="c' + (tn.cas ? ' act' : '') + '" data-tn="cas">Casquette</button><button class="c' + (tn.gan ? ' act' : '') + '" data-tn="gan">Gants</button><button class="c' + (tn.cha ? ' act' : '') + '" data-tn="cha">Chaussures</button><button class="c' + (tn.hau ? ' act' : '') + '" data-tn="hau">Haut</button><button class="c' + (tn.sho ? ' act' : '') + '" data-tn="sho">Short</button></div>';
       h += '<h4>Casquette</h4><div class="cl">';
       Object.keys(COUL).forEach(function (c) { h += '<button class="c' + (tn.cas === c ? ' act' : '') + '" data-coul="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
       h += '</div><h4>Gants</h4><div class="cl">';   /* 9 déc : couleur des gants à part ; pas de crème (se confondrait avec la manchette et l'ourson) */
       Object.keys(COUL).forEach(function (c) { if (c !== 'crème') h += '<button class="c' + (tn.gan === c ? ' act' : '') + '" data-coulg="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
       h += '</div><h4>Chaussures</h4><div class="cl">';   /* 9 déc : couleur des chaussures à part ; pas de crème (manchette et semelle crème) */
       Object.keys(COUL).forEach(function (c) { if (c !== 'crème') h += '<button class="c' + (tn.cha === c ? ' act' : '') + '" data-coulc="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
+      h += '</div><h4>Haut</h4><div class="cl">';
+      Object.keys(COUL_H).forEach(function (c) { h += '<button class="c' + (tn.hau === c ? ' act' : '') + '" data-coulh="' + c + '"><span class="pt" style="background:' + COUL_H[c] + '"></span>' + c + '</button>'; });
+      h += '</div><h4>Short</h4><div class="cl">';
+      Object.keys(COUL_S).forEach(function (c) { h += '<button class="c' + (tn.sho === c ? ' act' : '') + '" data-couls="' + c + '"><span class="pt" style="background:' + COUL_S[c].split(',')[0] + '"></span>' + c + '</button>'; });
       h += '</div></div>';
     }
     h += sec('anim', 'Animation');
@@ -121,11 +127,15 @@
       else if (b.dataset.a === 'fete') { if (window.mascotteFete) window.mascotteFete(); else fete(); }   /* vraie fête : cœurs, visage de joie tenu 5 s, 4 sauts bras levés */   /* saut seul, quelle que soit l'humeur */
       else if (b.dataset.a === 'close') fermer();
       else if (b.dataset.sec) { ouvert[b.dataset.sec] = !ouvert[b.dataset.sec]; renderPanel(); }
-      else if (b.dataset.tn || b.dataset.coul || b.dataset.coulg || b.dataset.coulc) {   /* tenue : mettre / enlever casquette, gants, chaussures, choisir leur couleur */
+      else if (b.dataset.tn || b.dataset.coul || b.dataset.coulg || b.dataset.coulc || b.dataset.coulh || b.dataset.couls) {   /* tenue : mettre / enlever casquette, gants, chaussures, choisir leur couleur */
         var tn = tenueGet();
         if (b.dataset.coul) { tn.cas = tn.casC = b.dataset.coul; }
         else if (b.dataset.coulg) { tn.gan = tn.ganC = b.dataset.coulg; }
         else if (b.dataset.coulc) { tn.cha = tn.chaC = b.dataset.coulc; }
+        else if (b.dataset.coulh) { tn.hau = tn.hauC = b.dataset.coulh; }
+        else if (b.dataset.couls) { tn.sho = tn.shoC = b.dataset.couls; }
+        else if (b.dataset.tn === 'sho') { if (tn.sho) { tn.shoC = tn.sho; tn.sho = null; } else tn.sho = tn.shoC || 'crème'; }   /* short : crème de l'image modèle par défaut */
+        else if (b.dataset.tn === 'hau') { if (tn.hau) { tn.hauC = tn.hau; tn.hau = null; } else tn.hau = tn.hauC || 'vert'; }   /* haut : vert de l'image modèle par défaut */
         else if (b.dataset.tn === 'cha') { if (tn.cha) { tn.chaC = tn.cha; tn.cha = null; } else tn.cha = tn.chaC || 'jaune'; }   /* chaussures : jaune du Labo par défaut */
         else if (b.dataset.tn === 'gan') { if (tn.gan) { tn.ganC = tn.gan; tn.gan = null; } else tn.gan = tn.ganC || 'jaune'; }   /* gants : jaune du Labo par défaut */
         else if (tn.cas) { tn.casC = tn.cas; tn.cas = null; }
@@ -144,13 +154,13 @@
     Object.keys(ACC).forEach(function (k) {
       var c = t[k], o = accObj[k];
       if (!c) { if (o) o.visible = false; return; }
-      if (o) { o.visible = true; teinte(o, c); return; }
+      if (o) { o.visible = true; teinte(o, c, k === 'hau' ? COUL_H : k === 'sho' ? COUL_S : COUL); return; }
       if (accLoad[k]) return; accLoad[k] = 1;
       charger(ACC[k], 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
         .then(function (g) {
-          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main'; m.frustumCulled = false; m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; tissu(m.material, vel); } });
-          if (k === 'gan' || k === 'cha') accObj[k] = lierOs(g.scene, k === 'gan' ? 'gants' : 'chaussures');
+          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; tissu(m.material, vel, k === 'hau' && vel ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps'); } });
+          if (k === 'gan' || k === 'cha' || k === 'hau' || k === 'sho') accObj[k] = lierOs(g.scene, { gan: 'gants', cha: 'chaussures', hau: 'haut', sho: 'short' }[k]);
           else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }
           majTenue();
         })
@@ -170,20 +180,39 @@
     gr.position.copy(pm.position); gr.quaternion.copy(pm.quaternion); gr.scale.copy(pm.scale);
     pm.parent.add(gr); return gr;
   }
-  function tissu(m, vel) {   /* vel (gant, 9 déc) : tricot mat, léger reflet velouté sur les bords. 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
+  var OMB = { dir: [-0.8, 3, 1.4], taille: 1024, flou: 4, biais: -0.0005, force: 0.7, fade: [0.0, 0.15] }, OMB_C = /^(hau_col)$/, OMB_R = /^(hau_corps)$/;   /* ombres portées (11 déc) : qui projette (OMB_C), qui reçoit (OMB_R), par nom de pièce ou de matériau ; force = part de la lumière retirée au plus noir de l'ombre ; seulement le col sur le haut (11 déc : ombre de la corde sur le short essayée puis refusée, les autres ombres abandonnées) */
+  function ombre(m) { var n = m.material && m.material.name; if (OMB_C.test(m.name) || OMB_C.test(n)) m.castShadow = true; if (OMB_R.test(m.name) || OMB_R.test(n)) m.receiveShadow = true; }
+  function tissu(m, vel, feut, cot) {   /* cot (short, 10 déc) : velours côtelé, côtes verticales autour de l'axe du corps (relief dessiné, pas de sommets en plus) */   /* feut (haut, 10 déc) : grain de feutrine (teinte et léger relief), sur le vêtement seulement, la peau reste lisse */   /* vel (gant, 9 déc) : tricot mat, léger reflet velouté sur les bords. 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
     var C = T.THREE.ShaderChunk.lights_fragment_begin, B = 'vec3(1.0,0.913,0.855)', L = 'vec3(0.2126,0.7152,0.0722)';
+    var hab = /^(hau_|sho_)/.test(m.name);   /* 11 déc : haut et short sans couleur brute (36 %) ni lueur des bords (elles faisaient « ballon de baudruche ») ; grain de feutrine en marbrures visibles, côtes plus marquées ; gants inchangés */
+    var env = /^sho_(corps|revers)$/.test(m.name);
+    var gc = m.name === 'hau_col';   /* 11 déc : col blanc moins granuleux (avis utilisateur) : grain de feutrine à 40 % (teinte et relief) */   /* 11 déc : short éclairé « enveloppant » (forme de bol tournée vers le bas, la lumière venue d'en haut à gauche le laissait sombre) ; crème rapproché du beige pêche du modèle (mesuré) */
     m.onBeforeCompile = function (sh) {
+      if (env) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + 0.6 ) / 1.6 );'));
+      if (cot) {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOPc = position;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPc;float hCo;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\n{float a=atan(vOPc.x-0.0055,vOPc.z-0.0345)*17.5;float k=clamp(1.6-fwidth(a)*2.2,0.0,1.0);float f=abs(fract(a)-0.5)*2.0;hCo=(1.0-f*f*f*f)*k;diffuseColor.rgb*=1.0-0.22*k+0.22*hCo;}')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(hCo)*r1+dFdy(hCo)*r2);normal=normalize(abs(dt)*normal-gr*0.0022);}');
+      }
+      if (feut) {
+        sh.uniforms.uGrainH = { value: feut };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPh;varying vec3 vONh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOPh = position;vONh = normal;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPh;varying vec3 vONh;uniform sampler2D uGrainH;float gFe;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 w=pow(abs(normalize(vONh)),vec3(4.0));w/=w.x+w.y+w.z;vec3 q=vOPh*9.0;float g=texture2D(uGrainH,q.yz).r*w.x+texture2D(uGrainH,q.xz).r*w.y+texture2D(uGrainH,q.xy).r*w.z-0.5;vec3 q2=vOPh*23.0;float g2=texture2D(uGrainH,q2.yz+0.37).r*w.x+texture2D(uGrainH,q2.xz+0.61).r*w.y+texture2D(uGrainH,q2.xy+0.13).r*w.z-0.5;vec3 q0=vOPh*0.5;float g0=texture2D(uGrainH,q0.yz+0.21).r*w.x+texture2D(uGrainH,q0.xz+0.47).r*w.y+texture2D(uGrainH,q0.xy+0.83).r*w.z-0.5;vec3 q1=vOPh*1.6;float g1=texture2D(uGrainH,q1.yz+0.71).r*w.x+texture2D(uGrainH,q1.xz+0.29).r*w.y+texture2D(uGrainH,q1.xy+0.53).r*w.z-0.5;gFe=g0*0.9+g1*0.6+(g*0.6+g2*0.55)*0.3;diffuseColor.rgb*=1.0+gFe*' + (gc ? '0.2' : '0.5') + ';}')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(gFe)*r1+dFdy(gFe)*r2);normal=normalize(abs(dt)*normal-gr*' + (gc ? '0.0028' : '0.007') + ');}');
+      }
       sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', C
         .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color =' + B + ' * dot( directLight.color, ' + L + ' ) / dot( ' + B + ', ' + L + ' );')
         .replace('irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', '{ vec3 hI = getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ); irradiance += ' + B + ' * dot( hI, ' + L + ' ) / dot( ' + B + ', ' + L + ' ); }'));
       if (vel) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
         /* tricot : pas de reflet blanc (il ternissait le jaune), ombres adoucies par une lumière diffuse dans la laine (les petites ondulations ne font plus de taches), bords veloutés */
-        'outgoingLight = mix( totalDiffuse * vec3( 1.06, 1.0, 0.86 ) + totalEmissiveRadiance, diffuseColor.rgb, 0.36 ) + diffuseColor.rgb * 0.15 * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.2 );\n#include <opaque_fragment>');
+        'outgoingLight = mix( totalDiffuse * vec3( 1.06, 1.0, 0.86 ) + totalEmissiveRadiance, diffuseColor.rgb, ' + (hab ? '0.08' : '0.36') + ' ) + diffuseColor.rgb * ' + (hab ? '0.0' : '0.15') + ' * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.2 );\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = function () { return vel ? 'tissu-vel' : 'tissu'; };
+    m.customProgramCacheKey = function () { return (vel ? 'tissu-vel' : 'tissu') + (hab ? '-hab' : '') + (env ? '-env' : '') + (feut ? '-feutre' + (gc ? '-col' : '') : '') + (cot ? '-cotes' : ''); };
   }
-  function teinte(o, c) {
-    var v = (COUL[c] || COUL.rouge).split(',');
+  function teinte(o, c, pal) {
+    pal = pal || COUL; var v = (pal[c] || pal[Object.keys(pal)[0]]).split(',');
     o.traverse(function (m) { if (m.isMesh && MAT_K[m.material.name] !== undefined) m.material.color.set(v[MAT_K[m.material.name]]); });
   }
   function mo(x) { return (x / 1048576).toFixed(1) + ' Mo'; }
@@ -229,17 +258,26 @@
     var W = 220, H = 240, dpr = Math.min(window.devicePixelRatio || 1, 3);
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   /* 11 déc : ombres portées douces : une lumière sans éclat (omb, venue d'en haut, devant, un peu à gauche) projette OMB_C ; sur OMB_R, son ombre atténue TOUTE la lumière (comme le modèle : ombre de contact sous le col, la corde, le short, les bras) */
+    var LB = THREE.ShaderChunk.lights_fragment_begin, OF = OMB.force.toFixed(3);
+    if (LB.indexOf('ombC') < 0) THREE.ShaderChunk.lights_fragment_begin = LB
+      .replace('IncidentLight directLight;', 'IncidentLight directLight;\nfloat ombC = 1.0;\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\nif ( receiveShadow ) ombC = 1.0 - ' + OF + ' * smoothstep( ' + OMB.fade[0].toFixed(3) + ', ' + OMB.fade[1].toFixed(3) + ', dot( nonPerturbedNormal, directionalLights[ 0 ].direction ) ) * ( 1.0 - getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] ) );\n#endif')
+      .replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*;/, '')
+      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= ombC;')
+      .replace('#if defined( RE_IndirectSpecular )', '#if defined( RE_IndirectDiffuse )\n\tirradiance *= ombC;\n#endif\n#if defined( RE_IndirectSpecular )');   /* une seule fois (le module three est partagé) ; omb = 1re lumière à ombre -> indice 0 ; effacée là où sa direction est rasante (sinon grain) */
     var scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xfff0e0, 0xb04a28, 0.65));   /* 9 déc : éclairage plus contrasté sans pâlir (ombres chaudes, liseré orangé) */
-    var key = new THREE.DirectionalLight(0xfff6ee, 2.8); key.position.set(-1.6, 2.4, 3); scene.add(key);
-    var fill = new THREE.DirectionalLight(0xffc9b0, 0.55); fill.position.set(2.2, 0.2, 1.5); scene.add(fill);
-    var rim = new THREE.DirectionalLight(0xff8a60, 2.2); rim.position.set(1.5, 1.2, -2.5); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0xfff0e0, 0xb04a28, 0.48));   /* 9 déc : éclairage plus contrasté sans pâlir (ombres chaudes, liseré orangé) */
+    var key = new THREE.DirectionalLight(0xfff6ee, 3.0); key.position.set(-3, 2.1, 1.6); scene.add(key);   /* 11 déc : lumière venue de la gauche, côté droit dans l'ombre (comme le modèle ref1) */
+    var omb = new THREE.DirectionalLight(0xffffff, 0); omb.position.fromArray(OMB.dir); omb.castShadow = true; omb.shadow.mapSize.set(OMB.taille, OMB.taille); omb.shadow.radius = OMB.flou; omb.shadow.bias = OMB.biais; omb.shadow.normalBias = 0.003; scene.add(omb);
+    var sc = omb.shadow.camera; sc.left = sc.bottom = -0.7; sc.right = sc.top = 0.7; sc.near = 1.5; sc.far = 6.5; sc.updateProjectionMatrix();
+    var fill = new THREE.DirectionalLight(0xfff0e4, 0.8); fill.position.set(2.2, 0.2, 1.5); scene.add(fill);   /* 11 déc : remplissage plus neutre et plus fort : ombre orangée, pas brune */
+    var rim = new THREE.DirectionalLight(0xff8a60, 1.6); rim.position.set(1.5, 1.2, -2.5); scene.add(rim);
     var root = new THREE.Group(); root.add(gltf.scene); scene.add(root);
     var grainU = { value: 1 }, skinU = { we: { value: 0 }, wm: { value: 0 }, ws: { value: 0 }, wb: { value: 0 } }, corps = null;
     var noise = bruit(THREE), blancs = [];
     gltf.scene.traverse(function (o) {
-      if (!o.isMesh) return; o.frustumCulled = false;
-      var mn = o.geometry.morphAttributes.normal;   /* export : certaines formes (corps : bouche_neutre, bouche_ouv1..10) ont pour « écart de normale » la normale de base elle-même
+      if (!o.isMesh) return; o.frustumCulled = false; ombre(o);
+      var mn =o.geometry.morphAttributes.normal;   /* export : certaines formes (corps : bouche_neutre, bouche_ouv1..10) ont pour « écart de normale » la normale de base elle-même
          → relief de l'œil fermé éclairé à moitié dès qu'une de ces bouches est active (effet panda à 0,25 s et 1,6 s de la joie). Écart nul à la place. */
       if (mn) for (var ni = 0; ni < mn.length; ni++) if (mn[ni] === o.geometry.attributes.normal || mn[ni].array === o.geometry.attributes.normal.array) mn[ni] = new THREE.Float32BufferAttribute(new Float32Array(mn[ni].count * 3), 3);
       var m = o.material; if (!m) return;
@@ -688,7 +726,8 @@
   }
   var GRAIN_F = { value: [0, 0] };   /* peau lisse, SANS grain (9 déc : le grain faisait des taches de rousseur / peau sableuse) ; force du grain fin / très fin (bruit centré sur 0,5 ; l'ancien décalage qui éclaircissait la peau est gardé en facteur fixe) */
   function feutre(m, noise, gU, skU) {   /* grain de feutre fin : bruit mélangé selon trois axes dans l'espace du modèle (suit le squelette) */
-    m.roughness = 0.72; if (m.sheen !== undefined) { m.sheen = 0.6; }
+    m.roughness = 0.72; if (m.sheen !== undefined) { m.sheen = 0.35; m.sheenColor.set(0xe89a6a); }   /* 11 déc : lumière de côté -> le reflet velours blanc (0.6) grisait tout le côté ombre : velours orangé plus léger ; reflet spéculaire très bas : peau mate, pas plastique */
+    if (m.specularIntensity !== undefined) m.specularIntensity = 0.1;
     m.onBeforeCompile = function (sh) {
       sh.uniforms.uGrain = { value: noise }; sh.uniforms.uGA = gU; sh.uniforms.uGF = GRAIN_F;
       if (skU) {   /* peau propre : fond COLOR_0 vers _skin (sans creux d'orbite ni ombre de bouche) selon les clés yeux fermés / bouche ouverte */
