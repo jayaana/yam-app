@@ -19,6 +19,9 @@
     bleu: '#6fb0e8,#649ed1,#93c4ee,#5b90be,#3d6180,#5f97c8,#9ac8ef,#6b4a1e', vert: '#81b75f,#729d57,#98c47c,#678554,#3c4a33,#6c9156,#9dc782,#6b4a1e', noir: '#2a2a2e,#202024,#45454b,#18181b,#000000,#55555b,#7a7a82,#141414' };
   var COUL_H = { vert: '#80a16b', 'crème': '#e8d2a6', jaune: '#e3c64a', rouge: '#d9485a', rose: '#f297b2', bleu: '#74a9dc', noir: '#3b3b41' };   /* haut (10 déc) : feutrine verte de l'image modèle ; col et boutons gardent leur couleur ; noir = assorti aux autres accessoires ; 11 déc : crème un peu plus foncé que le col pour qu'il reste visible */
   var COUL_S = { 'crème': '#ffeac0,#f9e8c7', jaune: '#fbdc5a,#f9e39b', rouge: '#f45266,#eca3a9', rose: '#ff96b0,#ffbdcb', bleu: '#85bdf2,#b8d4f3', vert: '#91b579,#a6c691', noir: '#44444a,#5a5a61' };   /* short (10 déc) : velours côtelé crème de l'image modèle ; corps, revers un peu plus clair ; la corde garde sa couleur ; 11 déc : couleurs réglées pour que le rendu du short ait l'éclat du haut de même couleur (mesuré) */
+  var COUL_GC = Object.assign({}, COUL, { 'crème': '#dcc293' });   /* gants, chaussures (11 déc) : crème plus foncé que le poignet, la pastille, le revers et la semelle (#f2e3bd du fichier) pour qu'ils restent visibles */
+  var ORDRE = ['crème', 'jaune', 'rouge', 'rose', 'bleu', 'vert', 'noir'], OBJ = [['cas', 'Casquette', 'rouge'], ['hau', 'Haut', 'vert'], ['sho', 'Short', 'crème'], ['gan', 'Gants', 'jaune'], ['cha', 'Chaussures', 'jaune']];   /* menu de la tenue : même ordre de couleurs pour tous ; objet, libellé, couleur par défaut */
+  function palDe(k) { return k === 'hau' ? COUL_H : k === 'sho' ? COUL_S : k === 'gan' || k === 'cha' ? COUL_GC : COUL; }
   var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1 };   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
   /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
      Par défaut la patate est nue. */
@@ -54,6 +57,16 @@
       '#p3dPanel button.sec{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:8px;padding:0 12px;border:0;border-radius:12px;background:#ffe9e2;color:#c4352a;font:700 15px "Lilita One","Fredoka",sans-serif}' +
       '#p3dPanel button.sec svg{width:18px;height:18px;transition:transform .2s}#p3dPanel button.sec.ouv svg{transform:rotate(180deg)}' +
       '#p3dPanel .corps{padding:4px 2px 2px}#p3dPanel button.c:disabled{opacity:.45}' +
+      '#p3dPanel .obs{display:flex;gap:5px}' +   /* menu de la tenue (11 déc) : une rangée d'objets, une seule palette pour l'objet choisi */
+      '#p3dPanel button.ob{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 6px;border:0;border-radius:12px;background:#ffe9e2;color:#b4685c;font:700 11px/1.1 "Fredoka",sans-serif;letter-spacing:-.2px;box-shadow:inset 0 0 0 2px transparent}' +
+      '#p3dPanel button.ob svg{width:26px;height:26px}' +
+      '#p3dPanel button.ob.port{background:#ff6f61;color:#fff}' +
+      '#p3dPanel button.ob.sel{box-shadow:inset 0 0 0 2px #c4352a}#p3dPanel button.ob.port.sel{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #c4352a}' +
+      '#p3dPanel .ob .pt{position:absolute;top:5px;right:5px;width:10px;height:10px;margin:0;box-shadow:0 0 0 1.5px #fff}' +
+      '#p3dPanel .pal{display:flex;justify-content:space-between;margin:12px 2px 4px;transition:opacity .2s}' +
+      '#p3dPanel .pal.off{opacity:.35;filter:grayscale(1)}' +
+      '#p3dPanel button.sw{width:38px;height:38px;padding:0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.18)}' +
+      '#p3dPanel button.sw.act{box-shadow:0 0 0 3px #c4352a}' +
       '#p3dPanel .pt{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:50%;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}';
     document.head.appendChild(s);
   }
@@ -84,7 +97,7 @@
     var f = document.getElementById('yamFps'), r = f ? f.getBoundingClientRect() : null;
     panel.style.bottom = (r && r.height ? Math.round(window.innerHeight - r.top + 6) : 84) + 'px';
   }
-  var ouvert = { tenue: false, anim: false };   /* catégories fermées à l'ouverture */
+  var ouvert = { tenue: false, anim: false }, sel = null;   /* catégories fermées à l'ouverture ; sel = objet de la tenue dont la palette est affichée */
   function renderPanel() {
     var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
     function sec(id, nom) { return '<button class="sec' + (ouvert[id] ? ' ouv' : '') + '" data-sec="' + id + '">' + nom + CHEV + '</button>'; }
@@ -92,17 +105,17 @@
     var tn = tenueGet();
     h += sec('tenue', 'Tenue');
     if (ouvert.tenue) {
-      h += '<div class="corps"><div class="cl"><button class="c' + (tn.cas ? ' act' : '') + '" data-tn="cas">Casquette</button><button class="c' + (tn.gan ? ' act' : '') + '" data-tn="gan">Gants</button><button class="c' + (tn.cha ? ' act' : '') + '" data-tn="cha">Chaussures</button><button class="c' + (tn.hau ? ' act' : '') + '" data-tn="hau">Haut</button><button class="c' + (tn.sho ? ' act' : '') + '" data-tn="sho">Short</button></div>';
-      h += '<h4>Casquette</h4><div class="cl">';
-      Object.keys(COUL).forEach(function (c) { h += '<button class="c' + (tn.cas === c ? ' act' : '') + '" data-coul="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
-      h += '</div><h4>Gants</h4><div class="cl">';   /* 9 déc : couleur des gants à part ; pas de crème (se confondrait avec la manchette et l'ourson) */
-      Object.keys(COUL).forEach(function (c) { if (c !== 'crème') h += '<button class="c' + (tn.gan === c ? ' act' : '') + '" data-coulg="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
-      h += '</div><h4>Chaussures</h4><div class="cl">';   /* 9 déc : couleur des chaussures à part ; pas de crème (manchette et semelle crème) */
-      Object.keys(COUL).forEach(function (c) { if (c !== 'crème') h += '<button class="c' + (tn.cha === c ? ' act' : '') + '" data-coulc="' + c + '"><span class="pt" style="background:' + COUL[c].split(',')[0] + '"></span>' + c + '</button>'; });
-      h += '</div><h4>Haut</h4><div class="cl">';
-      Object.keys(COUL_H).forEach(function (c) { h += '<button class="c' + (tn.hau === c ? ' act' : '') + '" data-coulh="' + c + '"><span class="pt" style="background:' + COUL_H[c] + '"></span>' + c + '</button>'; });
-      h += '</div><h4>Short</h4><div class="cl">';
-      Object.keys(COUL_S).forEach(function (c) { h += '<button class="c' + (tn.sho === c ? ' act' : '') + '" data-couls="' + c + '"><span class="pt" style="background:' + COUL_S[c].split(',')[0] + '"></span>' + c + '</button>'; });
+      /* 11 déc : rangée d'objets (fond plein = porté, cadre = choisi, pastille = sa couleur), une seule palette dessous pour l'objet choisi, grisée s'il est enlevé */
+      var ICO = { cas: '<path d="M4 15.5C4 10.8 7.6 7 12 7s8 3.8 8 8.5z"/><path d="M12 15.5h8.6c.9 0 1.2 1 .5 1.5-1.1.8-2.9 1.5-4.9 1.5H12"/><path d="M12 7V5.2"/><path d="M12 7c-1.6 2.2-2 5.5-1.6 8.5"/>', hau: '<path d="M9 4 4 6.5l1.5 4.5 2.5-1V20h8V10l2.5 1L20 6.5 15 4c-.5 1.6-1.6 2.5-3 2.5S9.5 5.6 9 4z"/>', sho: '<path d="M5.5 5h13l1.5 13.5h-6.2L12 11l-1.8 7.5H4z"/><path d="M5.5 8h13"/>', gan: '<path d="M9.5 20.5v-2.2C7.3 17 5 14.4 5 12.4c0-1.2 1.3-1.9 2.3-1l1.7 1.6V7a3.5 3.5 0 0 1 7 0v7.4c0 1.6-.8 3-2 3.9v2.2z"/><path d="M9.5 18.3h4.5"/>', cha: '<path d="M5 4h7.5v7.2l5.6 2.3c1.8.7 2.9 2 2.9 3.8V19.5H5z"/><path d="M5 7.2h7.5"/><path d="M5 16.8h16"/><circle cx="14.6" cy="12.6" r="1.2"/>' };
+      if (!sel) { sel = 'cas'; OBJ.some(function (o) { if (tn[o[0]]) { sel = o[0]; return true; } }); }
+      h += '<div class="corps"><div class="obs">';
+      OBJ.forEach(function (o) {
+        var k = o[0], c = tn[k], p = palDe(k);
+        h += '<button class="ob' + (c ? ' port' : '') + (sel === k ? ' sel' : '') + '" data-ob="' + k + '" aria-pressed="' + (c ? 'true' : 'false') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + '</svg>' + o[1] + (c && p[c] ? '<span class="pt" style="background:' + p[c].split(',')[0] + '"></span>' : '') + '</button>';
+      });
+      var ps = palDe(sel), cs = tn[sel] || tn[sel + 'C'];
+      h += '</div><div class="pal' + (tn[sel] ? '' : ' off') + '">';
+      ORDRE.forEach(function (c) { if (ps[c]) h += '<button class="sw' + (cs === c ? ' act' : '') + '" data-sw="' + c + '" aria-label="' + c + '" style="background:' + ps[c].split(',')[0] + '"></button>'; });
       h += '</div></div>';
     }
     h += sec('anim', 'Animation');
@@ -127,19 +140,13 @@
       else if (b.dataset.a === 'fete') { if (window.mascotteFete) window.mascotteFete(); else fete(); }   /* vraie fête : cœurs, visage de joie tenu 5 s, 4 sauts bras levés */   /* saut seul, quelle que soit l'humeur */
       else if (b.dataset.a === 'close') fermer();
       else if (b.dataset.sec) { ouvert[b.dataset.sec] = !ouvert[b.dataset.sec]; renderPanel(); }
-      else if (b.dataset.tn || b.dataset.coul || b.dataset.coulg || b.dataset.coulc || b.dataset.coulh || b.dataset.couls) {   /* tenue : mettre / enlever casquette, gants, chaussures, choisir leur couleur */
-        var tn = tenueGet();
-        if (b.dataset.coul) { tn.cas = tn.casC = b.dataset.coul; }
-        else if (b.dataset.coulg) { tn.gan = tn.ganC = b.dataset.coulg; }
-        else if (b.dataset.coulc) { tn.cha = tn.chaC = b.dataset.coulc; }
-        else if (b.dataset.coulh) { tn.hau = tn.hauC = b.dataset.coulh; }
-        else if (b.dataset.couls) { tn.sho = tn.shoC = b.dataset.couls; }
-        else if (b.dataset.tn === 'sho') { if (tn.sho) { tn.shoC = tn.sho; tn.sho = null; } else tn.sho = tn.shoC || 'crème'; }   /* short : crème de l'image modèle par défaut */
-        else if (b.dataset.tn === 'hau') { if (tn.hau) { tn.hauC = tn.hau; tn.hau = null; } else tn.hau = tn.hauC || 'vert'; }   /* haut : vert de l'image modèle par défaut */
-        else if (b.dataset.tn === 'cha') { if (tn.cha) { tn.chaC = tn.cha; tn.cha = null; } else tn.cha = tn.chaC || 'jaune'; }   /* chaussures : jaune du Labo par défaut */
-        else if (b.dataset.tn === 'gan') { if (tn.gan) { tn.ganC = tn.gan; tn.gan = null; } else tn.gan = tn.ganC || 'jaune'; }   /* gants : jaune du Labo par défaut */
-        else if (tn.cas) { tn.casC = tn.cas; tn.cas = null; }
-        else tn.cas = tn.casC || 'rouge';
+      else if (b.dataset.ob || b.dataset.sw) {   /* tenue : objet pas encore choisi -> choisi (et porté s'il ne l'était pas) ; objet déjà choisi -> enlevé / remis ; couleur -> l'objet choisi la prend (et il est porté) */
+        var tn = tenueGet(), k = b.dataset.ob, def = {};
+        OBJ.forEach(function (o) { def[o[0]] = o[2]; });   /* casquette rouge, haut vert, short crème (image modèle), gants et chaussures jaunes (Labo) */
+        if (b.dataset.sw) { tn[sel] = tn[sel + 'C'] = b.dataset.sw; }
+        else if (k !== sel) { sel = k; if (!tn[k]) tn[k] = tn[k + 'C'] || def[k]; }
+        else if (tn[k]) { tn[k + 'C'] = tn[k]; tn[k] = null; }
+        else tn[k] = tn[k + 'C'] || def[k];
         tenueSet(tn); majTenue(); renderPanel();
       }
     });
@@ -154,7 +161,7 @@
     Object.keys(ACC).forEach(function (k) {
       var c = t[k], o = accObj[k];
       if (!c) { if (o) o.visible = false; return; }
-      if (o) { o.visible = true; teinte(o, c, k === 'hau' ? COUL_H : k === 'sho' ? COUL_S : COUL); return; }
+      if (o) { o.visible = true; teinte(o, c, palDe(k)); return; }
       if (accLoad[k]) return; accLoad[k] = 1;
       charger(ACC[k], 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
