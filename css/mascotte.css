@@ -51,6 +51,11 @@ html[data-theme="dark"] .f-mur{fill:#5c3d42}html[data-theme="dark"] .f-joint{str
 .mz-tiroir{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 14px calc(16px + env(safe-area-inset-bottom));background:var(--gu-card);color:var(--gu-text);border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(150,30,80,.18)}
 .mz-tiroir[hidden]{display:none}
 .mz-page.ti .mz-tenue{visibility:hidden}
+.mz-scene #mzStage{transition:bottom .35s ease,transform .35s ease}
+.mz-facade,.mz-actions{transition:filter .35s ease,opacity .35s ease}
+.mz-page.ti .mz-facade{filter:blur(5px)}
+.mz-page.ti .mz-actions{filter:blur(5px);opacity:.6;pointer-events:none}   /* tiroir ouvert : façade et autocollants flous derrière la patate */
+.mz-page.ti .mz-scene #mzStage{bottom:calc(50% - 145px);transform:scale(1.7)}   /* tiroir ouvert : patate en grand, centrée dans la place libre au-dessus du tiroir (le tiroir couvre ~103 px du bas de la scène) */
 .mz-ti-top{display:flex;align-items:center;gap:8px}
 .mz-tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .mz-tabs::-webkit-scrollbar{display:none}
