@@ -513,7 +513,7 @@
     var s = document.createElement('style'); s.id = 'eventsModalStyle';
     s.textContent = [
       '#eventsModal{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}',
-      '#eventsSheet{background:var(--s1);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}',
+      '#eventsSheet{background:var(--s1);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:min(88vh,calc(100% - var(--evt-top,0px) - 14px));display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}',
       '.evt-hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid var(--border);flex-shrink:0}',
       '.evt-hdr-title{font-size:17px;font-weight:700;color:var(--text)}',
       '.evt-close-btn{background:var(--s2);border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:15px;color:var(--muted);display:flex;align-items:center;justify-content:center}',
@@ -600,7 +600,9 @@
 
   window.openEventsModal = function() {
     _injectModal();
-    document.getElementById('eventsModal').style.display = 'flex';
+    var evM = document.getElementById('eventsModal'), evHd = document.getElementById('yamMainHeader');
+    if (evHd) evM.style.setProperty('--evt-top', Math.round(evHd.getBoundingClientRect().bottom) + 'px');   /* la fenêtre s'arrête sous l'en-tête (logo, photo) */
+    evM.style.display = 'flex';
     _renderList();   // _renderList recharge déjà la liste et met à jour le cache (pas de 2e requête : saccade + bandeau relancé)
   };
   window.closeEventsModal = _closeModal;
