@@ -685,7 +685,7 @@
 
     // Nombre de mois/ans fêté à la prochaine date du mensiversaire : sur la ligne de la date (le titre, sur une ligne, se coupe)
     var countStr = '';
-    if (isSystem) {
+    if (isSystem || ev.is_monthly_recurring) {   // aussi les événements mensuels créés à la main (ex. « Anniversaire de l'appli »)
       var d0 = ev.date.split('-'), d1 = (ev._nd || _resolveNextDate(ev)).split('-');
       var months = (parseInt(d1[0],10) - parseInt(d0[0],10)) * 12 + (parseInt(d1[1],10) - parseInt(d0[1],10));
       if (months >= 1) {
