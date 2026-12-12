@@ -12,7 +12,7 @@
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
@@ -166,7 +166,7 @@
       charger(ACC[k], 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
         .then(function (g) {
-          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; tissu(m.material, vel, k === 'hau' && vel ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps'); } });
+          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; tissu(m.material, vel, k === 'hau' && vel ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0); } });
           if (k === 'gan' || k === 'cha' || k === 'hau' || k === 'sho') accObj[k] = lierOs(g.scene, { gan: 'gants', cha: 'chaussures', hau: 'haut', sho: 'short' }[k]);
           else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }
           majTenue();
@@ -197,10 +197,10 @@
     m.onBeforeCompile = function (sh) {
       if (env) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + 0.6 ) / 1.6 );'));
       if (cot) {
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOPc = position;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPc;float hCo;')
-          .replace('#include <color_fragment>', '#include <color_fragment>\n{float a=atan(vOPc.x-0.0055,vOPc.z-0.0345)*17.5;float k=clamp(1.6-fwidth(a)*2.2,0.0,1.0);float f=abs(fract(a)-0.5)*2.0;hCo=(1.0-f*f*f*f)*k;diffuseColor.rgb*=1.0-0.22*k+0.22*hCo;}')
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(hCo)*r1+dFdy(hCo)*r2);normal=normalize(abs(dt)*normal-gr*0.0022);}');
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOPc = ' + (cot === 2 ? 'vec3(uv, 0.0)' : 'position') + ';');   /* 12 déc : cot 2 = rayures portées par le fichier du short (UV « rayures » de short.py : U = numéro de côte), 1 = ancien dessin autour du ventre */
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPc;float hCo,dCo;vec2 gCo;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\n{float a=' + (cot === 2 ? 'vOPc.x' : 'atan(vOPc.x-0.0055,vOPc.z-0.0345)*17.5') + ';vec2 ga=vec2(dFdx(a),dFdy(a));if(abs(ga.x)+abs(ga.y)>8.0){vec2 g1=vec2(dFdx(fract(a)),dFdy(fract(a))),g2=vec2(dFdx(fract(a+0.5)),dFdy(fract(a+0.5)));ga=abs(g1.x)+abs(g1.y)<abs(g2.x)+abs(g2.y)?g1:g2;}gCo=ga;float w=max((abs(ga.x)+abs(ga.y))*1.2,1e-4);float x0=a-0.5*w,x1=a+0.5*w;float t0=2.0*fract(x0)-1.0,t1=2.0*fract(x1)-1.0;float fm=(floor(x1)*0.2+t1*t1*t1*t1*t1*0.1-floor(x0)*0.2-t0*t0*t0*t0*t0*0.1)/w;hCo=1.0-fm;dCo=-(t1*t1*t1*t1-t0*t0*t0*t0)/w;diffuseColor.rgb*=1.0-0.22*fm;}')   /* 12 déc : côtes lissées (moyenne exacte de la rainure sur la largeur du pixel, comme les échantillons de Blender ; à la couture des rayures, largeur lue sur fract pour ne pas voir de trait) : plus de pointillés là où les côtes deviennent fines, elles se fondent en velours */
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*dCo*(gCo.x*r1+gCo.y*r2);normal=normalize(abs(dt)*normal-gr*0.0022);}');
       }
       if (feut) {
         sh.uniforms.uGrainH = { value: feut };
@@ -216,7 +216,7 @@
         /* tricot : pas de reflet blanc (il ternissait le jaune), ombres adoucies par une lumière diffuse dans la laine (les petites ondulations ne font plus de taches), bords veloutés */
         'outgoingLight = mix( totalDiffuse * vec3( 1.06, 1.0, 0.86 ) + totalEmissiveRadiance, diffuseColor.rgb, ' + (hab ? '0.08' : '0.36') + ' ) + diffuseColor.rgb * ' + (hab ? '0.0' : '0.15') + ' * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.2 );\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = function () { return (vel ? 'tissu-vel' : 'tissu') + (hab ? '-hab' : '') + (env ? '-env' : '') + (feut ? '-feutre' + (gc ? '-col' : '') : '') + (cot ? '-cotes' : ''); };
+    m.customProgramCacheKey = function () { return (vel ? 'tissu-vel' : 'tissu') + (hab ? '-hab' : '') + (env ? '-env' : '') + (feut ? '-feutre' + (gc ? '-col' : '') : '') + (cot ? '-cotes' + cot : ''); };
   }
   function teinte(o, c, pal) {
     pal = pal || COUL; var v = (pal[c] || pal[Object.keys(pal)[0]]).split(',');
