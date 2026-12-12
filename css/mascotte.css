@@ -40,7 +40,7 @@ html[data-theme="dark"] .f-mur{fill:#5c3d42}html[data-theme="dark"] .f-joint{str
 .mz-modif{flex:none;display:flex;align-items:center;gap:6px;height:var(--gu-tap);padding:0 14px 0 12px;border:0;border-radius:22px;background:var(--gu-accent);color:#fff;font:600 16px/1 'Fredoka',system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mz-modif svg{width:20px;height:20px}
 .mz-modif:active{transform:scale(.96)}
-.mz-tenue{margin-bottom:calc(16px + env(safe-area-inset-bottom)) !important}
+.mz-tenue{margin-bottom:calc(max(env(safe-area-inset-bottom,0px),32px) + 24px) !important}
 .mz-actions{position:absolute;top:8px;right:10px;z-index:2;display:flex;flex-direction:column;gap:6px}   /* Entrer, Boutique : en haut à droite de la scène, au-dessus de la porte */
 .mz-stk{position:relative;width:84px;height:84px;padding:0;border:0;background:none;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent}
 .mz-stk img{display:block;width:84px;height:84px;pointer-events:none}
@@ -48,7 +48,7 @@ html[data-theme="dark"] .f-mur{fill:#5c3d42}html[data-theme="dark"] .f-joint{str
 .mz-stk.mz-soon img{opacity:.6;filter:grayscale(.75)}
 .mz-stk .gu-badge-wip{position:absolute;top:2px;right:-4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;background:var(--gu-action);border:2px solid var(--gu-sticker-border);border-radius:50%;pointer-events:none}
 /* tiroir Modifier : une seule couleur forte = l'élément actif (onglet ouvert, objet porté) ; le reste neutre */
-.mz-tiroir{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 14px calc(16px + env(safe-area-inset-bottom));background:var(--gu-card);color:var(--gu-text);border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(150,30,80,.18)}
+.mz-tiroir{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 14px calc(max(env(safe-area-inset-bottom,0px),32px) + 24px);background:var(--gu-card);color:var(--gu-text);border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(150,30,80,.18)}
 .mz-tiroir[hidden]{display:none}
 .mz-page.ti .mz-tenue{visibility:hidden}
 .mz-scene #mzStage{transition:bottom .35s ease,transform .35s ease}
