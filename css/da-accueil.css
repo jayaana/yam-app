@@ -140,6 +140,8 @@ html[data-theme="dark"] .gh-halo { box-shadow: 0 0 34px 2px rgba(255,255,255,.22
 .home-rappel-sep { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .gh-cloud, #homeSpamHeart svg, .home-msg-dot { animation: none; } }
+/* Accueil caché (autre onglet, Maison, Journal ou Events par-dessus) : ses animations en pause */
+#yamHomeTab:not(.active) *, html[data-yam-maison] #yamHomeTab *, html[data-yam-journal] #yamHomeTab *, html:has(#eventsModal[style*="flex"]) #yamHomeTab * { animation-play-state: paused !important; }
 
 /* ── Navigation du bas (visuel commun, toutes les pages) ───────── */
 html body .bottom-nav, html body.light .bottom-nav { background: var(--gu-nav-bg) !important; border-top: 0 !important; box-shadow: var(--gu-nav-edge) !important; border-radius: 0 !important; overflow: visible; }

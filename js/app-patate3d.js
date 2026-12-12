@@ -438,18 +438,24 @@
       l.forEach(function (a) { var n = a._nom; a.stop(); if (S.acts[n] !== a) return; delete S.acts[n]; S.actifs = S.actifs.filter(function (x) { return x !== n; }); });   /* expression remplacée : déjà retirée */
       baseMaj();
     }
+    function aLEcran() {   /* dans l'écran ET pas recouverte par une page (Events, Paramètres…) : élément le plus haut au centre de sa partie visible */
+      var rc = canvas.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+      if (!(rc.width > 0 && rc.bottom > 0 && rc.right > 0 && rc.top < H && rc.left < W)) return false;
+      var e = document.elementFromPoint((Math.max(rc.left, 0) + Math.min(rc.right, W)) / 2, (Math.max(rc.top, 0) + Math.min(rc.bottom, H)) / 2), p = canvas.parentNode;
+      return !e || !p || p.contains(e) || e.contains(canvas);
+    }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
     window.yamP3d = { humeur: humeur, joie: joie, fete: fete };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
     (function boucle(now) {
-      if (S.dead) return; S.raf = requestAnimationFrame(boucle);
+      if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
       if (!canvas.isConnected || !btn.isConnected) rattache();
-      if (++chk >= 30) {   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
-        chk = 0; var rc = canvas.getBoundingClientRect();
-        S.visible = rc.width > 0 && rc.bottom > 0 && rc.right > 0 && rc.top < window.innerHeight && rc.left < window.innerWidth;
+      if (++chk >= 30 || S.pause) { chk = 0; S.visible = aLEcran(); }   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
+      if (document.hidden || !S.visible || document.documentElement.hasAttribute('data-yam-journal')) {   /* cachée (autre onglet, page par-dessus, Journal) : pas de rendu, et la boucle ne se réveille que toutes les 0,4 s */
+        S.pause = true; S.raf = setTimeout(function () { requestAnimationFrame(boucle); }, 400); return;
       }
-      if (document.hidden || !S.visible || document.documentElement.hasAttribute('data-yam-journal')) return;   /* cachée sous le Journal : pas de rendu */
+      S.pause = false; S.raf = requestAnimationFrame(boucle);
       mixer.timeScale = S.hum === 'triste' && S.saut === -1 && !S.acts.bras_haut ? 0.6 : 1;   /* triste = ralenti, SAUF pendant un saut ou la fête : le saut (S.saut) n'est pas ralenti, bras et visage à 0,6 le rendaient saccadé */
       mixer.update(dt); finir(); fondus(); tenir(); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
