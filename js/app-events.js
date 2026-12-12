@@ -525,6 +525,7 @@
       '.evt-card-info{flex:1;min-width:0}',
       '.evt-card-title{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.evt-card-meta{font-size:12px;color:var(--muted);margin-top:2px}',
+      '.evt-card-count{color:#e75a7c;font-weight:700}',
       '.evt-card-cd{font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;flex-shrink:0;white-space:nowrap}',
       /* Badges countdown — contraste garanti thème clair ET sombre */
       '.evt-cd-today{background:#e75a7c;color:#fff}',
@@ -682,14 +683,15 @@
     var info = document.createElement('div'); info.className = 'evt-card-info';
     var title = document.createElement('div'); title.className = 'evt-card-title'; title.textContent = ev.title;
 
-    // Afficher le nombre de mois/ans pour le mensiversaire
+    // Nombre de mois/ans fêté à la prochaine date du mensiversaire : sur la ligne de la date (le titre, sur une ligne, se coupe)
+    var countStr = '';
     if (isSystem) {
-      var months = _monthsSince(ev.date);
+      var d0 = ev.date.split('-'), d1 = (ev._nd || _resolveNextDate(ev)).split('-');
+      var months = (parseInt(d1[0],10) - parseInt(d0[0],10)) * 12 + (parseInt(d1[1],10) - parseInt(d0[1],10));
       if (months >= 1) {
-        var countStr = months % 12 === 0
+        countStr = months % 12 === 0
           ? (months/12) + ' an' + (months/12 > 1 ? 's' : '')
           : months + ' mois';
-        title.textContent = ev.title + ' · ' + countStr;
       }
     }
 
@@ -706,6 +708,10 @@
     if (isSystem) dl += ' (mensuel)';
     if (ev.is_weekly_recurring) dl += ' (hebdo)';
     meta.textContent = dl + (ev.notes && !isSystem ? ' · ' + ev.notes.substring(0,30) : '');
+    if (countStr) {
+      var cnt = document.createElement('b'); cnt.className = 'evt-card-count'; cnt.textContent = countStr + ' · ';
+      meta.insertBefore(cnt, meta.firstChild);
+    }
     info.appendChild(title); info.appendChild(meta);
 
     var cd = document.createElement('div'); cd.className = 'evt-card-cd';

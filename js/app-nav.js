@@ -1303,6 +1303,51 @@ setTimeout(function(){
 
 }, 300);
 
+/* ── 12d. Glissement vers la droite dans la Maison et le Journal : même effet que le bouton Retour de l'écran du dessus.
+   Maison : salon → tiroir (famille → cartes → fermé) → façade. Journal : éditeur / lecture → liste → Accueil.
+   Rien si le bouton Retour est recouvert (fenêtre ouverte par-dessus), si on écrit, ou si le geste part d'une image du Journal. ── */
+(function(){
+  var _x = 0, _y = 0, _on = false, _last = 0;
+  function vis(el){ if(!el) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  function libre(el){
+    var r = el.getBoundingClientRect(), p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!p && (p === el || el.contains(p));
+  }
+  function cible(){
+    var h = document.documentElement, ids = [];
+    if(h.hasAttribute('data-yam-maison')){
+      var pg = document.getElementById('mzPage');
+      ids = ['#mzlBack', pg && pg.classList.contains('ti') ? '#mzTiroir .mz-back2' : '', pg && pg.classList.contains('ti') ? '#mzTiroirX' : '', '#mzBack'];
+    } else if(h.hasAttribute('data-yam-journal')){
+      ids = ['#diaryEditorBack', '#diaryReadBack', '#diaryHeaderBack'];
+    } else return null;
+    for(var i = 0; i < ids.length; i++){
+      var el = ids[i] && document.querySelector(ids[i]);
+      if(vis(el)) return libre(el) ? el : null;   // le premier visible seulement : recouvert = on ne fait rien
+    }
+    return null;
+  }
+  document.addEventListener('touchstart', function(e){
+    var h = document.documentElement;
+    _on = e.touches.length === 1 && (h.hasAttribute('data-yam-maison') || h.hasAttribute('data-yam-journal'))
+      && !(e.target.closest && e.target.closest('.diary-img-wrap, input, textarea, select'));
+    if(_on){ _x = e.touches[0].clientX; _y = e.touches[0].clientY; }
+  }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    if(!_on) return; _on = false;
+    if(document.body.classList.contains('settings-open')) return;
+    var t = e.changedTouches[0], dx = t.clientX - _x, dy = t.clientY - _y;
+    if(dx < 55 || Math.abs(dy) > dx * 0.7) return;
+    var ae = document.activeElement;
+    if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+    if(Date.now() - _last < 450) return;
+    var b = cible(); if(!b) return;
+    _last = Date.now();
+    haptic('light');
+    b.click();
+  }, { passive: true });
+})();
+
 /* ── 14. SMOOTH IMAGE LOAD pour les images Lui injectées par JS ── */
 (function(){
   /* Patch luiLoadImages si disponible */
