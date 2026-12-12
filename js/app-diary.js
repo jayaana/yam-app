@@ -170,7 +170,7 @@
     if (!badge) return;
     var count = _countNewPartnerPages() + _countUpdatedPartnerPages();
     if (count > 0) {
-      badge.textContent = count > 9 ? '9+' : 'NEW';
+      badge.textContent = count === 1 ? 'NEW' : (count > 9 ? '9+' : String(count));
       badge.style.display = 'block';
     } else {
       badge.style.display = 'none';

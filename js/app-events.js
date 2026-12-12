@@ -428,7 +428,8 @@
       + 'border-radius:10px;font-size:10px;font-weight:800;'
       + (isEmoji ? 'background:transparent;border:1.5px solid ' + color + ';' : 'background:' + color + ';')
       + 'color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10;'
-      + 'line-height:1;animation:' + (urgent ? 'evtPulse 1s infinite' : 'none') + ';';
+      + 'line-height:1;';
+    badge.classList.add(isEmoji ? 'gh-blink' : 'gh-blink-doux');
     btn.appendChild(badge);
   }
 
