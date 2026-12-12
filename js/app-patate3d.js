@@ -12,7 +12,7 @@
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
