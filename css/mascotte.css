@@ -22,3 +22,64 @@ html[data-yam-maison][data-theme="dark"]{background:linear-gradient(#191215,rgba
 .mz-grid.c2{grid-template-columns:repeat(2,1fr)}
 .mz-none{display:block;width:26px;height:26px;border-radius:50%;border:2px dashed currentColor;opacity:.35;position:relative}
 .mz-none::after{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:currentColor;transform:rotate(45deg)}
+/* 12 déc : Maison = EXTÉRIEUR (js/app-mascotte.js) : scène (façade simple + patate 3D empruntée à l'Accueil), carte Tenue, autocollants Entrer / Boutique, tiroir Modifier */
+.mz-scene{position:relative;flex:1 1 auto;min-height:220px;overflow:hidden}
+.mz-facade{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(transparent,#000 34%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 34%,#000 88%,transparent)}
+.f-mur{fill:#ffd9cf}.f-joint{stroke:#f4c4b8}.f-vitre{fill:#d6ecff}.f-trait{stroke:#a14a73}.f-reflet{stroke:#fff}.f-rebord{fill:#fff4e8}.f-porte{fill:#f4a261}.f-porte2{stroke:#e08a4a}.f-sol{fill:#f7c6b9}.f-halo{display:none}
+/* nuit : mur brun-rose, fenêtre allumée avec lueur, contours brun foncé */
+html[data-theme="dark"] .f-mur{fill:#5c3d42}html[data-theme="dark"] .f-joint{stroke:#4e3337}html[data-theme="dark"] .f-vitre{fill:#ffd98a}html[data-theme="dark"] .f-trait{stroke:#2a1a1e}html[data-theme="dark"] .f-reflet{stroke:#fff6d8}html[data-theme="dark"] .f-rebord{fill:#8a6a60}html[data-theme="dark"] .f-porte{fill:#b0683c}html[data-theme="dark"] .f-porte2{stroke:#8f5230}html[data-theme="dark"] .f-sol{fill:#3e2a2e}html[data-theme="dark"] .f-halo{display:inline}
+.mz-scene #mzStage{position:absolute;left:50%;bottom:calc(5% - 54px);width:220px;height:240px;margin:0 0 0 -110px;transform:scale(1.3);transform-origin:50% 100%}   /* pieds au milieu du sol de la façade (y 380/400, la façade suit la hauteur de la scène) ; 54 px = vide sous les pieds dans le canvas ×1,3 */
+.mz-tenue{display:flex;align-items:center;gap:10px;flex:none;margin:10px 14px 0;padding:8px 10px 10px 14px;background:var(--gu-card);border:var(--gu-sticker-width) solid var(--gu-sticker-border);border-radius:var(--gu-r-card);box-shadow:0 3px 8px rgba(150,30,80,.12)}
+.mz-tenue-g{flex:1;min-width:0}
+.mz-tenue-t{font-family:var(--gu-font-display);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gu-title);margin:0 0 5px 2px}
+.mz-tenue-icos{display:flex;align-items:center;gap:6px}
+.mz-tp{width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:var(--c,#eee);color:#4a2a24;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12);flex:none}
+.mz-tp svg{width:20px;height:20px}
+.mz-tp.l{width:74px;border-radius:17px}
+.mz-tp.vide{background:none;box-shadow:none;border:2px dashed currentColor;color:var(--gu-text);opacity:.32}
+.mz-modif{flex:none;display:flex;align-items:center;gap:6px;height:var(--gu-tap);padding:0 14px 0 12px;border:0;border-radius:22px;background:var(--gu-accent);color:#fff;font:600 16px/1 'Fredoka',system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mz-modif svg{width:20px;height:20px}
+.mz-modif:active{transform:scale(.96)}
+.mz-tenue{margin-bottom:calc(16px + env(safe-area-inset-bottom)) !important}
+.mz-actions{position:absolute;top:8px;right:10px;z-index:2;display:flex;flex-direction:column;gap:6px}   /* Entrer, Boutique : en haut à droite de la scène, au-dessus de la porte */
+.mz-stk{position:relative;width:84px;height:84px;padding:0;border:0;background:none;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.mz-stk img{display:block;width:84px;height:84px;pointer-events:none}
+.mz-stk:active,.mz-stk.soon-tap{transform:scale(.92)}
+.mz-stk.mz-soon img{opacity:.6;filter:grayscale(.75)}
+.mz-stk .gu-badge-wip{position:absolute;top:2px;right:-4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;background:var(--gu-action);border:2px solid var(--gu-sticker-border);border-radius:50%;pointer-events:none}
+/* tiroir Modifier : une seule couleur forte = l'élément actif (onglet ouvert, objet porté) ; le reste neutre */
+.mz-tiroir{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 14px calc(16px + env(safe-area-inset-bottom));background:var(--gu-card);color:var(--gu-text);border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(150,30,80,.18)}
+.mz-tiroir[hidden]{display:none}
+.mz-page.ti .mz-tenue{visibility:hidden}
+.mz-ti-top{display:flex;align-items:center;gap:8px}
+.mz-tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.mz-tabs::-webkit-scrollbar{display:none}
+.mz-tab{flex:none;height:34px;padding:0 8px;border:0;border-radius:17px;background:rgba(0,0,0,.05);color:var(--gu-text);opacity:.8;font:600 14px/1 'Fredoka',system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mz-tab.on{background:var(--gu-accent);color:#fff;opacity:1}
+html[data-theme="dark"] .mz-tab:not(.on),html[data-theme="dark"] .mz-obj:not(.on),html[data-theme="dark"] .mz-ti-x{background:rgba(255,255,255,.08)}
+.mz-ti-x{flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.05);color:var(--gu-text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.mz-ti-x svg{width:18px;height:18px}
+.mz-objs{display:flex;gap:8px;min-height:86px;margin:12px 0;overflow-x:auto;scrollbar-width:none}
+.mz-obj{position:relative;flex:none;width:86px;padding:8px 4px;border:2px solid transparent;border-radius:18px;background:rgba(0,0,0,.05);color:var(--gu-text);display:flex;flex-direction:column;align-items:center;gap:5px;font:700 13px/1.1 var(--gu-font-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mz-obj.on{background:var(--gu-card);border-color:var(--gu-accent);box-shadow:0 2px 6px rgba(150,30,80,.15)}
+.mz-obj:not(.on) .mz-tp{opacity:.55}
+.mz-obj .mz-none{width:30px;height:30px;box-sizing:border-box;margin:2px 0}
+.mz-ok{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--gu-accent);color:#fff;border:2px solid var(--gu-card);display:flex;align-items:center;justify-content:center}
+.mz-ok svg{width:13px;height:13px}
+.mz-vide{align-self:center;margin:0 auto;font-size:14px;opacity:.6}
+.mz-pal{display:flex;flex-wrap:wrap;gap:10px}
+.mz-pal.off .mz-sw{opacity:.35;filter:grayscale(1);cursor:default}
+.mz-tab.off{opacity:.3;cursor:default}
+.mz-pal.cache{visibility:hidden}
+.mz-nm .mz-chev{width:12px;height:12px;margin-left:2px;vertical-align:-1px;opacity:.7}
+.mz-obj.off{opacity:.4;cursor:default}
+.mz-back2{flex:none;align-self:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.05);color:var(--gu-text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.mz-back2 svg{width:18px;height:18px}
+html[data-theme="dark"] .mz-back2{background:rgba(255,255,255,.08)}
+.mz-sw{width:34px;height:34px;padding:0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.18);cursor:pointer}
+.mz-sw.on{box-shadow:0 0 0 3px var(--gu-text)}
+/* Journal (js/app-diary.js) : même fond et même zone sûre que la page Maison */
+#diaryView{background:linear-gradient(#ffc2bb 0,#ffeaf0 230px,#ffeaf0) no-repeat #ffeaf0;color:var(--gu-text)}
+html[data-theme="dark"] #diaryView{background:linear-gradient(#191215 0,#372b32 230px,#372b32 40%,#1f171b) no-repeat #1f171b}
+html[data-yam-journal][data-theme]{background:linear-gradient(#ffc2bb,rgba(255,194,187,0)) 0 0 / 100% 160px no-repeat,#ffeaf0 !important;background-repeat:no-repeat !important;background-color:#ffc2bb !important}
+html[data-yam-journal][data-theme="dark"]{background:linear-gradient(#191215,rgba(25,18,21,0)) 0 0 / 100% 160px no-repeat,#1f171b !important;background-repeat:no-repeat !important;background-color:#191215 !important}

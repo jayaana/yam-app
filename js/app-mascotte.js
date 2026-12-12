@@ -219,22 +219,117 @@
         '<span class="mz-icos">' + (ic || '<span class="mz-none"></span>') + '</span><span class="mz-nm">' + escHtml(o.name) + '</span></div>';
     }).join('');
   }
-  function renderPage() {
-    var g = document.getElementById('mzTenues'), c = document.getElementById('mzCasques');
-    if (g) g.innerHTML = cards(TENUES, tenue(), 'tenue', 34);
-    if (c) c.innerHTML = cards(CASQUES, casque(), 'casque', 44);
+  /* 12 déc : page Maison = EXTÉRIEUR. La patate 3D (la même que l'Accueil, js/app-patate3d.js) devant une façade simple,
+     carte Tenue (une icône par emplacement porté) + « Modifier » (tiroir sous la patate), autocollants Entrer et Boutique.
+     Tenue 3D par emplacements : catalogue window.yamP3dCatalogue. Les anciennes listes 2D (tenue/casque) ne sont plus affichées. */
+  /* Tiroir Modifier : ONGLET > FAMILLE (cartes, si l'onglet en a plusieurs) > objets + palette. Catalogue : window.yamP3dCatalogue (js/app-patate3d.js). */
+  var tiroirOng = null, tiroirFam = null, tiroirSel = null;   /* onglet ouvert, famille ouverte (null = cartes des familles), objet dont la palette est affichée */
+  function catal() { return window.yamP3dCatalogue || null; }
+  function couleurDe(K, k, c) { var p = K.CAT[k].pal || {}, v = p[c] || p[Object.keys(p)[0]] || '#ccc'; return v.split(',')[0]; }
+  function objsFam(K, f) { return Object.keys(K.CAT).filter(function (k) { return K.CAT[k].fam === f; }); }
+  function objsOng(K, o) { var r = []; o[3].forEach(function (f) { r = r.concat(objsFam(K, f)); }); return r; }
+  function onglet(K, id) { var r = K.ONGLETS[0]; K.ONGLETS.forEach(function (o) { if (o[0] === id) r = o; }); return r; }
+  function bloque(K, t, o) {   /* objet porté d'un autre onglet qui occupe les emplacements de celui-ci (combi -> Haut, Bas) */
+    var a = objsOng(K, o), r = null;
+    Object.keys(K.CAT).forEach(function (k) { if (t[k] && a.indexOf(k) < 0 && K.CAT[k].empl.some(function (e) { return o[2].indexOf(e) >= 0; })) r = k; });
+    return r;
   }
+  function svgDe(ico) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ico || '') + '</svg>'; }
+  function icoSvg(K, k) { return svgDe(K.CAT[k].ico); }
+  function icoFam(K, f) { var F = K.FAMILLES[f] || {}, ks = objsFam(K, f); return svgDe(F.ico || (ks[0] ? K.CAT[ks[0]].ico : '')); }
+  var CHECK = '<span class="mz-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+  var PLUS = '<svg class="mz-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';   /* carte de famille = ouvre une liste */
+  var RETOUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  function renderPage() {   /* carte Tenue : objets portés ; emplacement principal vide = icône pâle de son vêtement (on voit ce qui manque) */
+    var K = catal(), box = document.getElementById('mzTenueIcos');
+    if (!box) return;
+    if (!K) { box.innerHTML = ''; return; }
+    var t = K.lire(), vus = {}, h = '';
+    function ico(k) { if (vus[k]) return; vus[k] = 1; h += '<span class="mz-tp' + (K.CAT[k].empl.length > 1 ? ' l' : '') + '" style="--c:' + couleurDe(K, k, t[k]) + '" title="' + escHtml(K.CAT[k].nom) + '">' + icoSvg(K, k) + '</span>'; }
+    K.ONGLETS.forEach(function (o) {
+      var portes = objsOng(K, o).filter(function (k) { return t[k]; }), b = bloque(K, t, o);
+      if (b) portes.unshift(b);   /* combi : une seule icône large, à la place du haut et du bas */
+      portes.forEach(ico);
+      var ks = objsOng(K, o);
+      if (!portes.length && o[0] !== 'autre' && ks.length) h += '<span class="mz-tp vide" title="' + escHtml(o[1]) + ' : rien">' + icoSvg(K, ks[0]) + '</span>';
+    });
+    box.innerHTML = h;
+    if (tiroirOng) renderTiroir();
+  }
+  function renderTiroir() {
+    var K = catal(), d = document.getElementById('mzTiroir');
+    if (!K || !d) return;
+    var t = K.lire(), o = onglet(K, tiroirOng);
+    if (bloque(K, t, o)) { o = onglet(K, 'autre'); tiroirFam = null; }   /* onglet devenu grisé : on revient sur Autre */
+    tiroirOng = o[0];
+    if (!o[4]) tiroirFam = o[3][0];   /* une seule famille : ses objets directement */
+    var h = '<div class="mz-ti-top"><div class="mz-tabs">';
+    K.ONGLETS.forEach(function (x) { var off = !!bloque(K, t, x); h += '<button type="button" class="mz-tab' + (x[0] === o[0] ? ' on' : '') + (off ? ' off' : '') + '" data-ong="' + x[0] + '"' + (off ? ' disabled' : '') + '>' + escHtml(x[1]) + '</button>'; });
+    h += '</div><button type="button" class="mz-ti-x" id="mzTiroirX" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="mz-objs">';
+    var ps = null, actif = false;
+    if (!tiroirFam) {   /* cartes des familles : porté = coche ; vide = grisée */
+      tiroirSel = null;
+      o[3].forEach(function (f) {
+        var ks = objsFam(K, f), porte = ks.some(function (k) { return t[k]; });
+        h += '<button type="button" class="mz-obj' + (porte ? ' on' : '') + (ks.length ? '' : ' off') + '" data-fam="' + f + '"' + (ks.length ? '' : ' disabled') + '><span class="mz-tp">' + icoFam(K, f) + '</span><span class="mz-nm">' + escHtml((K.FAMILLES[f] || {}).nom || f) + PLUS + '</span>' + (porte ? CHECK : '') + '</button>';
+      });
+    } else {
+      var ks = objsFam(K, tiroirFam), aucun = !ks.some(function (k) { return t[k]; });
+      if (ks.indexOf(tiroirSel) < 0) { tiroirSel = null; ks.some(function (k) { if (t[k]) { tiroirSel = k; return true; } }); if (!tiroirSel) tiroirSel = ks[0] || null; }
+      if (o[4]) h += '<button type="button" class="mz-back2" data-fam="" aria-label="Retour">' + RETOUR + '</button>';
+      h += '<button type="button" class="mz-obj' + (aucun ? ' on' : '') + '" data-obj=""><span class="mz-none"></span><span class="mz-nm">Rien</span></button>';
+      ks.forEach(function (k) {
+        h += '<button type="button" class="mz-obj' + (t[k] ? ' on' : '') + '" data-obj="' + k + '" style="--c:' + couleurDe(K, k, t[k] || t[k + 'C'] || K.CAT[k].def) + '"><span class="mz-tp">' + icoSvg(K, k) + '</span><span class="mz-nm">' + escHtml(K.CAT[k].nom) + '</span>' + (t[k] ? CHECK : '') + '</button>';
+      });
+      if (tiroirSel) { ps = K.CAT[tiroirSel].pal; actif = !!t[tiroirSel]; }
+    }
+    ps = ps || K.CAT[Object.keys(K.CAT)[0]].pal || {};
+    h += '</div><div class="mz-pal' + (actif ? '' : ' off') + (tiroirFam ? '' : ' cache') + '">';   /* cartes des familles : pas de palette (place gardée) */   /* palette toujours là, grise si rien n'est porté : le tiroir ne change pas de taille */
+    K.ORDRE.forEach(function (c) { if (ps[c]) h += '<button type="button" class="mz-sw' + (actif && t[tiroirSel] === c ? ' on' : '') + '" data-coul="' + c + '" aria-label="' + c + '"' + (actif ? '' : ' disabled') + ' style="background:' + ps[c].split(',')[0] + '"></button>'; });
+    d.innerHTML = h + '</div>';
+  }
+  function tiroir(ouvrir) {
+    var d = document.getElementById('mzTiroir'), pg = document.getElementById('mzPage');
+    if (!d) return;
+    if (ouvrir) { tiroirOng = tiroirOng || 'tete'; renderTiroir(); d.hidden = false; pg.classList.add('ti'); }
+    else { d.hidden = true; pg.classList.remove('ti'); tiroirOng = tiroirFam = tiroirSel = null; }
+  }
+  function tiroirClic(b) {   /* objet non porté -> porté ; porté -> enlevé ; Rien -> la famille enlevée ; couleur -> l'objet porté la prend */
+    var K = catal(); if (!K || b.disabled) return;
+    if (b.hasAttribute('data-ong')) { tiroirOng = b.getAttribute('data-ong'); tiroirFam = tiroirSel = null; renderTiroir(); return; }
+    if (b.hasAttribute('data-fam')) { tiroirFam = b.getAttribute('data-fam') || null; tiroirSel = null; renderTiroir(); return; }
+    var t = K.lire();
+    if (b.hasAttribute('data-obj')) {
+      var k = b.getAttribute('data-obj');
+      if (!k) objsFam(K, tiroirFam).forEach(function (j) { K.enlever(t, j); });
+      else if (!t[k]) { K.enfiler(t, k); tiroirSel = k; }
+      else { K.enlever(t, k); tiroirSel = k; }
+    } else if (b.hasAttribute('data-coul') && tiroirSel && t[tiroirSel]) K.enfiler(t, tiroirSel, b.getAttribute('data-coul'));
+    else return;
+    K.ecrire(t); renderPage(); renderTiroir();
+  }
+  /* façade (gros plan : mur, fenêtre, porte), le haut s'efface dans le fond de la page (masque CSS) ; à refaire proprement plus tard */
+  var FACADE = '<svg class="mz-facade" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><radialGradient id="mzHalo"><stop offset="0" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>' +   /* couleurs : css/mascotte.css (.f-*), clair et nuit */
+    '<rect class="f-mur" width="400" height="400"/><path class="f-joint" stroke-width="2" d="M0 40H400M0 74H400M0 108H400M0 142H400M0 176H400M0 210H400M0 244H400M0 278H400M0 312H400M0 346H400"/><ellipse class="f-halo" cx="109" cy="196" rx="120" ry="100" fill="url(#mzHalo)"/>' +
+    '<rect class="f-vitre f-trait" x="66" y="150" width="86" height="84" rx="10" stroke-width="4"/><path class="f-trait" d="M109 150v84M66 192h86" stroke-width="3.5"/><path class="f-reflet" d="M78 166l14-10" stroke-width="5" stroke-linecap="round" opacity=".8"/>' +
+    '<rect class="f-rebord f-trait" x="58" y="236" width="102" height="16" rx="5" stroke-width="3.5"/>' +
+    '<path class="f-porte f-trait" d="M238 372V214a44 44 0 0 1 88 0v158z" stroke-width="4" stroke-linejoin="round"/><path class="f-porte2" d="M250 372V216a32 32 0 0 1 64 0v156" fill="none" stroke-width="3"/>' +
+    '<path class="f-trait" d="M282 214c-3-4.4-10-2.8-8.6 2.2.9 3.2 8.6 7.8 8.6 7.8s7.7-4.6 8.6-7.8c1.4-5-5.6-6.6-8.6-2.2z" fill="#ff86a8" stroke-width="2.5" stroke-linejoin="round"/><circle class="f-trait" cx="308" cy="300" r="5" fill="#ffd84a" stroke-width="2.5"/>' +
+    '<rect class="f-sol" x="0" y="370" width="400" height="30"/><rect class="f-rebord f-trait" x="226" y="366" width="112" height="12" rx="4" stroke-width="3"/></svg>';
+  var SOON = '<span class="gu-badge-wip" aria-hidden="true">🚧</span>';
   function buildPage() {
     if (document.getElementById('mzPage')) return;
     var d = document.createElement('div');
     d.id = 'mzPage'; d.className = 'mz-page';
     d.innerHTML =
-      '<div class="mz-top"><div class="mz-back" id="mzBack" role="button" tabindex="0" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="mz-title">Maison</div><div class="mz-lab" id="mzLabBtn" role="button" tabindex="0" hidden>Labo</div></div>' +
-      '<div class="mz-stage" id="mzStage"></div>' +
-      '<div class="mz-body">' +
-        '<div class="mz-label">Tenue</div><div class="mz-grid" id="mzTenues"></div>' +
-        '<div class="mz-label">Casque</div><div class="mz-grid c2" id="mzCasques"></div>' +
-      '</div>';
+      '<div class="mz-top"><div class="mz-back" id="mzBack" role="button" tabindex="0" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="mz-title">Maison</div></div>' +
+      '<div class="mz-scene">' + FACADE + '<div class="mz-stage" id="mzStage"></div>' +
+        '<div class="mz-actions">' +
+        '<button type="button" class="mz-stk" id="mzEntrer" aria-label="Entrer"><img alt="" src="assets/images/game-ui/entrer.png"></button>' +
+        '<button type="button" class="mz-stk mz-soon" id="mzBoutique" aria-label="Boutique (bientôt disponible)"><img alt="" src="assets/images/game-ui/boutique.png">' + SOON + '</button>' +
+        '</div></div>' +
+      '<div class="mz-tenue"><div class="mz-tenue-g"><div class="mz-tenue-t">Tenue</div><div class="mz-tenue-icos" id="mzTenueIcos"></div></div><button type="button" class="mz-modif" id="mzModif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5.5a2 2 0 1 1 2 2c-.6 0-1 .5-1 1v.9"/><path d="M11 9.4 3.4 15.3c-.8.6-.4 1.7.6 1.7h16c1 0 1.4-1.1.6-1.7L13 9.4"/></svg>Modifier</button></div>' +
+      '<div class="mz-tiroir" id="mzTiroir" hidden></div>';
     d.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });   /* page Maison non défilable */
     document.body.appendChild(d);
   }
@@ -246,19 +341,21 @@
     showCasque = false;
     pg.classList.add('active');
     renderPage();
-    var lb = document.getElementById('mzLabBtn');
-    if (lb) lb.hidden = !(window.yamMaisonLabo && window.yamMaisonLabo.actif());   /* Labo : visible seulement en mode perf */
-    if (stage) stage.detruire();
-    stage = window.yamPatate ? window.yamPatate(document.getElementById('mzStage'), { size: 150, still: true, tenue: tenue, casque: casque }) : null;
+    if (stage) { stage.detruire(); stage = null; }
+    var st = document.getElementById('mzStage');
+    /* la patate 3D de l'Accueil vient dans la scène ; si elle n'est pas prête (chargement, appareil sans WebGL) : patate simplifiée */
+    if (!(window.yamP3dPlacer && window.yamP3dPlacer(st)) && window.yamPatate) stage = window.yamPatate(st, { size: 150, still: true, tenue: tenue, casque: casque });
     sync();
   }
   function closeMaison() {
     var p = document.getElementById('mzPage');
     if (p) p.classList.remove('active');
+    tiroir(false);
     if (window.yamMaisonLabo) window.yamMaisonLabo.fermer();
     document.documentElement.removeAttribute('data-yam-maison');
+    if (window.yamP3dRendre) window.yamP3dRendre();
     if (stage) { stage.detruire(); stage = null; }
-    ['mzStage', 'mzTenues', 'mzCasques'].forEach(function (i) { var e = document.getElementById(i); if (e) e.innerHTML = ''; });
+    var e = document.getElementById('mzTenueIcos'); if (e) e.innerHTML = '';
   }
 
   // La page Maison se ferme des qu'on quitte l'Accueil (Parametres, autre onglet) : jamais de page ou de couleur de zone sure qui reste
@@ -286,7 +383,22 @@
       openMaison(); return;
     }
     if (t.closest('#mzBack')) { closeMaison(); return; }
-    if (t.closest('#mzLabBtn')) { if (window.yamMaisonLabo) window.yamMaisonLabo.ouvrir(); return; }
+    if (t.closest('#mzEntrer')) {   /* Entrer : le salon ; la MÊME patate 3D y est déplacée, puis revient devant la façade */
+      if (!window.yamMaisonLabo) return;
+      var ms = document.getElementById('mzStage'), mis = false;
+      window.yamMaisonLabo.ouvrir(function () { if (mis && ms && window.yamP3dPlacer) window.yamP3dPlacer(ms); },
+        function (el) { mis = !!(window.yamP3dPlacer && window.yamP3dPlacer(el)) || mis; return mis; });
+      return;
+    }
+    if (t.closest('#mzModif')) { tiroir(true); return; }
+    if (t.closest('#mzTiroirX')) { tiroir(false); return; }
+    var tb = t.closest('#mzTiroir button'); if (tb) { tiroirClic(tb); return; }
+    if (t.closest('#mzPage .mz-soon')) {   /* Entrer, Boutique : bientôt (même retour que les cartes « bientôt » de l'Accueil) */
+      var so = t.closest('.mz-soon'); so.classList.remove('soon-tap'); void so.offsetWidth; so.classList.add('soon-tap');
+      setTimeout(function () { so.classList.remove('soon-tap'); }, 380);
+      if (window.showToast) window.showToast('Bientôt disponible 🚧', 'soon', 1800);
+      return;
+    }
     var c = t.closest('#mzPage .mz-card');
     if (!c) return;
     try {

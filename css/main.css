@@ -2930,12 +2930,15 @@ body.light .suggestion-lock-badge.unlocked { background: rgba(231,90,124,0.07); 
   display: none;
   position: fixed;
   inset: 0;
+  box-sizing: border-box;
+  padding-top: var(--mz-top, 54px);
   background: var(--bg);
-  z-index: 200;
+  z-index: 9000;
   flex-direction: column;
   overflow: hidden;
-  will-change: transform, opacity;
+  overscroll-behavior: none;
 }
+#diaryView > div { flex: 1; min-height: 0; }
 #diaryView.active {
   display: flex;
 }

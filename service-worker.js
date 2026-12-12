@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v613';
+var CACHE_NAME = 'yam-v621';
 
 // Images de la patate (assets/mascotte/img/ : toutes les tenues, ~47 Mo) : cache durable, telechargees UNE fois.
 // Si l'outil photos regenere des images : passer ce nom a yam-mascotte-img-2 (l'ancien est supprime a l'activation).
@@ -25,8 +25,10 @@ var STATIC_ASSETS = [
   '/yam-app/css/da-parametres.css',
   '/yam-app/assets/images/game-ui/boutique.png',
   '/yam-app/assets/images/game-ui/maison.png',
+  '/yam-app/assets/images/game-ui/journal.png',
   '/yam-app/assets/images/game-ui/surprises.png',
   '/yam-app/assets/images/game-ui/events.png',
+  '/yam-app/assets/images/game-ui/entrer.png',
   '/yam-app/fonts/LilitaOne-Regular.ttf',
   '/yam-app/fonts/Fredoka.ttf',
   '/yam-app/js/app-ios-touch.js',

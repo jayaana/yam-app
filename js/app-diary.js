@@ -359,16 +359,18 @@
     var u = yamGetUser();
     if (!u) { showToast('Connecte-toi d\'abord 💕', 'error'); return; }
 
-    var homeTab = document.getElementById('yamHomeTab');
     if (!_view) return;
 
-    document.body.classList.add('subview-active');
-    _yamSlide(_view, homeTab, 'forward');
-    haptic('light');
-
+    /* Comme la page Maison : le Journal s'affiche d'un coup sous l'en-tête YAM (gardé), l'Accueil ne bouge pas */
+    var hd = document.getElementById('yamMainHeader');
+    if (hd) _view.style.setProperty('--mz-top', Math.round(hd.getBoundingClientRect().bottom) + 'px');
+    document.documentElement.setAttribute('data-yam-journal', '1');
     _mode = 'list';
     _tab  = 'mine';
-    _loadPages(true);
+    if (_pages.length) _renderList();
+    _view.classList.add('active');
+    haptic('light');
+    _loadPages(!_pages.length);
   };
 
   window.diaryClose = function () {
@@ -377,16 +379,17 @@
     _mode = 'list';
     _currentPage = null;
 
-    var homeTab = document.getElementById('yamHomeTab');
-    if (!_view || !homeTab) return;
-
-    document.body.classList.remove('subview-active');
-    _yamSlide(homeTab, _view, 'backward');
-    homeTab.classList.add('active');
-
-    // _yamSlide retire .active après DUR+50ms — pas besoin de forcer display
+    document.documentElement.removeAttribute('data-yam-journal');
+    if (!_view) return;
+    _view.classList.remove('active');
     haptic('light');
   };
+
+  // Le Journal se ferme dès qu'on quitte l'Accueil (Paramètres, autre onglet), comme la page Maison
+  new MutationObserver(function () {
+    var h = document.documentElement;
+    if (h.hasAttribute('data-yam-journal') && (h.hasAttribute('data-yam-settings') || (h.getAttribute('data-yam-tab') || 'home') !== 'home')) window.diaryClose();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-yam-settings', 'data-yam-tab'] });
 
   // ─── 5. CHARGEMENT ────────────────────────────────────────────────
   function _loadPages(showSkeleton) {
@@ -396,8 +399,10 @@
 
     sb2Fetch(DIARY_TBL, 'couple_id=eq.' + u.couple_id + '&order=created_at.desc')
       .then(function(rows) {
-        _pages = Array.isArray(rows) ? rows : [];
-        if (_mode === 'list') _renderList();
+        var nv = Array.isArray(rows) ? rows : [];
+        var same = !showSkeleton && JSON.stringify(nv) === JSON.stringify(_pages);
+        _pages = nv;
+        if (_mode === 'list' && !same) _renderList();   /* liste déjà affichée et inchangée : pas de redessin */
         _updateHomeBadge();
         _updateTabBadges();
       })
@@ -410,8 +415,8 @@
   function _renderSkeleton() {
     if (!_view) return;
     _view.innerHTML =
-      '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg);">' +
-        _headerHTML('My Diary', true) +
+      '<div style="display:flex;flex-direction:column;height:100%;background:transparent;">' +
+        _headerHTML('Journal') +
         '<div style="flex:1;display:flex;align-items:center;justify-content:center;">' +
           '<div style="font-size:28px;animation:bkPulse 1.4s ease-in-out infinite;">📖</div>' +
         '</div>' +
@@ -463,15 +468,15 @@
       var s = updSeen2[p.id]; return !s || s < p.updated_at;
     }).length;
 
-    var html = '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg);overflow:hidden;">';
+    var html = '<div style="display:flex;flex-direction:column;height:100%;background:transparent;overflow:hidden;">';
 
     // Header
-    html += _headerHTMLWithTheme('My Diary 📖');
+    html += _headerHTMLWithTheme('Journal');
 
     // Tabs
-    html += '<div style="display:flex;gap:0;flex-shrink:0;padding:0 16px 0;margin-top:4px;">' +
-      _tabBtn('mine',    '💌 Mon journal', _tab === 'mine',    myPages.length, mineBadge) +
-      _tabBtn('partner', '💌 ' + escHtml(yamGetDisplayName(partnerRole)), _tab === 'partner', partnerPages.length, totalBadge) +
+    html += '<div style="display:flex;gap:4px;flex-shrink:0;margin:2px 16px 0;padding:4px;background:var(--gu-card);border-radius:999px;box-shadow:var(--gu-sticker-shadow);">' +
+      _tabBtn('mine',    'Mon journal', _tab === 'mine',    myPages.length, mineBadge) +
+      _tabBtn('partner', yamGetDisplayName(partnerRole), _tab === 'partner', partnerPages.length, totalBadge) +
     '</div>';
 
     html += '<div id="diaryListScroll" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 80px;">';
@@ -506,13 +511,13 @@
 
     // FAB bouton nouvelle page (seulement dans "Mon journal") — DANS le container
     if (_tab === 'mine') {
-      html += '<button id="diaryFab" style="position:fixed;right:20px;bottom:calc(var(--nav-height) + 16px);' +
+      html += '<button id="diaryFab" style="position:fixed;right:20px;bottom:calc(var(--safe-bottom,0px) + 24px);' +
         'width:54px;height:54px;border-radius:50%;' +
-        'background:linear-gradient(135deg,var(--accent),#c94f6f);' +
-        'border:none;cursor:pointer;box-shadow:0 4px 20px rgba(231,90,124,0.45);' +
+        'background:var(--gu-accent);box-sizing:border-box;color:var(--gu-card);' +
+        'border:var(--gu-sticker-width) solid var(--gu-sticker-border);cursor:pointer;box-shadow:var(--gu-sticker-shadow);' +
         'display:flex;align-items:center;justify-content:center;z-index:10;' +
         'transition:transform 0.15s,box-shadow 0.15s;">' +
-        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">' +
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">' +
           '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>' +
         '</svg></button>';
     }
@@ -526,13 +531,13 @@
 
   function _tabBtn(id, label, active, count, badgeCount) {
     return '<button data-diary-tab="' + id + '" style="flex:1;padding:8px 4px;' +
-      'font-size:12px;font-weight:' + (active ? '700' : '500') + ';' +
-      'color:' + (active ? 'var(--accent)' : 'var(--muted)') + ';' +
-      'background:none;border:none;border-bottom:2px solid ' + (active ? 'var(--accent)' : 'transparent') + ';' +
-      'cursor:pointer;font-family:DM Sans,sans-serif;transition:all 0.18s;' +
+      'font-size:13px;font-weight:' + (active ? '800' : '600') + ';' +
+      'color:' + (active ? 'var(--gu-chip-on-text)' : 'var(--gu-text-2)') + ';' +
+      'background:' + (active ? 'var(--gu-chip-on)' : 'transparent') + ';border:none;border-radius:999px;' +
+      'cursor:pointer;font-family:var(--gu-font-text);transition:background 0.18s,color 0.18s;' +
       'display:flex;align-items:center;justify-content:center;gap:4px;">' +
       escHtml(label) +
-      (count > 0 ? '<span style="background:' + (active ? 'var(--accent)' : 'var(--muted)') + ';color:#fff;' +
+      (count > 0 ? '<span style="background:' + (active ? 'var(--gu-accent)' : 'var(--gu-chip)') + ';color:' + (active ? 'var(--gu-card)' : 'var(--gu-text-2)') + ';' +
         'border-radius:9px;padding:0 5px;font-size:9px;line-height:16px;">' + count + '</span>' : '') +
       (badgeCount > 0 ? '<span data-diary-tab-badge="' + id + '" style="background:#ff3b30;color:#fff;' +
         'border-radius:9px;padding:0 5px;font-size:9px;line-height:16px;font-weight:800;' +
@@ -597,8 +602,8 @@
       // Carte — overflow:hidden pour ne pas bloquer le scroll iOS
       '<div data-diary-open="' + escHtml(page.id) + '" style="' +
         'display:flex;gap:12px;align-items:stretch;' +
-        'background:var(--s1);border:1px solid ' + (isNewForMe || hasUpdateForMe ? 'var(--accent)' : 'var(--border)') + ';border-radius:18px;' +
-        'overflow:hidden;cursor:pointer;box-shadow:' + (isNewForMe || hasUpdateForMe ? '0 0 0 2px var(--accent-s),' : '') + 'var(--sh-sm);' +
+        'background:var(--gu-card);border:2px solid ' + (isNewForMe || hasUpdateForMe ? 'var(--gu-accent)' : 'transparent') + ';border-radius:18px;' +
+        'overflow:hidden;cursor:pointer;box-shadow:' + (isNewForMe || hasUpdateForMe ? '0 0 0 2px var(--accent-s),' : '') + 'var(--gu-sticker-shadow);' +
         'transition:transform 0.15s,box-shadow 0.15s;position:relative;">' +
 
         // Épingle (coin bas-droit) — dans la carte, overflow:hidden la garde à l'intérieur
@@ -650,17 +655,6 @@
   }
 
   function _bindListEvents() {
-    // Fix1 — Thème toggle : délègue directement à applyThemeToggle (app-core.js)
-    // applyThemeToggle gère lui-même l'affichage de toutes les icônes .gvh-moon/.gvh-sun
-    var _themeBtn = document.getElementById('diaryThemeToggle');
-    if (_themeBtn) {
-      _themeBtn.addEventListener('click', function() {
-        if (typeof window.applyThemeToggle === 'function') {
-          window.applyThemeToggle();
-        }
-      });
-    }
-
     // Tab switch
     _view.querySelectorAll('[data-diary-tab]').forEach(function(btn) {
       btn.addEventListener('click', function() {
@@ -743,17 +737,16 @@
     var isCanva = !!page.canva_url;
     var coverBg = page.cover_color || '#fce4eb';
 
-    var html = '<div id="diaryReadWrap" style="display:flex;flex-direction:column;height:100%;background:var(--bg);overflow:hidden;">';
+    var html = '<div id="diaryReadWrap" style="display:flex;flex-direction:column;height:100%;background:transparent;overflow:hidden;">';
 
     var _readPinned = _isPinned(page.id);
 
     // Header lecture
-    html += '<div style="flex-shrink:0;background:var(--bg);border-bottom:1px solid var(--border);' +
-      'padding:calc(var(--safe-top,0px) + 10px) 16px 10px;">' +
+    html += '<div style="flex-shrink:0;' +
+      'padding:10px 16px 10px;">' +
       '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<button id="diaryReadBack" style="width:34px;height:34px;border-radius:50%;background:var(--s2);' +
-          'border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">' +
-          '<svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round"><polyline points="7 1 1 7 7 13"/></svg>' +
+        '<button id="diaryReadBack" type="button" class="mz-back" aria-label="Retour" style="padding:0;flex:none;">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +
         '</button>' +
         '<div style="flex:1;min-width:0;">' +
           '<div style="font-size:15px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(page.title || 'Sans titre') + '</div>' +
@@ -1104,15 +1097,14 @@
     var isCanva = page && !!page.canva_url;
     var coverBg = (page && page.cover_color) || '#fce4eb';
 
-    var html = '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg);overflow:hidden;">';
+    var html = '<div style="display:flex;flex-direction:column;height:100%;background:transparent;overflow:hidden;">';
 
     // Header éditeur — dans le flux
-    html += '<div style="flex-shrink:0;background:var(--bg);border-bottom:1px solid var(--border);' +
-      'padding:calc(var(--safe-top,0px) + 10px) 16px 10px;">' +
+    html += '<div style="flex-shrink:0;' +
+      'padding:10px 16px 10px;">' +
       '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<button id="diaryEditorBack" style="width:34px;height:34px;border-radius:50%;background:var(--s2);' +
-          'border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;">' +
-          '<svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round"><polyline points="7 1 1 7 7 13"/></svg>' +
+        '<button id="diaryEditorBack" type="button" class="mz-back" aria-label="Retour" style="padding:0;flex:none;">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +
         '</button>' +
         '<div style="flex:1;font-size:15px;font-weight:700;color:var(--text);">' +
           (isNew ? 'Nouvelle page' : 'Modifier la page') +
@@ -3839,16 +3831,12 @@
   }
 
   // ─── 15. UI HELPERS ───────────────────────────────────────────────
-  function _headerHTML(title, loading) {
-    return '<div style="flex-shrink:0;background:var(--bg);border-bottom:1px solid var(--border);' +
-      'padding:calc(var(--safe-top,0px) + 10px) 16px 12px;">' +
-      '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<button id="diaryHeaderBack" style="width:34px;height:34px;border-radius:50%;background:var(--s2);' +
-          'border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;">' +
-          '<svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round"><polyline points="7 1 1 7 7 13"/></svg>' +
-        '</button>' +
-        '<div style="flex:1;font-size:17px;font-weight:700;color:var(--text);">' + escHtml(title) + '</div>' +
-      '</div></div>';
+  function _headerHTML(title) {
+    /* Barre de la page Maison (css/mascotte.css) : retour rond + titre Fredoka */
+    return '<div class="mz-top">' +
+      '<button id="diaryHeaderBack" ' + 'type="button" class="mz-back" aria-label="Retour" style="padding:0;flex:none;">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +
+      '</button><div class="mz-title">' + escHtml(title) + '</div></div>';
   }
 
   function _bindHeaderBack() {
@@ -3856,40 +3844,7 @@
     if (btn) btn.addEventListener('click', window.diaryClose);
   }
 
-  // Fix1 — Header avec toggle thème (page liste uniquement)
-  function _headerHTMLWithTheme(title) {
-    // Fix1: SVG moon/sun identiques à app-core.js
-    // En thème CLAIR (body.light) : lune cachée (display:none), soleil visible
-    // En thème SOMBRE (pas body.light) : lune visible, soleil caché (display:none)
-    // C'est la logique de app-core.js : applyThemeToggle cache moon en goWarm (light)
-    var isLight = document.body.classList.contains('light');
-    var moonHide = isLight  ? ' style="display:none"' : '';
-    var sunHide  = !isLight ? ' style="display:none"' : '';
-    var MOON_SVG = '<svg class="gvh-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' + moonHide + '>' +
-      '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
-    var SUN_SVG  = '<svg class="gvh-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' + sunHide + '>' +
-      '<circle cx="12" cy="12" r="5"/>' +
-      '<line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>' +
-      '<line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>' +
-      '<line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>' +
-      '<line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>' +
-      '</svg>';
-    return '<div style="flex-shrink:0;background:var(--bg);border-bottom:1px solid var(--border);' +
-      'padding:calc(var(--safe-top,0px) + 10px) 16px 12px;">' +
-      '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<button id="diaryHeaderBack" style="width:34px;height:34px;border-radius:50%;background:var(--s2);' +
-          'border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;">' +
-          '<svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round"><polyline points="7 1 1 7 7 13"/></svg>' +
-        '</button>' +
-        '<div style="flex:1;font-size:17px;font-weight:700;color:var(--text);">' + escHtml(title) + '</div>' +
-        '<button id="diaryThemeToggle" title="Th\u00e8me" class="dm-topbar-theme" ' +
-          'style="width:34px;height:34px;border-radius:50%;background:var(--s2);' +
-          'border:1px solid var(--border);display:flex;align-items:center;justify-content:center;' +
-          'cursor:pointer;color:var(--text);">' +
-          MOON_SVG + SUN_SVG +
-        '</button>' +
-      '</div></div>';
-  }
+  function _headerHTMLWithTheme(title) { return _headerHTML(title); }
 
   // Injecter CSS éditeur (placeholder + rich content styles)
   function _injectEditorCSS() {

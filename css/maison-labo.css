@@ -9,9 +9,14 @@
 .mzl-top{display:flex;align-items:center;gap:12px;flex:none;padding:4px 18px 8px}
 .mzl-back{width:44px;height:44px;box-sizing:border-box;border-radius:50%;background:#fff;color:#5a2a35;border:2px solid #f3b6bd;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mzl-back svg{width:20px;height:20px}
-.mzl-tabs{display:flex;gap:8px}
-.mzl-tab{padding:9px 18px;border-radius:22px;background:#fff;border:2px solid #f3b6bd;font-weight:600;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mzl-tabs{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.mzl-tabs::-webkit-scrollbar{display:none}
+.mzl-tab{flex:none;padding:8px 11px;border-radius:22px;background:#fff;border:2px solid #f3b6bd;font-weight:600;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mzl-tab.on{background:#ffb6c8;border-color:#ff8fb0}
+.mzl-top{padding-left:14px;padding-right:14px;gap:10px}.mzl-tab{font-size:14px}
+.mzl-tab.mzl-soon{opacity:.5;transition:transform .15s}
+.mzl-jouer{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:2;display:flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 12px;border-radius:22px;background:#d4306f;color:#fff;font:600 16px/1 'Fredoka',system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:grayscale(.75);opacity:.6;transition:transform .15s}
+.mzl-jouer[hidden]{display:none}.mzl-jouer svg{width:22px;height:22px}
+.mzl-soon.soon-tap{transform:scale(.92)}
 .mzl-view{position:relative;flex:1;min-height:0;overflow:hidden}
 .mzl-scene{position:absolute;left:0;top:0;width:393px;height:793px;transform-origin:0 0;overflow:visible}
 .mzl-wall{position:absolute;left:0;right:0;top:0;height:372px}
@@ -19,6 +24,7 @@
 .mzl-f{position:absolute;display:block}
 .mzl-scene .mzl-slot{position:absolute;left:50%;top:410px;width:170px;height:194px;margin-left:-85px}
 .mzl-patwrap,.mzl-pat{display:block;width:100%;height:100%}
+.mzl-slot #p3dCanvas{margin-top:-112px;transform:scale(1.22);transform-origin:50% 198.5px}   /* patate 3D du salon : même hauteur et mêmes pieds que la dessinée (198,5 px = bas des pieds dans le canvas) */
 .mzl-apercu{display:none;flex-direction:column;align-items:center;height:100%;background:#fbd0d0}
 .mzl-ctl{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 12px 6px;width:100%;box-sizing:border-box}
 .mzl-row{display:flex;justify-content:center;gap:8px;width:100%}

@@ -20,8 +20,44 @@
   var COUL_H = { vert: '#80a16b', 'crème': '#e8d2a6', jaune: '#e3c64a', rouge: '#d9485a', rose: '#f297b2', bleu: '#74a9dc', noir: '#3b3b41' };   /* haut (10 déc) : feutrine verte de l'image modèle ; col et boutons gardent leur couleur ; noir = assorti aux autres accessoires ; 11 déc : crème un peu plus foncé que le col pour qu'il reste visible */
   var COUL_S = { 'crème': '#ffeac0,#f9e8c7', jaune: '#fbdc5a,#f9e39b', rouge: '#f45266,#eca3a9', rose: '#ff96b0,#ffbdcb', bleu: '#85bdf2,#b8d4f3', vert: '#91b579,#a6c691', noir: '#44444a,#5a5a61' };   /* short (10 déc) : velours côtelé crème de l'image modèle ; corps, revers un peu plus clair ; la corde garde sa couleur ; 11 déc : couleurs réglées pour que le rendu du short ait l'éclat du haut de même couleur (mesuré) */
   var COUL_GC = Object.assign({}, COUL, { 'crème': '#dcc293' });   /* gants, chaussures (11 déc) : crème plus foncé que le poignet, la pastille, le revers et la semelle (#f2e3bd du fichier) pour qu'ils restent visibles */
-  var ORDRE = ['crème', 'jaune', 'rouge', 'rose', 'bleu', 'vert', 'noir'], OBJ = [['cas', 'Casquette', 'rouge'], ['hau', 'Haut', 'vert'], ['sho', 'Short', 'crème'], ['gan', 'Gants', 'jaune'], ['cha', 'Chaussures', 'jaune']];   /* menu de la tenue : même ordre de couleurs pour tous ; objet, libellé, couleur par défaut */
-  function palDe(k) { return k === 'hau' ? COUL_H : k === 'sho' ? COUL_S : k === 'gan' || k === 'cha' ? COUL_GC : COUL; }
+  var ORDRE = ['crème', 'jaune', 'rouge', 'rose', 'bleu', 'vert', 'noir'];   /* menu de la tenue : même ordre de couleurs pour tous */
+  /* 12 déc : SYSTÈME DE TENUE par EMPLACEMENTS. Chaque objet du catalogue occupe un ou plusieurs emplacements ; enfiler un objet retire
+     seulement ceux qui partagent un de ses emplacements (ex. une salopette ['haut','bas'] retire T-shirt et short, garde casquette, gants...).
+     Nouvel objet = une ligne ici (id court, jamais réutilisé ; nouveau fichier = nouvel id ou nouveau nom de fichier). Tenue enregistrée : { id: couleur portée, idC: dernière couleur }. */
+  var EMPL = [['tete', 'Tête'], ['oreilles', 'Oreilles'], ['yeux', 'Yeux'], ['haut', 'Haut'], ['bas', 'Bas'], ['poignets', 'Poignets'], ['mains', 'Mains'], ['pieds', 'Pieds']];
+  /* menu (js/app-mascotte.js) : ONGLET [id, nom, emplacements qu'il couvre, familles, cartes de familles ?] > FAMILLE (Chapeau, Gants...) > objets.
+     Un onglet est grisé quand un objet d'un AUTRE onglet occupe ses emplacements (combi portée -> Haut et Bas grisés). */
+  var ONGLETS = [['tete', 'Tête', ['tete', 'yeux', 'oreilles'], ['chapeau', 'lunettes', 'casque'], true], ['haut', 'Haut', ['haut'], ['hauts']], ['bas', 'Bas', ['bas'], ['bas']],
+    ['mains', 'Mains', ['mains', 'poignets'], ['gants', 'poignet'], true], ['pieds', 'Pieds', ['pieds'], ['chaussures']], ['autre', 'Autre', [], ['combi'], true]];
+  var FAMILLES = {
+    chapeau: { nom: 'Chapeau' }, lunettes: { nom: 'Lunettes', ico: '<circle cx="7" cy="14" r="3.5"/><circle cx="17" cy="14" r="3.5"/><path d="M10.5 14h3M3.6 12.5 5 8.5M20.4 12.5 19 8.5"/>' },
+    casque: { nom: 'Casque', ico: '<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/>' },
+    hauts: { nom: 'Haut' }, bas: { nom: 'Bas' }, gants: { nom: 'Gants' },
+    poignet: { nom: 'Poignet', ico: '<rect x="8" y="7.5" width="8" height="9" rx="2.5"/><path d="M9.6 7.5 10.2 3h3.6l.6 4.5M9.6 16.5l.6 4.5h3.6l.6-4.5M12 10v2.4l1.5 1"/>' },
+    chaussures: { nom: 'Chaussures' }, combi: { nom: 'Combi', ico: '<path d="M8 3v6.5H6.2L5 21h5.6L12 14l1.4 7H19L17.8 9.5H16V3"/><path d="M8 6.5h8"/>' }
+  };
+  var CAT = {   /* nom, emplacements, couleur par défaut, palette, os (vêtement à os raccroché au squelette ; sinon posé sur le corps) */
+    cas: { fam: 'chapeau', nom: 'Casquette', empl: ['tete'], def: 'rouge', pal: COUL, f: ACC.cas, ico: '<path d="M4 15.5C4 10.8 7.6 7 12 7s8 3.8 8 8.5z"/><path d="M12 15.5h8.6c.9 0 1.2 1 .5 1.5-1.1.8-2.9 1.5-4.9 1.5H12"/><path d="M12 7V5.2"/><path d="M12 7c-1.6 2.2-2 5.5-1.6 8.5"/>' },
+    hau: { fam: 'hauts', nom: 'T-shirt', empl: ['haut'], def: 'vert', pal: COUL_H, f: ACC.hau, ico: '<path d="M9 4 4 6.5l1.5 4.5 2.5-1V20h8V10l2.5 1L20 6.5 15 4c-.5 1.6-1.6 2.5-3 2.5S9.5 5.6 9 4z"/>', os: 'haut' },
+    sho: { fam: 'bas', nom: 'Short', empl: ['bas'], def: 'crème', pal: COUL_S, f: ACC.sho, ico: '<path d="M5.5 5h13l1.5 13.5h-6.2L12 11l-1.8 7.5H4z"/><path d="M5.5 8h13"/>', os: 'short' },
+    gan: { fam: 'gants', nom: 'Moufles', empl: ['mains'], def: 'jaune', pal: COUL_GC, f: ACC.gan, ico: '<path d="M9.5 20.5v-2.2C7.3 17 5 14.4 5 12.4c0-1.2 1.3-1.9 2.3-1l1.7 1.6V7a3.5 3.5 0 0 1 7 0v7.4c0 1.6-.8 3-2 3.9v2.2z"/><path d="M9.5 18.3h4.5"/>', os: 'gants' },
+    cha: { fam: 'chaussures', nom: 'Chaussures', empl: ['pieds'], def: 'jaune', pal: COUL_GC, f: ACC.cha, ico: '<path d="M5 4h7.5v7.2l5.6 2.3c1.8.7 2.9 2 2.9 3.8V19.5H5z"/><path d="M5 7.2h7.5"/><path d="M5 16.8h16"/><circle cx="14.6" cy="12.6" r="1.2"/>', os: 'chaussures' }
+  };
+  var OBJ = Object.keys(CAT).map(function (k) { return [k, CAT[k].nom, CAT[k].def]; });
+  function palDe(k) { return (CAT[k] && CAT[k].pal) || COUL; }
+  function enfiler(tn, k, c) {   /* porte k (couleur c, sinon sa dernière couleur, sinon celle par défaut) et retire ce qui occupe un de ses emplacements */
+    var o = CAT[k]; if (!o) return tn;
+    Object.keys(CAT).forEach(function (j) {
+      if (j === k || !tn[j]) return;
+      if (CAT[j].empl.some(function (e) { return o.empl.indexOf(e) >= 0; })) { tn[j + 'C'] = tn[j]; tn[j] = null; }
+    });
+    tn[k] = c || tn[k + 'C'] || o.def; tn[k + 'C'] = tn[k];
+    return tn;
+  }
+  function enlever(tn, k) { if (tn[k]) { tn[k + 'C'] = tn[k]; tn[k] = null; } return tn; }
+  window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever,
+    lire: function () { return tenueGet(); },
+    ecrire: function (t) { tenueSet(t); majTenue(); if (panelOpen) renderPanel(); } };   /* menu de la Maison (js/app-mascotte.js) */
   var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1 };   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
   /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
      Par défaut la patate est nue. */
@@ -106,7 +142,7 @@
     h += sec('tenue', 'Tenue');
     if (ouvert.tenue) {
       /* 11 déc : rangée d'objets (fond plein = porté, cadre = choisi, pastille = sa couleur), une seule palette dessous pour l'objet choisi, grisée s'il est enlevé */
-      var ICO = { cas: '<path d="M4 15.5C4 10.8 7.6 7 12 7s8 3.8 8 8.5z"/><path d="M12 15.5h8.6c.9 0 1.2 1 .5 1.5-1.1.8-2.9 1.5-4.9 1.5H12"/><path d="M12 7V5.2"/><path d="M12 7c-1.6 2.2-2 5.5-1.6 8.5"/>', hau: '<path d="M9 4 4 6.5l1.5 4.5 2.5-1V20h8V10l2.5 1L20 6.5 15 4c-.5 1.6-1.6 2.5-3 2.5S9.5 5.6 9 4z"/>', sho: '<path d="M5.5 5h13l1.5 13.5h-6.2L12 11l-1.8 7.5H4z"/><path d="M5.5 8h13"/>', gan: '<path d="M9.5 20.5v-2.2C7.3 17 5 14.4 5 12.4c0-1.2 1.3-1.9 2.3-1l1.7 1.6V7a3.5 3.5 0 0 1 7 0v7.4c0 1.6-.8 3-2 3.9v2.2z"/><path d="M9.5 18.3h4.5"/>', cha: '<path d="M5 4h7.5v7.2l5.6 2.3c1.8.7 2.9 2 2.9 3.8V19.5H5z"/><path d="M5 7.2h7.5"/><path d="M5 16.8h16"/><circle cx="14.6" cy="12.6" r="1.2"/>' };
+      var ICO = {}; Object.keys(CAT).forEach(function (k) { ICO[k] = CAT[k].ico || ''; });   /* icônes : dans le catalogue (CAT) */
       if (!sel) { sel = 'cas'; OBJ.some(function (o) { if (tn[o[0]]) { sel = o[0]; return true; } }); }
       h += '<div class="corps"><div class="obs">';
       OBJ.forEach(function (o) {
@@ -141,12 +177,11 @@
       else if (b.dataset.a === 'close') fermer();
       else if (b.dataset.sec) { ouvert[b.dataset.sec] = !ouvert[b.dataset.sec]; renderPanel(); }
       else if (b.dataset.ob || b.dataset.sw) {   /* tenue : objet pas encore choisi -> choisi (et porté s'il ne l'était pas) ; objet déjà choisi -> enlevé / remis ; couleur -> l'objet choisi la prend (et il est porté) */
-        var tn = tenueGet(), k = b.dataset.ob, def = {};
-        OBJ.forEach(function (o) { def[o[0]] = o[2]; });   /* casquette rouge, haut vert, short crème (image modèle), gants et chaussures jaunes (Labo) */
-        if (b.dataset.sw) { tn[sel] = tn[sel + 'C'] = b.dataset.sw; }
-        else if (k !== sel) { sel = k; if (!tn[k]) tn[k] = tn[k + 'C'] || def[k]; }
-        else if (tn[k]) { tn[k + 'C'] = tn[k]; tn[k] = null; }
-        else tn[k] = tn[k + 'C'] || def[k];
+        var tn = tenueGet(), k = b.dataset.ob;   /* couleurs par défaut : casquette rouge, haut vert, short crème (image modèle), gants et chaussures jaunes (Labo) */
+        if (b.dataset.sw) enfiler(tn, sel, b.dataset.sw);
+        else if (k !== sel) { sel = k; if (!tn[k]) enfiler(tn, k); }
+        else if (tn[k]) enlever(tn, k);
+        else enfiler(tn, k);
         tenueSet(tn); majTenue(); renderPanel();
       }
     });
@@ -158,16 +193,16 @@
   }
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
     if (!T) return; var t = tenueGet();
-    Object.keys(ACC).forEach(function (k) {
+    Object.keys(CAT).forEach(function (k) {
       var c = t[k], o = accObj[k];
       if (!c) { if (o) o.visible = false; return; }
       if (o) { o.visible = true; teinte(o, c, palDe(k)); return; }
       if (accLoad[k]) return; accLoad[k] = 1;
-      charger(ACC[k], 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+      charger(CAT[k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
         .then(function (g) {
           g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; tissu(m.material, vel, k === 'hau' && vel ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0); } });
-          if (k === 'gan' || k === 'cha' || k === 'hau' || k === 'sho') accObj[k] = lierOs(g.scene, { gan: 'gants', cha: 'chaussures', hau: 'haut', sho: 'short' }[k]);
+          if (CAT[k].os) accObj[k] = lierOs(g.scene, CAT[k].os);
           else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }
           majTenue();
         })
@@ -414,7 +449,7 @@
         chk = 0; var rc = canvas.getBoundingClientRect();
         S.visible = rc.width > 0 && rc.bottom > 0 && rc.right > 0 && rc.top < window.innerHeight && rc.left < window.innerWidth;
       }
-      if (document.hidden || !S.visible) return;
+      if (document.hidden || !S.visible || document.documentElement.hasAttribute('data-yam-journal')) return;   /* cachée sous le Journal : pas de rendu */
       mixer.timeScale = S.hum === 'triste' && S.saut === -1 && !S.acts.bras_haut ? 0.6 : 1;   /* triste = ralenti, SAUF pendant un saut ou la fête : le saut (S.saut) n'est pas ralenti, bras et visage à 0,6 le rendaient saccadé */
       mixer.update(dt); finir(); fondus(); tenir(); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
@@ -430,6 +465,9 @@
     })(performance.now());
     planning();
   }
+  /* 12 déc : la page Maison emprunte LA MÊME patate (un seul canvas WebGL, même tenue) : elle la pose dans sa scène, puis la rend à l'Accueil */
+  window.yamP3dPlacer = function (el) { if (!canvas || !T || !el) return false; el.appendChild(canvas); S.visible = true; return true; };
+  window.yamP3dRendre = function () { var h = document.getElementById('homeMascot'); if (canvas && h && canvas.parentNode !== h.parentNode) h.parentNode.appendChild(canvas); };
   function rattache() {   /* l'Accueil peut être reconstruit (retour des Paramètres) : on remet bouton et canvas près de la mascotte */
     var h = document.getElementById('homeMascot'); if (!h) return; host = h;
     if (!btn.isConnected) h.parentNode.appendChild(btn);
