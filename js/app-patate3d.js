@@ -510,9 +510,14 @@
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
       else if (S.saut > -1) S.saut = Math.min(0, S.saut + dt);   /* pause au sol entre deux sauts de la fête */
+      var bal = 0; if (S.eT) {   /* écoute : balancement marqué, un côté par temps (départ franc sur le temps, léger dépassement puis tenu), écrasement sur le temps et petit rebond entre deux ; pivot sous les pieds */
+        S.bT += dt; var eb = S.eT * S.eT * (3 - 2 * S.eT), bp = S.bT * ECOUTE.bpm / 60, bk = Math.floor(bp), bf = bp - bk, sd = bk % 2 ? -1 : 1, bt = Math.min(1, bf / ECOUTE.acc) - 1;
+        bal = sd * (2 * (1 + (ECOUTE.dep + 1) * bt * bt * bt + ECOUTE.dep * bt * bt) - 1) * ECOUTE.bal * eb;
+        var pu = bf < 0.12 ? Math.sin(bf / 0.12 * Math.PI / 2) : Math.exp(-(bf - 0.12) * 9), bo = Math.sin(Math.PI * bf); js *= 1 - (pu - 0.4 * bo * bo) * ECOUTE.ecr * eb;
+        piedsTape(sd, bf, eb);
+      } else S.bT = 0;
       var jx = 1 / Math.sqrt(js);   /* volume gardé : écrasée = plus large, étirée = plus fine ; pieds fixes (box.min.y) */
       root.scale.set(jx, (1 + Math.sin(ph / 1.4) * 0.006) * js, jx); root.position.y = Math.sin(ph / 1.4) * 0.002 + jy + box.min.y * (1 - js);
-      var bal = 0; if (S.eT) { S.bT += dt; var eb = S.eT * S.eT * (3 - 2 * S.eT); bal = Math.sin(S.bT * Math.PI * ECOUTE.bpm / 60) * ECOUTE.bal * eb; } else S.bT = 0;   /* écoute : balancement gauche-droite, un côté par temps, pivot sous les pieds */
       root.rotation.z = bal; root.position.x = box.min.y * Math.sin(bal); root.position.y += box.min.y * (1 - Math.cos(bal));
       renderer.render(scene, cam);
       if (first) { first = false; M.tFirst = performance.now() - t0; }
@@ -535,7 +540,7 @@
      dos : dos de la main bombé (gaussienne le long de -normale de paume, peau + moufle) ; pic : poignet, poids d'os diffusés autour du
      centre (relatif à os_main, x vers l'intérieur), normales prises dans la pose (sinon tache claire du liseré de peau), peau seulement. */
   var ECOUTE = { b: [0.1913, -0.1564, 0.5097, 0.8241], a: [-0.1925, 0.4641, -0.5054, 0.7015], m: [0.0284, 0.205, 0.065, 0.9767], dy: -0.04,
-    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.07 }, poseRefE = null, eRest = [], eMs = [];
+    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.08, acc: 0.4, dep: 1.4, ecr: 0.05, pied: 0.45, piedC: 0, mPrem: 5, mMin: 7, mVar: 6, mDuree: 2.4, mDesc: 0.35, mMont: 0.45, mBat: -1.1, mAx: [1, 0, 0], hPart: 0.5, hQ: [0.249, -0.610, 0.196, 0.726], hBal: 0.25, hExt: 0.3 }, poseRefE = null, eRest = [], eMs = [], pRest = [], brasH = [];
   function etatOs(root) { var L = []; root.traverse(function (o) { L.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); return L; }
   function remettre(L) { L.forEach(function (e) { e[0].position.copy(e[1]); e[0].quaternion.copy(e[2]); e[0].scale.copy(e[3]); }); }
   function avecEcoute(scene, fn) {   /* pose écoute posée sur l'état de référence du chargement (poseRefE), le temps de fn, puis tout est remis */
@@ -640,7 +645,9 @@
         var P = m.geometry.attributes.position, N = m.geometry.attributes.normal, O = orig.get(m), dp = new Float32Array(O.p.length), dn = new Float32Array(O.n.length);
         for (var i = 0; i < dp.length; i++) { dp[i] = P.array[i] - O.p[i]; dn[i] = N.array[i] - O.n[i]; }
         P.array.set(O.p); N.array.set(O.n); P.needsUpdate = N.needsUpdate = true; delete m.userData.picE;
-        ajMorph(TH, m, 'ecoute', dp, dn); if (eMs.indexOf(m) < 0) eMs.push(m);
+        var si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, cot = m.skeleton.bones.map(function (b) { var x = b.name.slice(-1); return x === '0' ? -1 : x === '1' ? 1 : 0; }), dc = [[dp.slice(), dn.slice()], [dp, dn]];   /* une forme par côté (une main peut lâcher le casque) : côté du sommet = os qui le pilotent */
+        for (var vi = 0; vi < dp.length / 3; vi++) { var sc = 0; for (var kk = 0; kk < 4; kk++) sc += sw.getComponent(vi, kk) * cot[si.getComponent(vi, kk)]; for (var jj = 0; jj < 3; jj++) dc[sc > 0 ? 0 : 1][0][vi * 3 + jj] = dc[sc > 0 ? 0 : 1][1][vi * 3 + jj] = 0; }
+        ajMorph(TH, m, 'ecoute0', dc[0][0], dc[0][1]); ajMorph(TH, m, 'ecoute1', dc[1][0], dc[1][1]); if (eMs.indexOf(m) < 0) eMs.push(m);
       });
     });
   }
@@ -654,17 +661,42 @@
       [['os_bras', ECOUTE.b], ['os_avant', ECOUTE.a], ['os_main', ECOUTE.m], ['os_pouce', [0, 0, 0, 1]]].forEach(function (e) {
         var b = scene.getObjectByName(e[0] + c), q = e[1], off = null; if (!b) return;
         if (e[0] === 'os_bras' && b.parent) { b.parent.updateWorldMatrix(true, false); var w = b.parent.localToWorld(b.position.clone()); w.y += ECOUTE.dy; off = b.parent.worldToLocal(w).sub(b.position); }
-        eRest.push({ b: b, p: b.position.clone(), q: b.quaternion.clone(), cible: new TH.Quaternion(q[0], s * q[1], s * q[2], q[3]), off: off });
+        eRest.push({ b: b, c: c, p: b.position.clone(), q: b.quaternion.clone(), cible: new TH.Quaternion(q[0], s * q[1], s * q[2], q[3]), off: off });
       });
+      var pd = scene.getObjectByName('os_pied' + c); if (pd) pRest[c] = { b: pd, p: pd.position.clone(), q: pd.quaternion.clone() };
+      var bh = scene.getObjectByName('os_bras' + c), hq = ECOUTE.hQ; if (bh) brasH[c] = { b: bh, q: new TH.Quaternion(hq[0], s * hq[1], s * hq[2], hq[3]) };   /* bras levé du clip bras_haut (fête) */
     });
   }
-  function ecouteRepos() { eRest.forEach(function (r) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); }); }
+  function ecouteRepos() { eRest.concat(pRest).forEach(function (r) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); }); }
+  /* Écoute : UN seul pied (ECOUTE.piedC) bat la mesure : il lève la pointe pendant le temps et la claque au sol sur chaque temps
+     (deux pieds en alternance = on aurait dit qu'il marchait). Rotation autour de l'axe X du monde (gauche-droite), pivot à la cheville ; remise avant le mixer (ecouteRepos). */
+  function piedsTape(sd, f, e) {
+    var TH = T.THREE, lis = function (a, b) { var t = Math.min(1, Math.max(0, (f - a) / (b - a))); return t * t * (3 - 2 * t); }, q = new TH.Quaternion();
+    pRest.forEach(function (r, i) {
+      var u = i === ECOUTE.piedC ? lis(0.08, 0.35) * (1 - lis(0.84, 0.97)) : 0; if (!u || !r.b.parent) return;
+      r.b.parent.getWorldQuaternion(q).invert(); r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(1, 0, 0).applyQuaternion(q), -ECOUTE.pied * u * e));
+    });
+    var L = S.lache, av = L && L.k && (L.m ? brasH[L.c] && brasH[L.c].b : T.scene.getObjectByName('os_avant' + L.c)); if (!av || !av.parent) return;
+    av.parent.getWorldQuaternion(q).invert();
+    if (L.m) { var g = Math.min(1, f / 0.5); av.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0, 0, 1).applyQuaternion(q), (ECOUTE.hBal * sd * (2 * g * g * (3 - 2 * g) - 1) + ECOUTE.hExt * (L.c ? -1 : 1)) * L.k * e)); return; }   /* main en l'air : le bras se balance de gauche à droite, un côté par temps, décalé vers l'extérieur (sinon la main passe derrière l'écouteur) */
+    /* main en bas : l'avant-bras bat la mesure avec le pied */ av.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3().fromArray(ECOUTE.mAx).applyQuaternion(q), ECOUTE.mBat * lis(0.08, 0.35) * (1 - lis(0.84, 0.97)) * L.k * e));
+  }
+  /* Écoute : de temps en temps (premier après mPrem s, puis toutes les mMin à mMin+mVar s) UNE main au hasard lâche le casque, reste mDuree s
+     en bas (pose du mixer) en battant la mesure, ou en l'air (L.m, une fois sur deux) en se balançant, puis revient. Seulement quand la pose est complète ; L.k = part lâchée (0..1, lissée). */
+  function lacher(dt, pret) {
+    var o = ECOUTE, L = S.lache || (S.lache = { c: 1, v: 0, t: 0, n: o.mPrem });
+    if (L.t > 0) { L.t -= dt; L.v = Math.min(1, L.v + dt / o.mDesc); if (!pret) L.t = 0; }
+    else { L.v = Math.max(0, L.v - dt / o.mMont); if (pret && !L.v && (L.n -= dt) <= 0) { L.c = Math.random() < 0.5 ? 0 : 1; L.m = Math.random() < o.hPart ? 1 : 0; L.t = o.mDuree; L.n = o.mMin + Math.random() * o.mVar; } }
+    if (!pret && !L.v) L.n = o.mPrem;
+    L.k = L.v * L.v * (3 - 2 * L.v); return L;
+  }
   function ecouteMaj(dt) {
     var v = S.eT, on = enEcoute(); if (!v && !on) return;
     v = on ? Math.min(1, v + dt / ECOUTE.mont) : Math.max(0, v - dt / ECOUTE.desc); S.eT = v; if (!v) majTenue();   /* mains en bas : le casque « avec la musique » peut partir */
-    var E = v * v * (3 - 2 * v);
-    eRest.forEach(function (r) { r.b.quaternion.slerp(r.cible, E); if (r.off) r.b.position.addScaledVector(r.off, E); });
-    eMs.forEach(function (m) { m.morphTargetInfluences[m.morphTargetDictionary.ecoute] = E; });
+    var E = v * v * (3 - 2 * v), L = lacher(dt, on && v === 1), Ec = [E * (1 - (L.c ? 0 : L.k)), E * (1 - (L.c ? L.k : 0))];
+    eRest.forEach(function (r) { var e = Ec[r.c]; r.b.quaternion.slerp(r.cible, e); if (r.off) r.b.position.addScaledVector(r.off, e); });
+    if (L.m && L.k && brasH[L.c]) brasH[L.c].b.quaternion.slerp(brasH[L.c].q, L.k * E);   /* variante : la main lâchée monte en l'air */
+    eMs.forEach(function (m) { var d = m.morphTargetDictionary; m.morphTargetInfluences[d.ecoute0] = Ec[0]; m.morphTargetInfluences[d.ecoute1] = Ec[1]; });
   }
   function ecoute(on) { if (S && !S.dead) S.ecoute = !!on; }   /* essai forcé (bouton du panneau) */
   function enEcoute() { return S.ecoute || (S.musE && musiqueOn() && !!accObj.cqe && accObj.cqe.visible); }   /* musique (humeur « ecoute ») : mains sur le casque seulement s'il est porté et visible ; salut et fête bloqués */
