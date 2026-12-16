@@ -453,7 +453,7 @@
     }
     var sansBouche = function (tr) { var c = cleDe(tr); return !/^(bouche|sourcils)/.test(tr.name) && !(c && /^bouche/.test(c[1])); };
     if (clips.expr_joie) clipTenu('expr_ecoute_arc', [['expr_sourire', plateau(clips.expr_sourire || clips.expr_joie)], ['expr_joie', plateau(clips.expr_joie), sansBouche]]);
-    if (clips.expr_joie) { var pj = plateau(clips.expr_joie); clips.ecoute_bouche = new THREE.AnimationClip('ecoute_bouche', 1, clips.expr_joie.tracks.filter(function (tr) { var c = cleDe(tr); return /^bouche/.test(tr.name) || (c && /^bouche/.test(c[1])); }).map(function (tr) { return new tr.constructor(tr.name, [0], Array.from(tr.createInterpolant().evaluate(pj))); })); }   /* écoute : bouche ouverte de la joie, posée par-dessus de temps en temps (boucheEcoute) */
+    if (clips.expr_joie) clips.ecoute_bouche = new THREE.AnimationClip('ecoute_bouche', clips.expr_joie.duration, clips.expr_joie.tracks.filter(function (tr) { var c = cleDe(tr); return /^bouche/.test(tr.name) || (c && /^bouche/.test(c[1])); }));   /* écoute : la bouche de la joie avec sa vraie montée et sa vraie descente (boucheEcoute) */
     ['haut', 'bas'].forEach(function (v) { ['gauche', 'droite'].forEach(function (h) {
       var cv = clips['regard_' + v], ch = clips['regard_' + h]; if (!cv || !ch) return;
       var id = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), tr = [];
@@ -699,15 +699,18 @@
     if (L.m && L.k && brasH[L.c]) brasH[L.c].b.quaternion.slerp(brasH[L.c].q, L.k * E);   /* variante : la main lâchée monte en l'air */
     eMs.forEach(function (m) { var d = m.morphTargetDictionary; m.morphTargetInfluences[d.ecoute0] = Ec[0]; m.morphTargetInfluences[d.ecoute1] = Ec[1]; });
   }
-  /* Écoute : de temps en temps (après bPrem s, puis toutes les bMin à bMin+bVar s) la bouche de joie s'ouvre bDuree s par-dessus le visage tenu
-     (mélangée au clip de base qui tient la bouche au repos), ouverture 0,25 s, fermeture 0,3 s. */
+  /* Écoute : de temps en temps (après bPrem s, puis toutes les bMin à bMin+bVar s) la bouche de joie s'ouvre bDuree s par-dessus le visage tenu.
+     La bouche est une SUITE de formes (neutre → ouv1…ouv10 → rire) qui se remplacent une à une : on rejoue le temps du clip de la joie
+     (montée 0 → plateau, palier tenu, descente en miroir jusqu'à la fin), jamais un fondu de poids (16 déc : rire 0,5 + neutre 0,5 = « bouche fantôme »).
+     Poids fort constant : le clip de base tient la bouche au repos, mêmes valeurs que le début et la fin de la joie → raccord exact. */
   function boucheEcoute(dt, on) {
     var c = T.clips.ecoute_bouche, o = ECOUTE; if (!c) return;
-    var B = S.bouche || (S.bouche = { a: T.mixer.clipAction(c), w: 0, t: 0, n: o.bPrem }), veut = false;
-    if (on && S.eT === 1) { if (B.t > 0) { B.t -= dt; veut = true; } else if ((B.n -= dt) <= 0) { B.t = o.bDuree; B.n = o.bMin + Math.random() * o.bVar; veut = true; } }
-    else { B.t = 0; if (!B.w) B.n = o.bPrem; }
-    B.w = veut ? Math.min(1, B.w + dt / 0.25) : Math.max(0, B.w - dt / 0.3);
-    if (B.w > 0) { if (!B.a.isRunning()) B.a.play(); var e = B.w * B.w * (3 - 2 * B.w); B.a.setEffectiveWeight(Math.min(49, e / (1 - e))); }   /* le clip de base pilote aussi la bouche à poids 1 : poids e/(1-e) → part réelle e (sinon moitié) */ else if (B.a.isRunning()) B.a.stop();
+    var B = S.bouche || (S.bouche = { a: T.mixer.clipAction(c), k: -1, t: 0, n: o.bPrem, P: plateau(c), M: c.duration + c.tracks[0].times[0] }), veut = false;
+    if (on && S.eT === 1) { if (B.t > 0) { B.t -= dt; veut = true; } else if (B.k < 0 && (B.n -= dt) <= 0) { B.t = o.bDuree; B.n = o.bMin + Math.random() * o.bVar; veut = true; } }
+    else { B.t = 0; if (B.k < 0) B.n = o.bPrem; }
+    if (veut) B.k = Math.min(B.P, Math.max(0, B.k + dt));   /* montée puis palier */
+    else if (B.k >= 0) { if (B.k <= B.P) B.k = B.M - B.k; B.k += dt; if (B.k >= c.duration) B.k = -1; }   /* descente : même forme que la montée, à l'envers */
+    if (B.k >= 0) { if (!B.a.isScheduled()) { B.a.play(); B.a.paused = true; B.a.setEffectiveWeight(999); } B.a.time = B.k; } else if (B.a.isScheduled()) B.a.stop();   /* en pause, isRunning() est faux : isScheduled() */
   }
   function ecoute(on) { if (S && !S.dead) S.ecoute = !!on; }   /* essai forcé (bouton du panneau) */
   function surAccueil() { var h = document.getElementById('homeMascot'); return !!(canvas && h && canvas.parentNode === h.parentNode); }   /* 16 déc : danse d'écoute SEULEMENT sur l'Accueil (pas dans la Maison ; ailleurs la boucle dort déjà) : moins de calcul sur l'iPhone */
