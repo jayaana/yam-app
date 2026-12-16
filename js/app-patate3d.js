@@ -437,6 +437,20 @@
        regards en diagonale = rotation haut/bas puis gauche/droite composées image par image (×0,85 chacune, sinon ~14° : trop loin). */
     function cleDe(tr) { var m = /^(.+)\.morphTargetInfluences\[(\d+)\]$/.exec(tr.name), o = m && gltf.scene.getObjectByName(m[1]), d = o && o.morphTargetDictionary; if (!d) return null; for (var k in d) if (d[k] === +m[2]) return [m[1], k]; return null; }
     if (clips.expr_joie) { clips.expr_rire = new THREE.AnimationClip('expr_rire', clips.expr_joie.duration, clips.expr_joie.tracks.filter(function (tr) { var c = cleDe(tr); return c && /^bouche/.test(c[1]); }).concat(clips.expr_sourire ? clips.expr_sourire.tracks.filter(function (tr) { return /^sourcils\./.test(tr.name); }) : [])); names.push('expr_rire'); }
+    /* 16 déc : visage TENU de l'écoute (musique), fait de morceaux de clips pris à un instant : montée 0,3 s, palier, descente 0,3 s.
+       Validé : yeux de la joie (arc) sans sa bouche, sourcils du sourire, bouche de repos (les yeux fermés du clignement ont été écartés). */
+    function clipTenu(nom, morceaux) {
+      var vu = {}, L = [], K = [0, 0.1, 0.2, 0.3, 0.6, 0.7, 0.8, 0.9], A = [0, 0.259, 0.741, 1, 1, 0.741, 0.259, 0];
+      morceaux.forEach(function (m) { var c = clips[m[0]]; if (!c) return; c.tracks.forEach(function (tr) {
+        if (vu[tr.name] || (m[2] && !m[2](tr))) return; vu[tr.name] = 1;
+        var ip = tr.createInterpolant(), v0 = Array.from(ip.evaluate(0)), v1 = Array.from(ip.evaluate(m[1])), n = v0.length, vals = [];
+        A.forEach(function (x) { var o = vals.length; for (var j = 0; j < n; j++) vals.push(v0[j] + (v1[j] - v0[j]) * x); if (n === 4 && /quaternion$/.test(tr.name)) { var l = Math.hypot(vals[o], vals[o + 1], vals[o + 2], vals[o + 3]) || 1; for (j = 0; j < 4; j++) vals[o + j] /= l; } });
+        L.push(new tr.constructor(tr.name, K, vals));
+      }); });
+      clips[nom] = new THREE.AnimationClip(nom, 0.9, L);
+    }
+    var sansBouche = function (tr) { var c = cleDe(tr); return !/^(bouche|sourcils)/.test(tr.name) && !(c && /^bouche/.test(c[1])); };
+    if (clips.expr_joie) clipTenu('expr_ecoute_arc', [['expr_sourire', plateau(clips.expr_sourire || clips.expr_joie)], ['expr_joie', plateau(clips.expr_joie), sansBouche]]);
     ['haut', 'bas'].forEach(function (v) { ['gauche', 'droite'].forEach(function (h) {
       var cv = clips['regard_' + v], ch = clips['regard_' + h]; if (!cv || !ch) return;
       var id = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), tr = [];
@@ -456,7 +470,7 @@
     })();
     T = { THREE: THREE, renderer: renderer, scene: scene, cam: cam, mixer: mixer, clips: clips, names: names, root: root, baseY: 0 };
     S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0, ecoute: false, musE: false, eT: 0 };
-    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute };
+    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE };
     baseMaj(); mixer.update(0); avK = avancePaupiere(THREE, gltf.scene) || [];
     poseRefE = etatOs(root); var brasE = [], tE = performance.now(); gltf.scene.traverse(function (o) { if (o.isSkinnedMesh && /^bras[01]$/.test(o.name)) brasE.push(o); }); formeEcoute(THREE, scene, brasE, brasE); M.tEcoute = performance.now() - tE; ecoutePrep(scene);   /* forme correctrice de la pose écoute (poids 0) */
     majTenue();
@@ -517,7 +531,7 @@
      dos : dos de la main bombé (gaussienne le long de -normale de paume, peau + moufle) ; pic : poignet, poids d'os diffusés autour du
      centre (relatif à os_main, x vers l'intérieur), normales prises dans la pose (sinon tache claire du liseré de peau), peau seulement. */
   var ECOUTE = { b: [0.1913, -0.1564, 0.5097, 0.8241], a: [-0.1925, 0.4641, -0.5054, 0.7015], m: [0.0284, 0.205, 0.065, 0.9767], dy: -0.04,
-    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5 }, poseRefE = null, eRest = [], eMs = [];
+    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc' }, poseRefE = null, eRest = [], eMs = [];
   function etatOs(root) { var L = []; root.traverse(function (o) { L.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); return L; }
   function remettre(L) { L.forEach(function (e) { e[0].position.copy(e[1]); e[0].quaternion.copy(e[2]); e[0].scale.copy(e[3]); }); }
   function avecEcoute(scene, fn) {   /* pose écoute posée sur l'état de référence du chargement (poseRefE), le temps de fn, puis tout est remis */
@@ -1048,10 +1062,12 @@
     Object.keys(S.acts).forEach(function (n) { var a = S.acts[n]; if (a.paused && n !== S.tenir) a.paused = false; });
   }
   function tenir() {
-    var n = S.tenir; if (!n || !T.clips[n]) return;
+    var n = enEcoute() && T.clips[ECOUTE.visage] ? ECOUTE.visage : S.tenir;   /* écoute : visage de plaisir tenu (passe avant l'humeur) */
+    if (S.tenu !== n) { S.tenu = n; Object.keys(S.acts).forEach(function (k) { var x = S.acts[k]; if (x.paused && k !== n) x.paused = false; }); }   /* l'ancien visage tenu est relâché */
+    if (!n || !T.clips[n]) return;
     var a = S.acts[n];
     if (!a) {   /* une autre expression (lancée à la main depuis le panneau) joue d'abord en entier ; joie : pas pendant un clignement (paupières empilées) */
-      if (S.actifs.some(function (x) { return /^expr_/.test(x); }) || (n === 'expr_joie' && S.acts.clignement)) return;
+      if (S.actifs.some(function (x) { return /^expr_/.test(x); }) || (/^expr_(joie|ecoute)/.test(n) && S.acts.clignement)) return;
       jouer(n); return;
     }
     var p = plateau(T.clips[n]);
@@ -1088,7 +1104,7 @@
   var planned = false;
   function planning() {
     if (planned && S.planned === S) return; S.planned = S; planned = true;
-    var dur = function () { return S.actifs.some(function (n) { return /^expr_(joie|colere|malicieux|mefiant)$/.test(n); }); };
+    var dur = function () { return S.actifs.some(function (n) { return /^expr_(joie|colere|malicieux|mefiant)$/.test(n); }) || enEcoute(); };   /* écoute : yeux de joie tenus, pas de clignement */
     every(2500, 6000, function () { if (!dur() && libre('clignement')) jouer('clignement'); });
     /* « Sacs mélangés » : chaque tour joue tout le sac une fois, ordre au hasard, jamais deux fois la même de suite (le tirage au sort laissait la joie absente plusieurs minutes).
        Rythme demandé : chaque animation ~2 fois par minute. Expressions (6) toutes les 6–7,4 s ; regards (8) toutes les 4,3–5,7 s ; salut toutes les 34–46 s → chacune ~1,5 fois par minute (tour ~40 s ; 2 fois par minute était trop agité). */
@@ -1096,13 +1112,13 @@
     var sacR = sacDe(T.names.filter(function (x) { return /^regard_/.test(x); }));   /* 4 directions + 4 diagonales */
     var sacT = sacDe(T.names.filter(function (x) { return /^regard_/.test(x) && !/haut/.test(x); }));   /* triste : jamais vers le haut */
     every(4300, 5700, function () {
-      if (T.names.some(function (x) { return /^regard_/.test(x) && S.acts[x]; })) return;
+      if (enEcoute() || T.names.some(function (x) { return /^regard_/.test(x) && S.acts[x]; })) return;   /* écoute : pas de regards */
       if (S.hum === 'triste') { if (Math.random() < 0.5) jouer(sacT(true)); return; }   /* triste : regard deux fois moins souvent */
       jouer(sacR(true));
     });
     var sacE = sacDe(['expr_sourire', 'expr_rire', 'expr_joie', 'expr_malicieux', 'expr_mefiant', 'expr_surprise']);
     function expression() {   /* joie / malicieux / méfiant : pas pendant un clignement (paupières empilées) → réessai 0,4 s plus tard */
-      if (!S || S.dead || !S.routine || document.hidden || !S.visible || S.actifs.some(function (n) { return /^expr_/.test(n); })) return;
+      if (!S || S.dead || !S.routine || document.hidden || !S.visible || enEcoute() || S.actifs.some(function (n) { return /^expr_/.test(n); })) return;
       if (/^expr_(joie|malicieux|mefiant)$/.test(sacE(false)) && S.acts.clignement) { S.timers.push(setTimeout(expression, 400)); return; }
       jouer(sacE(true));
     }
