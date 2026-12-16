@@ -699,7 +699,8 @@
     eMs.forEach(function (m) { var d = m.morphTargetDictionary; m.morphTargetInfluences[d.ecoute0] = Ec[0]; m.morphTargetInfluences[d.ecoute1] = Ec[1]; });
   }
   function ecoute(on) { if (S && !S.dead) S.ecoute = !!on; }   /* essai forcé (bouton du panneau) */
-  function enEcoute() { return S.ecoute || (S.musE && musiqueOn() && !!accObj.cqe && accObj.cqe.visible); }   /* musique (humeur « ecoute ») : mains sur le casque seulement s'il est porté et visible ; salut et fête bloqués */
+  function surAccueil() { var h = document.getElementById('homeMascot'); return !!(canvas && h && canvas.parentNode === h.parentNode); }   /* 16 déc : danse d'écoute SEULEMENT sur l'Accueil (pas dans la Maison ; ailleurs la boucle dort déjà) : moins de calcul sur l'iPhone */
+  function enEcoute() { return surAccueil() && (S.ecoute || (S.musE && musiqueOn() && !!accObj.cqe && accObj.cqe.visible)); }   /* musique (humeur « ecoute ») : mains sur le casque seulement s'il est porté et visible ; salut et fête bloqués */
   /* Paupières de joie (jpaup) : exportées sans normales de formes. Pliées en joie, elles gardaient l'orientation du repos face à la lumière
      → paupières blanches. Les normales recalculées sur le pli pointaient vers le haut (triangles écrasés) : encore pâles, et le grain projeté
      de travers faisait des rayures. La paupière recouvre le globe de l'œil : pour chaque forme, normale = du centre du globe vers le sommet
