@@ -196,6 +196,7 @@
   }
   /* 16 déc : casque « avec la musique » (tenue.cqeMus) : visible seulement quand la musique de l'appli joue, ou en mode édition (tiroir de la Maison ouvert) */
   var edition = false, musPrec = false;
+  function musiqueChargee() { return musiqueOn() || !!window._currentSong; }   /* 16 déc : musique en pause (morceau gardé, js/app-music.js) : le casque « avec la musique » reste, mains en bas ; « Arrêter » le retire */
   function musiqueOn() { var n = document.getElementById('navMusique'); return !!((n && n.classList.contains('music-playing')) || (window._yamCurrentAudio && !window._yamCurrentAudio.paused)); }
   window.yamP3dEdition = function (on) { edition = !!on; majTenue(); };
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
@@ -203,7 +204,7 @@
     Object.keys(CAT).forEach(function (k) {
       var c = t[k], o = accObj[k];
       if (!c) { if (o) o.visible = false; return; }
-      if (o) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueOn() || !!(S && S.eT); teinte(o, c, palDe(k)); return; }   /* casque gardé tant que les mains de la pose écoute ne sont pas redescendues */
+      if (o) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueChargee() || !!(S && S.eT); teinte(o, c, palDe(k)); return; }   /* casque gardé tant que les mains de la pose écoute ne sont pas redescendues */
       if (accLoad[k]) return; accLoad[k] = 1;
       charger(CAT[k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
@@ -496,7 +497,7 @@
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
       if (!canvas.isConnected || !btn.isConnected) rattache();
-      if (++chk >= 30 || S.pause) { chk = 0; S.visible = aLEcran(); var mu = musiqueOn(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
+      if (++chk >= 30 || S.pause) { chk = 0; S.visible = aLEcran(); var mu = musiqueOn() + '' + musiqueChargee(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
       if (document.hidden || !S.visible || document.documentElement.hasAttribute('data-yam-journal')) {   /* cachée (autre onglet, page par-dessus, Journal) : pas de rendu, et la boucle ne se réveille que toutes les 0,4 s */
         S.pause = true; S.raf = setTimeout(function () { requestAnimationFrame(boucle); }, 400); return;
       }
