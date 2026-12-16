@@ -12,7 +12,7 @@
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz', cqe: 'assets/patate3d/casque.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
@@ -20,7 +20,8 @@
   var COUL_H = { vert: '#80a16b', 'crème': '#e8d2a6', jaune: '#e3c64a', rouge: '#d9485a', rose: '#f297b2', bleu: '#74a9dc', noir: '#3b3b41' };   /* haut (10 déc) : feutrine verte de l'image modèle ; col et boutons gardent leur couleur ; noir = assorti aux autres accessoires ; 11 déc : crème un peu plus foncé que le col pour qu'il reste visible */
   var COUL_S = { 'crème': '#ffeac0,#f9e8c7', jaune: '#fbdc5a,#f9e39b', rouge: '#f45266,#eca3a9', rose: '#ff96b0,#ffbdcb', bleu: '#85bdf2,#b8d4f3', vert: '#91b579,#a6c691', noir: '#44444a,#5a5a61' };   /* short (10 déc) : velours côtelé crème de l'image modèle ; corps, revers un peu plus clair ; la corde garde sa couleur ; 11 déc : couleurs réglées pour que le rendu du short ait l'éclat du haut de même couleur (mesuré) */
   var COUL_GC = Object.assign({}, COUL, { 'crème': '#dcc293' });   /* gants, chaussures (11 déc) : crème plus foncé que le poignet, la pastille, le revers et la semelle (#f2e3bd du fichier) pour qu'ils restent visibles */
-  var ORDRE = ['crème', 'jaune', 'rouge', 'rose', 'bleu', 'vert', 'noir'];   /* menu de la tenue : même ordre de couleurs pour tous */
+  var COUL_CQ = { blanc: '#ede8de,#dbd4c7', noir: '#262629,#383737' };   /* casque audio (16 déc) : coque, coussinets ; plastique lisse mat */
+  var ORDRE = ['blanc', 'crème', 'jaune', 'rouge', 'rose', 'bleu', 'vert', 'noir'];   /* menu de la tenue : même ordre de couleurs pour tous */
   /* 12 déc : SYSTÈME DE TENUE par EMPLACEMENTS. Chaque objet du catalogue occupe un ou plusieurs emplacements ; enfiler un objet retire
      seulement ceux qui partagent un de ses emplacements (ex. une salopette ['haut','bas'] retire T-shirt et short, garde casquette, gants...).
      Nouvel objet = une ligne ici (id court, jamais réutilisé ; nouveau fichier = nouvel id ou nouveau nom de fichier). Tenue enregistrée : { id: couleur portée, idC: dernière couleur }. */
@@ -41,6 +42,7 @@
     hau: { fam: 'hauts', nom: 'T-shirt', empl: ['haut'], def: 'vert', pal: COUL_H, f: ACC.hau, ico: '<path d="M9 4 4 6.5l1.5 4.5 2.5-1V20h8V10l2.5 1L20 6.5 15 4c-.5 1.6-1.6 2.5-3 2.5S9.5 5.6 9 4z"/>', os: 'haut' },
     sho: { fam: 'bas', nom: 'Short', empl: ['bas'], def: 'crème', pal: COUL_S, f: ACC.sho, ico: '<path d="M5.5 5h13l1.5 13.5h-6.2L12 11l-1.8 7.5H4z"/><path d="M5.5 8h13"/>', os: 'short' },
     gan: { fam: 'gants', nom: 'Moufles', empl: ['mains'], def: 'jaune', pal: COUL_GC, f: ACC.gan, ico: '<path d="M9.5 20.5v-2.2C7.3 17 5 14.4 5 12.4c0-1.2 1.3-1.9 2.3-1l1.7 1.6V7a3.5 3.5 0 0 1 7 0v7.4c0 1.6-.8 3-2 3.9v2.2z"/><path d="M9.5 18.3h4.5"/>', os: 'gants' },
+    cqe: { fam: 'casque', nom: 'Casque', empl: ['oreilles'], def: 'blanc', pal: COUL_CQ, f: ACC.cqe, ico: '<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/>' },   /* 16 déc : casque-v6, porté tel quel par-dessus la casquette */
     cha: { fam: 'chaussures', nom: 'Chaussures', empl: ['pieds'], def: 'jaune', pal: COUL_GC, f: ACC.cha, ico: '<path d="M5 4h7.5v7.2l5.6 2.3c1.8.7 2.9 2 2.9 3.8V19.5H5z"/><path d="M5 7.2h7.5"/><path d="M5 16.8h16"/><circle cx="14.6" cy="12.6" r="1.2"/>', os: 'chaussures' }
   };
   var OBJ = Object.keys(CAT).map(function (k) { return [k, CAT[k].nom, CAT[k].def]; });
@@ -58,7 +60,7 @@
   window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever,
     lire: function () { return tenueGet(); },
     ecrire: function (t) { tenueSet(t); majTenue(); if (panelOpen) renderPanel(); } };   /* menu de la Maison (js/app-mascotte.js) */
-  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1 };   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
+  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1, cqe_coque: 0, cqe_coussin: 1 };   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
   /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
      Par défaut la patate est nue. */
   var tenueLoc = 0;
@@ -191,17 +193,23 @@
       if (e.target.id === 'p3dGrain') { S.grain = e.target.checked; if (S.grainU) S.grainU.value = S.grain ? 1 : 0; }
     });
   }
+  /* 16 déc : casque « avec la musique » (tenue.cqeMus) : visible seulement quand la musique de l'appli joue, ou en mode édition (tiroir de la Maison ouvert) */
+  var edition = false, musPrec = false;
+  function musiqueOn() { var n = document.getElementById('navMusique'); return !!((n && n.classList.contains('music-playing')) || (window._yamCurrentAudio && !window._yamCurrentAudio.paused)); }
+  window.yamP3dEdition = function (on) { edition = !!on; majTenue(); };
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
     if (!T) return; var t = tenueGet();
     Object.keys(CAT).forEach(function (k) {
       var c = t[k], o = accObj[k];
       if (!c) { if (o) o.visible = false; return; }
-      if (o) { o.visible = true; teinte(o, c, palDe(k)); return; }
+      if (o) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueOn(); teinte(o, c, palDe(k)); return; }
       if (accLoad[k]) return; accLoad[k] = 1;
       charger(CAT[k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
         .then(function (g) {
           g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; tissu(m.material, vel, k === 'hau' && vel ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0); } });
+          if (k === 'cqe' || k === 'gan') g.scene.traverse(function (m) { if (m.isMesh) (k === 'cqe' ? pochoirCasque : pochoirBras)(m); });
+          if (CAT[k].os === 'haut') manchesDevant(g.scene);
           if (CAT[k].os) accObj[k] = lierOs(g.scene, CAT[k].os);
           else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }
           majTenue();
@@ -223,6 +231,25 @@
     pm.parent.add(gr); return gr;
   }
   var OMB = { dir: [-0.8, 3, 1.4], taille: 1024, flou: 4, biais: -0.0005, force: 0.7, fade: [0.0, 0.15] }, OMB_C = /^(hau_col)$/, OMB_R = /^(hau_corps)$/;   /* ombres portées (11 déc) : qui projette (OMB_C), qui reçoit (OMB_R), par nom de pièce ou de matériau ; force = part de la lumière retirée au plus noir de l'ombre ; seulement le col sur le haut (11 déc : ombre de la corde sur le short essayée puis refusée, les autres ombres abandonnées) */
+  /* 16 déc : casque audio. Le bras levé (coucou, fête) passe derrière l'écouteur : au lieu de changer l'animation, bras et moufles marquent
+     leurs pixels visibles (bit 2 du pochoir ; la paupière utilise la valeur 1) et le casque, dessiné après eux, ne se dessine pas sur ces pixels.
+     Un bras caché par la tête ne marque rien : le casque reste devant lui. */
+  function pochoirBras(o) { var m = o.material; m.stencilWrite = true; m.stencilRef = 2; m.stencilWriteMask = 2; m.stencilFunc = 519; m.stencilZPass = 7681; o.renderOrder = 1; }   /* 519 = Always, 7681 = Replace */
+  function manchesDevant(sc) {   /* 16 déc : manches du haut (triangles liés aux os du bras) séparées en un 2e maillage dessiné comme le bras, par-dessus le casque ; le corps du T-shirt reste derrière l'écouteur (au repos, l'épaule du T-shirt est en partie sous l'écouteur) */
+    var TH = T.THREE, L = []; sc.traverse(function (m) { if (m.isSkinnedMesh) L.push(m); });
+    L.forEach(function (m) {
+      var g = m.geometry, ix = g.index, si = g.attributes.skinIndex, sw = g.attributes.skinWeight; if (!ix || !si || !sw) return;
+      var B = m.skeleton.bones.map(function (b) { return /^os_(bras|avant|main|doigt|pouce)/.test(b.name); }), a = new Float32Array(si.count), i, j;
+      for (i = 0; i < si.count; i++) for (j = 0; j < 4; j++) if (B[si.getComponent(i, j)]) a[i] += sw.getComponent(i, j);
+      var c = [], s = []; for (i = 0; i < ix.count; i += 3) { var p = ix.getX(i), q = ix.getX(i + 1), r = ix.getX(i + 2); (a[p] + a[q] + a[r] > 1.5 ? s : c).push(p, q, r); }
+      if (!s.length) return;
+      var g2 = new TH.BufferGeometry(); Object.keys(g.attributes).forEach(function (n) { g2.setAttribute(n, g.attributes[n]); }); g2.setIndex(s); g.setIndex(c);
+      var m2 = m.material.clone(); m2.onBeforeCompile = m.material.onBeforeCompile; m2.customProgramCacheKey = m.material.customProgramCacheKey;
+      var o = new TH.SkinnedMesh(g2, m2); o.name = m.name + '_manche'; o.frustumCulled = false; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow;
+      o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); o.bind(m.skeleton, m.bindMatrix); m.parent.add(o); pochoirBras(o);
+    });
+  }
+  function pochoirCasque(o) { var m = o.material; m.stencilWrite = true; m.stencilRef = 2; m.stencilWriteMask = 0; m.stencilFuncMask = 2; m.stencilFunc = 517; o.renderOrder = 2; }   /* 517 = NotEqual */
   function ombre(m) { var n = m.material && m.material.name; if (OMB_C.test(m.name) || OMB_C.test(n)) m.castShadow = true; if (OMB_R.test(m.name) || OMB_R.test(n)) m.receiveShadow = true; }
   function tissu(m, vel, feut, cot) {   /* cot (short, 10 déc) : velours côtelé, côtes verticales autour de l'axe du corps (relief dessiné, pas de sommets en plus) */   /* feut (haut, 10 déc) : grain de feutrine (teinte et léger relief), sur le vêtement seulement, la peau reste lisse */   /* vel (gant, 9 déc) : tricot mat, léger reflet velouté sur les bords. 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
     var C = T.THREE.ShaderChunk.lights_fragment_begin, B = 'vec3(1.0,0.913,0.855)', L = 'vec3(0.2126,0.7152,0.0722)';
@@ -328,6 +355,7 @@
       if (m.name === 'oeil_iris') irisRep(THREE, o);   /* repères de l'iris recalculés par pixel (voir irisMat) */
       if (m.name === 'oeil_blanc' && o.geometry.attributes.color) { o.material = m = m.clone(); blancs.push(blancFixe(THREE, o)); }
       if (m.name === 'peau' && o.geometry.attributes._skin && o.morphTargetDictionary) { m = o.material = m.clone(); corps = o; }
+      if (m.name === 'peau' && /^bras[01]$/.test(o.name)) { m = o.material = m.clone(); pochoirBras(o); }   /* 16 déc : bras dessinés par-dessus le casque (voir pochoirBras) */
       if (m.name === 'paupiere_joie') normalesFormes(THREE, o, gltf.scene);
       if (m.name === 'peau' || m.name === 'paupiere' || m.name === 'paupiere_joie') { m.side = THREE.FrontSide; feutre(m, noise, grainU, o === corps ? skinU : null); }
     });
@@ -451,7 +479,7 @@
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
       if (!canvas.isConnected || !btn.isConnected) rattache();
-      if (++chk >= 30 || S.pause) { chk = 0; S.visible = aLEcran(); }   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
+      if (++chk >= 30 || S.pause) { chk = 0; S.visible = aLEcran(); var mu = musiqueOn(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
       if (document.hidden || !S.visible || document.documentElement.hasAttribute('data-yam-journal')) {   /* cachée (autre onglet, page par-dessus, Journal) : pas de rendu, et la boucle ne se réveille que toutes les 0,4 s */
         S.pause = true; S.raf = setTimeout(function () { requestAnimationFrame(boucle); }, 400); return;
       }

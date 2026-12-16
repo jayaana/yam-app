@@ -33,7 +33,7 @@ html[data-theme="dark"] .f-mur{fill:#5c3d42}html[data-theme="dark"] .f-joint{str
 .mz-tenue-g{flex:1;min-width:0}
 .mz-tenue-t{font-family:var(--gu-font-display);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gu-title);margin:0 0 5px 2px}
 .mz-tenue-icos{display:flex;align-items:center;gap:6px}
-.mz-tp{width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:var(--c,#eee);color:#4a2a24;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12);flex:none}
+.mz-tp{width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:var(--c,#eee);color:var(--i,#4a2a24);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12);flex:none}
 .mz-tp svg{width:20px;height:20px}
 .mz-tp.l{width:74px;border-radius:17px}
 .mz-tp.vide{background:none;box-shadow:none;border:2px dashed currentColor;color:var(--gu-text);opacity:.32}
@@ -72,7 +72,7 @@ html[data-theme="dark"] .mz-tab:not(.on),html[data-theme="dark"] .mz-obj:not(.on
 .mz-ok{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--gu-accent);color:#fff;border:2px solid var(--gu-card);display:flex;align-items:center;justify-content:center}
 .mz-ok svg{width:13px;height:13px}
 .mz-vide{align-self:center;margin:0 auto;font-size:14px;opacity:.6}
-.mz-pal{display:flex;flex-wrap:wrap;gap:10px}
+.mz-pal{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .mz-pal.off .mz-sw{opacity:.35;filter:grayscale(1);cursor:default}
 .mz-tab.off{opacity:.3;cursor:default}
 .mz-pal.cache{visibility:hidden}
@@ -83,6 +83,14 @@ html[data-theme="dark"] .mz-tab:not(.on),html[data-theme="dark"] .mz-obj:not(.on
 html[data-theme="dark"] .mz-back2{background:rgba(255,255,255,.08)}
 .mz-sw{width:34px;height:34px;padding:0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.18);cursor:pointer}
 .mz-sw.on{box-shadow:0 0 0 3px var(--gu-text)}
+/* casque : toujours / avec la musique (16 déc), juste à droite des couleurs */
+.mz-mode{display:flex;gap:2px;padding:2px;border-radius:19px;background:rgba(0,0,0,.06)}
+html[data-theme="dark"] .mz-mode{background:rgba(255,255,255,.08)}
+.mz-md{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--gu-text);opacity:.55;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mz-md svg{width:20px;height:20px}
+.mz-md.on{background:var(--gu-accent);color:#fff;opacity:1}
+.mz-pal.off .mz-mode{opacity:.35;filter:grayscale(1)}
+.mz-pal.off .mz-md{cursor:default}
 /* Journal (js/app-diary.js) : même fond et même zone sûre que la page Maison */
 #diaryView{background:linear-gradient(#ffc2bb 0,#ffeaf0 230px,#ffeaf0) no-repeat #ffeaf0;color:var(--gu-text)}
 html[data-theme="dark"] #diaryView{background:linear-gradient(#191215 0,#372b32 230px,#372b32 40%,#1f171b) no-repeat #1f171b}

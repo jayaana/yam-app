@@ -226,6 +226,12 @@
   var tiroirOng = null, tiroirFam = null, tiroirSel = null;   /* onglet ouvert, famille ouverte (null = cartes des familles), objet dont la palette est affichée */
   function catal() { return window.yamP3dCatalogue || null; }
   function couleurDe(K, k, c) { var p = K.CAT[k].pal || {}, v = p[c] || p[Object.keys(p)[0]] || '#ccc'; return v.split(',')[0]; }
+  function encreDe(c) {   /* 16 déc : trait de l'icône lisible sur sa pastille : blanc ou brun foncé, celui qui contraste le plus avec la couleur */
+    var m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#4a2a24';
+    var L = [0, 2, 4].map(function (i) { var v = parseInt(m[1].substr(i, 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    L = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+    return 1.05 / (L + 0.05) >= (L + 0.05) / 0.084 ? '#fff' : '#4a2a24';   /* 0,084 = luminance de #4a2a24 + 0,05 */
+  }
   function objsFam(K, f) { return Object.keys(K.CAT).filter(function (k) { return K.CAT[k].fam === f; }); }
   function objsOng(K, o) { var r = []; o[3].forEach(function (f) { r = r.concat(objsFam(K, f)); }); return r; }
   function onglet(K, id) { var r = K.ONGLETS[0]; K.ONGLETS.forEach(function (o) { if (o[0] === id) r = o; }); return r; }
@@ -245,11 +251,11 @@
     if (!box) return;
     if (!K) { box.innerHTML = ''; return; }
     var t = K.lire(), vus = {}, h = '';
-    function ico(k) { if (vus[k]) return; vus[k] = 1; h += '<span class="mz-tp' + (K.CAT[k].empl.length > 1 ? ' l' : '') + '" style="--c:' + couleurDe(K, k, t[k]) + '" title="' + escHtml(K.CAT[k].nom) + '">' + icoSvg(K, k) + '</span>'; }
+    function ico(k) { if (vus[k]) return; vus[k] = 1; var c = couleurDe(K, k, t[k]); h += '<span class="mz-tp' + (K.CAT[k].empl.length > 1 ? ' l' : '') + '" style="--c:' + c + ';--i:' + encreDe(c) + '" title="' + escHtml(K.CAT[k].nom) + '">' + icoSvg(K, k) + '</span>'; }
     K.ONGLETS.forEach(function (o) {
-      var portes = objsOng(K, o).filter(function (k) { return t[k]; }), b = bloque(K, t, o);
+      var portes = objsFam(K, o[3][0]).filter(function (k) { return t[k]; }), b = bloque(K, t, o);   /* 16 déc : seulement la famille principale de la zone (Tête = chapeau) : casque, lunettes, poignet ne s'affichent jamais ici */
       if (b) portes.unshift(b);   /* combi : une seule icône large, à la place du haut et du bas */
-      portes.forEach(ico);
+      if (portes.length) ico(portes[0]);   /* 16 déc : UNE icône par zone (Tête, Haut, Bas, Mains, Pieds) */
       var ks = objsOng(K, o);
       if (!portes.length && o[0] !== 'autre' && ks.length) h += '<span class="mz-tp vide" title="' + escHtml(o[1]) + ' : rien">' + icoSvg(K, ks[0]) + '</span>';
     });
@@ -279,13 +285,20 @@
       if (o[4]) h += '<button type="button" class="mz-back2" data-fam="" aria-label="Retour">' + RETOUR + '</button>';
       h += '<button type="button" class="mz-obj' + (aucun ? ' on' : '') + '" data-obj=""><span class="mz-none"></span><span class="mz-nm">Rien</span></button>';
       ks.forEach(function (k) {
-        h += '<button type="button" class="mz-obj' + (t[k] ? ' on' : '') + '" data-obj="' + k + '" style="--c:' + couleurDe(K, k, t[k] || t[k + 'C'] || K.CAT[k].def) + '"><span class="mz-tp">' + icoSvg(K, k) + '</span><span class="mz-nm">' + escHtml(K.CAT[k].nom) + '</span>' + (t[k] ? CHECK : '') + '</button>';
+        var cc = couleurDe(K, k, t[k] || t[k + 'C'] || K.CAT[k].def);
+        h += '<button type="button" class="mz-obj' + (t[k] ? ' on' : '') + '" data-obj="' + k + '" style="--c:' + cc + ';--i:' + encreDe(cc) + '"><span class="mz-tp">' + icoSvg(K, k) + '</span><span class="mz-nm">' + escHtml(K.CAT[k].nom) + '</span>' + (t[k] ? CHECK : '') + '</button>';
       });
       if (tiroirSel) { ps = K.CAT[tiroirSel].pal; actif = !!t[tiroirSel]; }
     }
     ps = ps || K.CAT[Object.keys(K.CAT)[0]].pal || {};
     h += '</div><div class="mz-pal' + (actif ? '' : ' off') + (tiroirFam ? '' : ' cache') + '">';   /* cartes des familles : pas de palette (place gardée) */   /* palette toujours là, grise si rien n'est porté : le tiroir ne change pas de taille */
     K.ORDRE.forEach(function (c) { if (ps[c]) h += '<button type="button" class="mz-sw' + (actif && t[tiroirSel] === c ? ' on' : '') + '" data-coul="' + c + '" aria-label="' + c + '"' + (actif ? '' : ' disabled') + ' style="background:' + ps[c].split(',')[0] + '"></button>'; });
+    if (tiroirSel === 'cqe') {   /* 16 déc : casque porté toujours (infini) ou seulement quand la musique de l'appli joue (note) ; commun au couple (tenue.cqeMus) */
+      var mu = !!t.cqeMus, dis = actif ? '' : ' disabled';
+      h += '<div class="mz-mode" role="group" aria-label="Quand porter le casque">' +
+        '<button type="button" class="mz-md' + (mu ? '' : ' on') + '" data-mode="0" aria-label="Toujours" title="Toujours" aria-pressed="' + !mu + '"' + dis + '>' + svgDe('<path d="M12 12c-2-2.7-3.6-4-5.4-4a4 4 0 0 0 0 8c1.8 0 3.4-1.3 5.4-4zm0 0c2 2.7 3.6 4 5.4 4a4 4 0 0 0 0-8c-1.8 0-3.4 1.3-5.4 4z"/>') + '</button>' +
+        '<button type="button" class="mz-md' + (mu ? ' on' : '') + '" data-mode="1" aria-label="Avec la musique" title="Avec la musique" aria-pressed="' + mu + '"' + dis + '>' + svgDe('<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>') + '</button></div>';
+    }
     d.innerHTML = h + '</div>';
   }
   function tiroir(ouvrir) {
@@ -293,6 +306,7 @@
     if (!d) return;
     if (ouvrir) { tiroirOng = tiroirOng || 'tete'; renderTiroir(); d.hidden = false; pg.classList.add('ti'); }
     else { d.hidden = true; pg.classList.remove('ti'); tiroirOng = tiroirFam = tiroirSel = null; }
+    if (window.yamP3dEdition) window.yamP3dEdition(!!ouvrir);   /* mode édition : casque « avec la musique » visible quand même */
   }
   function tiroirClic(b) {   /* objet non porté -> porté ; porté -> enlevé ; Rien -> la famille enlevée ; couleur -> l'objet porté la prend */
     var K = catal(); if (!K || b.disabled) return;
@@ -305,6 +319,7 @@
       else if (!t[k]) { K.enfiler(t, k); tiroirSel = k; }
       else { K.enlever(t, k); tiroirSel = k; }
     } else if (b.hasAttribute('data-coul') && tiroirSel && t[tiroirSel]) K.enfiler(t, tiroirSel, b.getAttribute('data-coul'));
+    else if (b.hasAttribute('data-mode') && t.cqe) { if (b.getAttribute('data-mode') === '1') t.cqeMus = 1; else delete t.cqeMus; }
     else return;
     K.ecrire(t); renderPage(); renderTiroir();
   }
