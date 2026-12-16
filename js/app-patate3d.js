@@ -510,9 +510,9 @@
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
       else if (S.saut > -1) S.saut = Math.min(0, S.saut + dt);   /* pause au sol entre deux sauts de la fête */
-      var bal = 0; if (S.eT) {   /* écoute : balancement marqué, un côté par temps (départ franc sur le temps, léger dépassement puis tenu), écrasement sur le temps et petit rebond entre deux ; pivot sous les pieds */
-        S.bT += dt; var eb = S.eT * S.eT * (3 - 2 * S.eT), bp = S.bT * ECOUTE.bpm / 60, bk = Math.floor(bp), bf = bp - bk, sd = bk % 2 ? -1 : 1, bt = Math.min(1, bf / ECOUTE.acc) - 1;
-        bal = sd * (2 * (1 + (ECOUTE.dep + 1) * bt * bt * bt + ECOUTE.dep * bt * bt) - 1) * ECOUTE.bal * eb;
+      var bal = 0; if (S.eT) {   /* écoute : balancement un côté par temps, écrasement sur le temps et petit rebond entre deux ; pivot sous les pieds */
+        S.bT += dt; var eb = S.eT * S.eT * (3 - 2 * S.eT), bp = S.bT * ECOUTE.bpm / 60, bk = Math.floor(bp), bf = bp - bk, sd = bk % 2 ? -1 : 1, bt = Math.min(1, bf / ECOUTE.acc);
+        bal = sd * (2 * bt * bt * (3 - 2 * bt) - 1) * ECOUTE.bal * eb;   /* bascule douce (accélère puis ralentit, sans à-coup) sur acc du temps, puis courte pause */
         var pu = bf < 0.12 ? Math.sin(bf / 0.12 * Math.PI / 2) : Math.exp(-(bf - 0.12) * 9), bo = Math.sin(Math.PI * bf); js *= 1 - (pu - 0.4 * bo * bo) * ECOUTE.ecr * eb;
         piedsTape(sd, bf, eb);
       } else S.bT = 0;
@@ -540,7 +540,7 @@
      dos : dos de la main bombé (gaussienne le long de -normale de paume, peau + moufle) ; pic : poignet, poids d'os diffusés autour du
      centre (relatif à os_main, x vers l'intérieur), normales prises dans la pose (sinon tache claire du liseré de peau), peau seulement. */
   var ECOUTE = { b: [0.1913, -0.1564, 0.5097, 0.8241], a: [-0.1925, 0.4641, -0.5054, 0.7015], m: [0.0284, 0.205, 0.065, 0.9767], dy: -0.04,
-    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.08, acc: 0.4, dep: 1.4, ecr: 0.05, pied: 0.45, piedC: 0, mPrem: 6, mMin: 9, mVar: 6, mTemps: 4, mDesc: 0.35, mMont: 0.33, mBat: -1.1, mAx: [1, 0, 0], hQ: [0.249, -0.610, 0.196, 0.726], hBal: 0.25, hExt: 0.3 }, poseRefE = null, eRest = [], eMs = [], pRest = [], brasH = [];
+    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.08, acc: 0.75, ecr: 0.05, pied: 0.45, piedC: 0, mPrem: 6, mMin: 9, mVar: 6, mTemps: 4, mDesc: 0.35, mMont: 0.33, mBat: -1.1, mAx: [1, 0, 0], hQ: [0.249, -0.610, 0.196, 0.726], hBal: 0.25, hExt: 0.3 }, poseRefE = null, eRest = [], eMs = [], pRest = [], brasH = [];
   function etatOs(root) { var L = []; root.traverse(function (o) { L.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); return L; }
   function remettre(L) { L.forEach(function (e) { e[0].position.copy(e[1]); e[0].quaternion.copy(e[2]); e[0].scale.copy(e[3]); }); }
   function avecEcoute(scene, fn) {   /* pose écoute posée sur l'état de référence du chargement (poseRefE), le temps de fn, puis tout est remis */
@@ -678,7 +678,7 @@
     });
     var L = S.lache, av = L && L.k && (L.m ? brasH[L.c] && brasH[L.c].b : T.scene.getObjectByName('os_avant' + L.c)); if (!av || !av.parent) return;
     av.parent.getWorldQuaternion(q).invert();
-    if (L.m) { var g = Math.min(1, f / 0.5); av.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0, 0, 1).applyQuaternion(q), (ECOUTE.hBal * sd * (2 * g * g * (3 - 2 * g) - 1) + ECOUTE.hExt * (L.c ? -1 : 1)) * L.k * e)); return; }   /* main en l'air : le bras se balance de gauche à droite, un côté par temps, décalé vers l'extérieur (sinon la main passe derrière l'écouteur) */
+    if (L.m) { var g = Math.min(1, f / ECOUTE.acc); av.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0, 0, 1).applyQuaternion(q), (ECOUTE.hBal * sd * (2 * g * g * (3 - 2 * g) - 1) + ECOUTE.hExt * (L.c ? -1 : 1)) * L.k * e)); return; }   /* main en l'air : le bras se balance de gauche à droite, un côté par temps, décalé vers l'extérieur (sinon la main passe derrière l'écouteur) */
     /* main en bas : l'avant-bras bat la mesure avec le pied */ av.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3().fromArray(ECOUTE.mAx).applyQuaternion(q), ECOUTE.mBat * lis(0.08, 0.35) * (1 - lis(0.84, 0.97)) * L.k * e));
   }
   /* Écoute : de temps en temps (premier après mPrem s, puis toutes les mMin à mMin+mVar s) UNE main au hasard lâche le casque, reste mTemps temps
