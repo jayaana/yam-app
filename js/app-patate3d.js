@@ -513,7 +513,7 @@
       var bal = 0; if (S.eT) {   /* écoute : balancement un côté par temps, écrasement sur le temps et petit rebond entre deux ; pivot sous les pieds */
         S.bT += dt; var eb = S.eT * S.eT * (3 - 2 * S.eT), bp = S.bT * ECOUTE.bpm / 60, bk = Math.floor(bp), bf = bp - bk, sd = bk % 2 ? -1 : 1, bt = Math.min(1, bf / ECOUTE.acc);
         bal = sd * (2 * bt * bt * (3 - 2 * bt) - 1) * ECOUTE.bal * eb;   /* bascule douce (accélère puis ralentit, sans à-coup) sur acc du temps, puis courte pause */
-        var pu = bf < 0.12 ? Math.sin(bf / 0.12 * Math.PI / 2) : Math.exp(-(bf - 0.12) * 9), bo = Math.sin(Math.PI * bf); js *= 1 - (pu - 0.4 * bo * bo) * ECOUTE.ecr * eb;
+        var pa = Math.min(1, bf / 0.2), pu = bf < 0.2 ? pa * pa * (3 - 2 * pa) : Math.exp(-(bf - 0.2) * 6), bo = Math.sin(Math.PI * bf); js *= 1 - (pu - 0.4 * bo * bo) * ECOUTE.ecr * eb;
         piedsTape(sd, bf, eb);
       } else S.bT = 0;
       var jx = 1 / Math.sqrt(js);   /* volume gardé : écrasée = plus large, étirée = plus fine ; pieds fixes (box.min.y) */
@@ -540,7 +540,7 @@
      dos : dos de la main bombé (gaussienne le long de -normale de paume, peau + moufle) ; pic : poignet, poids d'os diffusés autour du
      centre (relatif à os_main, x vers l'intérieur), normales prises dans la pose (sinon tache claire du liseré de peau), peau seulement. */
   var ECOUTE = { b: [0.1913, -0.1564, 0.5097, 0.8241], a: [-0.1925, 0.4641, -0.5054, 0.7015], m: [0.0284, 0.205, 0.065, 0.9767], dy: -0.04,
-    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.08, acc: 0.75, ecr: 0.05, pied: 0.45, piedC: 0, mPrem: 6, mMin: 9, mVar: 6, mTemps: 4, mDesc: 0.35, mMont: 0.33, mBat: -1.1, mAx: [1, 0, 0], hQ: [0.249, -0.610, 0.196, 0.726], hBal: 0.25, hExt: 0.3 }, poseRefE = null, eRest = [], eMs = [], pRest = [], brasH = [];
+    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.08, acc: 0.9, ecr: 0.04, pied: 0.45, piedC: 0, mPrem: 6, mMin: 9, mVar: 6, mTemps: 4, mDesc: 0.35, mMont: 0.33, mBat: -1.1, mAx: [1, 0, 0], hQ: [0.249, -0.610, 0.196, 0.726], hBal: 0.25, hExt: 0.3 }, poseRefE = null, eRest = [], eMs = [], pRest = [], brasH = [];
   function etatOs(root) { var L = []; root.traverse(function (o) { L.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); return L; }
   function remettre(L) { L.forEach(function (e) { e[0].position.copy(e[1]); e[0].quaternion.copy(e[2]); e[0].scale.copy(e[3]); }); }
   function avecEcoute(scene, fn) {   /* pose écoute posée sur l'état de référence du chargement (poseRefE), le temps de fn, puis tout est remis */
