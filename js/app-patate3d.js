@@ -212,9 +212,10 @@
           g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; tissu(m.material, vel, k === 'hau' && vel ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0); } });
           if (k === 'cqe' || k === 'gan') g.scene.traverse(function (m) { if (m.isMesh) (k === 'cqe' ? pochoirCasque : pochoirBras)(m); });
           if (CAT[k].os === 'haut') manchesDevant(g.scene);
-          if (CAT[k].os) accObj[k] = lierOs(g.scene, CAT[k].os);
-          if (k === 'gan') { var mfE = []; accObj[k].traverse(function (m) { if (m.isSkinnedMesh) mfE.push(m); }); formeEcoute(T.THREE, T.scene, mfE, []); }   /* moufles : dos bombé de la pose écoute */
-          else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }
+          if (CAT[k].os) {
+            accObj[k] = lierOs(g.scene, CAT[k].os);
+            if (k === 'gan') { var mfE = []; accObj[k].traverse(function (m) { if (m.isSkinnedMesh) mfE.push(m); }); formeEcoute(T.THREE, T.scene, mfE, []); }   /* moufles : dos bombé de la pose écoute */
+          } else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }   /* 16 déc : le « else » s'était raccroché au test des moufles -> haut, short, chaussures impossibles à enlever ou recolorer */
           majTenue();
         })
         .catch(function (e) { accLoad[k] = 0; console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); });
