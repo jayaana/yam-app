@@ -453,6 +453,7 @@
     }
     var sansBouche = function (tr) { var c = cleDe(tr); return !/^(bouche|sourcils)/.test(tr.name) && !(c && /^bouche/.test(c[1])); };
     if (clips.expr_joie) clipTenu('expr_ecoute_arc', [['expr_sourire', plateau(clips.expr_sourire || clips.expr_joie)], ['expr_joie', plateau(clips.expr_joie), sansBouche]]);
+    if (clips.expr_joie) { var pj = plateau(clips.expr_joie); clips.ecoute_bouche = new THREE.AnimationClip('ecoute_bouche', 1, clips.expr_joie.tracks.filter(function (tr) { var c = cleDe(tr); return /^bouche/.test(tr.name) || (c && /^bouche/.test(c[1])); }).map(function (tr) { return new tr.constructor(tr.name, [0], Array.from(tr.createInterpolant().evaluate(pj))); })); }   /* écoute : bouche ouverte de la joie, posée par-dessus de temps en temps (boucheEcoute) */
     ['haut', 'bas'].forEach(function (v) { ['gauche', 'droite'].forEach(function (h) {
       var cv = clips['regard_' + v], ch = clips['regard_' + h]; if (!cv || !ch) return;
       var id = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), tr = [];
@@ -540,7 +541,7 @@
      dos : dos de la main bombé (gaussienne le long de -normale de paume, peau + moufle) ; pic : poignet, poids d'os diffusés autour du
      centre (relatif à os_main, x vers l'intérieur), normales prises dans la pose (sinon tache claire du liseré de peau), peau seulement. */
   var ECOUTE = { b: [0.1913, -0.1564, 0.5097, 0.8241], a: [-0.1925, 0.4641, -0.5054, 0.7015], m: [0.0284, 0.205, 0.065, 0.9767], dy: -0.04,
-    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.08, acc: 0.9, ecr: 0.04, pied: 0.45, piedC: 0, mPrem: 6, mMin: 9, mVar: 6, mTemps: 4, mDesc: 0.35, mMont: 0.33, mBat: -1.1, mAx: [1, 0, 0], hQ: [0.249, -0.610, 0.196, 0.726], hBal: 0.25, hExt: 0.3 }, poseRefE = null, eRest = [], eMs = [], pRest = [], brasH = [];
+    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.08, acc: 0.9, ecr: 0.04, pied: 0.45, piedC: 0, mPrem: 6, mMin: 9, mVar: 6, mTemps: 4, mDesc: 0.35, mMont: 0.33, mBat: -1.1, mAx: [1, 0, 0], hQ: [0.249, -0.610, 0.196, 0.726], hBal: 0.25, hExt: 0.3, bPrem: 4, bMin: 8, bVar: 6, bDuree: 2.4 }, poseRefE = null, eRest = [], eMs = [], pRest = [], brasH = [];
   function etatOs(root) { var L = []; root.traverse(function (o) { L.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); return L; }
   function remettre(L) { L.forEach(function (e) { e[0].position.copy(e[1]); e[0].quaternion.copy(e[2]); e[0].scale.copy(e[3]); }); }
   function avecEcoute(scene, fn) {   /* pose écoute posée sur l'état de référence du chargement (poseRefE), le temps de fn, puis tout est remis */
@@ -691,12 +692,22 @@
     L.k = L.v * L.v * (3 - 2 * L.v); return L;
   }
   function ecouteMaj(dt) {
-    var v = S.eT, on = enEcoute(); if (!v && !on) return;
+    var v = S.eT, on = enEcoute(); boucheEcoute(dt, on); if (!v && !on) return;
     v = on ? Math.min(1, v + dt / ECOUTE.mont) : Math.max(0, v - dt / ECOUTE.desc); S.eT = v; if (!v) majTenue();   /* mains en bas : le casque « avec la musique » peut partir */
     var E = v * v * (3 - 2 * v), L = lacher(dt, on && v === 1), Ec = [E * (1 - (L.c ? 0 : L.k)), E * (1 - (L.c ? L.k : 0))];
     eRest.forEach(function (r) { var e = Ec[r.c]; r.b.quaternion.slerp(r.cible, e); if (r.off) r.b.position.addScaledVector(r.off, e); });
     if (L.m && L.k && brasH[L.c]) brasH[L.c].b.quaternion.slerp(brasH[L.c].q, L.k * E);   /* variante : la main lâchée monte en l'air */
     eMs.forEach(function (m) { var d = m.morphTargetDictionary; m.morphTargetInfluences[d.ecoute0] = Ec[0]; m.morphTargetInfluences[d.ecoute1] = Ec[1]; });
+  }
+  /* Écoute : de temps en temps (après bPrem s, puis toutes les bMin à bMin+bVar s) la bouche de joie s'ouvre bDuree s par-dessus le visage tenu
+     (mélangée au clip de base qui tient la bouche au repos), ouverture 0,25 s, fermeture 0,3 s. */
+  function boucheEcoute(dt, on) {
+    var c = T.clips.ecoute_bouche, o = ECOUTE; if (!c) return;
+    var B = S.bouche || (S.bouche = { a: T.mixer.clipAction(c), w: 0, t: 0, n: o.bPrem }), veut = false;
+    if (on && S.eT === 1) { if (B.t > 0) { B.t -= dt; veut = true; } else if ((B.n -= dt) <= 0) { B.t = o.bDuree; B.n = o.bMin + Math.random() * o.bVar; veut = true; } }
+    else { B.t = 0; if (!B.w) B.n = o.bPrem; }
+    B.w = veut ? Math.min(1, B.w + dt / 0.25) : Math.max(0, B.w - dt / 0.3);
+    if (B.w > 0) { if (!B.a.isRunning()) B.a.play(); var e = B.w * B.w * (3 - 2 * B.w); B.a.setEffectiveWeight(Math.min(49, e / (1 - e))); }   /* le clip de base pilote aussi la bouche à poids 1 : poids e/(1-e) → part réelle e (sinon moitié) */ else if (B.a.isRunning()) B.a.stop();
   }
   function ecoute(on) { if (S && !S.dead) S.ecoute = !!on; }   /* essai forcé (bouton du panneau) */
   function surAccueil() { var h = document.getElementById('homeMascot'); return !!(canvas && h && canvas.parentNode === h.parentNode); }   /* 16 déc : danse d'écoute SEULEMENT sur l'Accueil (pas dans la Maison ; ailleurs la boucle dort déjà) : moins de calcul sur l'iPhone */
