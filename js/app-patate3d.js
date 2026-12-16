@@ -161,7 +161,7 @@
       h += '<div class="corps"><div class="cl" id="p3dClips">';
       var NOMS = { accroupi: 'plier pied gauche', expr_rire: 'content' };   /* libellés du panneau (le nom du clip ne change pas) */
       if (T) T.names.forEach(function (n) { h += '<button class="c" data-clip="' + n + '">' + (NOMS[n] || n.replace('expr_', '').replace('_', ' ')) + '</button>'; });
-      h += '<button class="c" data-a="saut">saut</button><button class="c" data-a="fete">fête</button></div>';
+      h += '<button class="c" data-a="saut">saut</button><button class="c" data-a="fete">fête</button><button class="c" data-a="ecoute">écoute</button></div>';
       h += '<label><input type="checkbox" id="p3dRout"' + (S && S.routine ? ' checked' : '') + '> routine</label>';
       h += '<label><input type="checkbox" id="p3dGrain"' + (S && S.grain ? ' checked' : '') + '> grain de feutre</label>';
       h += '<h4>Mesures</h4><pre id="p3dStats"></pre></div>';
@@ -176,6 +176,7 @@
       if (b.dataset.clip) jouer(b.dataset.clip, true);
       else if (b.dataset.a === 'saut') { if (S && !S.acts.bras_haut) { if (S.saut === -1) S.saut = 0; visageJoie(); } }   /* saut + visage de joie, quelle que soit l'humeur */
       else if (b.dataset.a === 'fete') { if (window.mascotteFete) window.mascotteFete(); else fete(); }   /* vraie fête : cœurs, visage de joie tenu 5 s, 4 sauts bras levés */   /* saut seul, quelle que soit l'humeur */
+      else if (b.dataset.a === 'ecoute') { if (S) ecoute(!S.ecoute); }   /* essai de la pose écoute (la musique la pilotera) */
       else if (b.dataset.a === 'close') fermer();
       else if (b.dataset.sec) { ouvert[b.dataset.sec] = !ouvert[b.dataset.sec]; renderPanel(); }
       else if (b.dataset.ob || b.dataset.sw) {   /* tenue : objet pas encore choisi -> choisi (et porté s'il ne l'était pas) ; objet déjà choisi -> enlevé / remis ; couleur -> l'objet choisi la prend (et il est porté) */
@@ -202,7 +203,7 @@
     Object.keys(CAT).forEach(function (k) {
       var c = t[k], o = accObj[k];
       if (!c) { if (o) o.visible = false; return; }
-      if (o) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueOn(); teinte(o, c, palDe(k)); return; }
+      if (o) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueOn() || !!(S && S.eT); teinte(o, c, palDe(k)); return; }   /* casque gardé tant que les mains de la pose écoute ne sont pas redescendues */
       if (accLoad[k]) return; accLoad[k] = 1;
       charger(CAT[k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
@@ -211,6 +212,7 @@
           if (k === 'cqe' || k === 'gan') g.scene.traverse(function (m) { if (m.isMesh) (k === 'cqe' ? pochoirCasque : pochoirBras)(m); });
           if (CAT[k].os === 'haut') manchesDevant(g.scene);
           if (CAT[k].os) accObj[k] = lierOs(g.scene, CAT[k].os);
+          if (k === 'gan') { var mfE = []; accObj[k].traverse(function (m) { if (m.isSkinnedMesh) mfE.push(m); }); formeEcoute(T.THREE, T.scene, mfE, []); }   /* moufles : dos bombé de la pose écoute */
           else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }
           majTenue();
         })
@@ -292,7 +294,7 @@
       'images/s      ' + M.fps.toFixed(0) + '  (pire image ' + M.worst.toFixed(0) + ' ms)\n' +
       'modèle        ' + mo(M.gz) + ' transmis, ' + mo(M.raw) + ' décompressé\n' +
       'chargement    ' + M.tFetch.toFixed(0) + ' ms réseau, ' + M.tUnzip.toFixed(0) + ' décompression,\n' +
-      '              ' + M.tParse.toFixed(0) + ' lecture, première image à ' + M.tFirst.toFixed(0) + ' ms\n' +
+      '              ' + M.tParse.toFixed(0) + ' lecture, première image à ' + M.tFirst.toFixed(0) + ' ms, pose écoute ' + (M.tEcoute || 0).toFixed(0) + ' ms\n' +
       'mémoire JS    ' + hp + '\n' +
       'GPU           ' + r.memory.geometries + ' formes, ' + r.memory.textures + ' textures\n' +
       'par image     ' + r.render.calls + ' appels, ' + (r.render.triangles / 1000).toFixed(0) + ' k triangles\n' +
@@ -453,9 +455,10 @@
       clips.bras_haut = new THREE.AnimationClip('bras_haut', D + 0.25, [new THREE.QuaternionKeyframeTrack(t0.name, tk, [].concat(r0, up0, up0, r0)), new THREE.QuaternionKeyframeTrack(t1.name, tk, [].concat(r1, up1, up1, r1))]);
     })();
     T = { THREE: THREE, renderer: renderer, scene: scene, cam: cam, mixer: mixer, clips: clips, names: names, root: root, baseY: 0 };
-    S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0 };
-    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F };
+    S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0, ecoute: false, musE: false, eT: 0 };
+    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute };
     baseMaj(); mixer.update(0); avK = avancePaupiere(THREE, gltf.scene) || [];
+    poseRefE = etatOs(root); var brasE = [], tE = performance.now(); gltf.scene.traverse(function (o) { if (o.isSkinnedMesh && /^bras[01]$/.test(o.name)) brasE.push(o); }); formeEcoute(THREE, scene, brasE, brasE); M.tEcoute = performance.now() - tE; ecoutePrep(scene);   /* forme correctrice de la pose écoute (poids 0) */
     majTenue();
     /* Fin d'un clip traitée APRÈS mixer.update : arrêter une action (et changer le repos) pendant la mise à jour réordonne la liste des actions
        en cours → une autre action (ex. la joie, quand un regard finit pendant elle) était sautée une image : yeux rouverts 1 image (« clignement parasite »). */
@@ -474,7 +477,7 @@
     }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
-    window.yamP3d = { humeur: humeur, joie: joie, fete: fete };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
+    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
     (function boucle(now) {
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
@@ -485,7 +488,8 @@
       }
       S.pause = false; S.raf = requestAnimationFrame(boucle);
       mixer.timeScale = S.hum === 'triste' && S.saut === -1 && !S.acts.bras_haut ? 0.6 : 1;   /* triste = ralenti, SAUF pendant un saut ou la fête : le saut (S.saut) n'est pas ralenti, bras et visage à 0,6 le rendaient saccadé */
-      mixer.update(dt); finir(); fondus(); tenir(); majPeau();
+      if (S.eT) ecouteRepos();
+      mixer.update(dt); finir(); fondus(); tenir(); ecouteMaj(dt); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
@@ -507,6 +511,145 @@
     if (!btn.isConnected) h.parentNode.appendChild(btn);
     if (!canvas.isConnected) h.parentNode.appendChild(canvas);
   }
+  /* 16 déc : pose « écoute » (musique, mains sur le casque, v21 validée) : os_bras/avant/main du côté 0 (côté 1 = miroir x, -y, -z, w),
+     pouce rabattu (identité), attache du bras descendue de 4 cm (Y monde). Corrections de forme validées, figées en forme « ecoute »
+     (position + normale) sur bras0/bras1 et les moufles, calculées UNE fois dans la pose puis reconverties en espace de liaison ; poids 0 au repos.
+     dos : dos de la main bombé (gaussienne le long de -normale de paume, peau + moufle) ; pic : poignet, poids d'os diffusés autour du
+     centre (relatif à os_main, x vers l'intérieur), normales prises dans la pose (sinon tache claire du liseré de peau), peau seulement. */
+  var ECOUTE = { b: [0.1913, -0.1564, 0.5097, 0.8241], a: [-0.1925, 0.4641, -0.5054, 0.7015], m: [0.0284, 0.205, 0.065, 0.9767], dy: -0.04,
+    dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5 }, poseRefE = null, eRest = [], eMs = [];
+  function etatOs(root) { var L = []; root.traverse(function (o) { L.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); return L; }
+  function remettre(L) { L.forEach(function (e) { e[0].position.copy(e[1]); e[0].quaternion.copy(e[2]); e[0].scale.copy(e[3]); }); }
+  function avecEcoute(scene, fn) {   /* pose écoute posée sur l'état de référence du chargement (poseRefE), le temps de fn, puis tout est remis */
+    var sv = etatOs(T.root); if (poseRefE) remettre(poseRefE);
+    [0, 1].forEach(function (c) {
+      var s = c ? -1 : 1, set = function (n, q) { var b = scene.getObjectByName(n + c); if (b) b.quaternion.set(q[0], s * q[1], s * q[2], q[3]); };
+      set('os_bras', ECOUTE.b); set('os_avant', ECOUTE.a); set('os_main', ECOUTE.m); set('os_pouce', [0, 0, 0, 1]);
+      var b = scene.getObjectByName('os_bras' + c), P = b && b.parent; if (!P) return; P.updateWorldMatrix(true, false); var w = P.localToWorld(b.position.clone()); w.y += ECOUTE.dy; b.position.copy(P.worldToLocal(w));
+    });
+    scene.updateMatrixWorld(true);
+    try { fn(); } finally { remettre(sv); scene.updateMatrixWorld(true); }
+  }
+  function ajMorph(THREE, m, nom, dp, dn) {   /* forme relative (position + normale) ajoutée au maillage, poids 0 */
+    var g = m.geometry, ma = g.morphAttributes, k = ma.position ? ma.position.length : 0, j;
+    if (!k) { ma.position = []; g.morphTargetsRelative = true; } else if (!g.morphTargetsRelative) return;
+    if (!ma.normal) { ma.normal = []; for (j = 0; j < k; j++) ma.normal.push(new THREE.BufferAttribute(new Float32Array(dp.length), 3)); }
+    ma.position.push(new THREE.BufferAttribute(dp, 3)); ma.normal.push(new THREE.BufferAttribute(dn, 3));
+    if (!m.morphTargetInfluences) { m.morphTargetInfluences = []; m.morphTargetDictionary = {}; }
+    m.morphTargetDictionary[nom] = m.morphTargetInfluences.length; m.morphTargetInfluences.push(0); if (m.material) m.material.needsUpdate = true;
+  }
+  function formeEcoute(THREE, scene, tous, peau) {   /* tous : dos bombé ; peau (bras0/bras1) : + pic du poignet */
+    var TH = THREE, g = function (n) { return scene.getObjectByName(n); }, wp = function (o) { return o.getWorldPosition(new TH.Vector3()); };
+    if (!tous.length || !g('os_main0') || !g('os_main1') || !g('os_bras0')) return;
+    avecEcoute(scene, function () {
+      var orig = new Map(); tous.forEach(function (m) { orig.set(m, { p: m.geometry.attributes.position.array.slice(), n: m.geometry.attributes.normal.array.slice() }); });
+      var bmDe = function (m) { return m.skeleton.bones.map(function (b, k) { return new TH.Matrix4().multiplyMatrices(b.matrixWorld, m.skeleton.boneInverses[k]); }); };
+      var LR = new Map(), S9 = new TH.Matrix4();
+      function skinM(m, i, bm) { var lr = LR.get(m); if (!lr) { lr = new TH.Matrix4().multiplyMatrices(m.matrixWorld, m.bindMatrixInverse); LR.set(m, lr); } var si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, S = S9; S.elements.fill(0); for (var k = 0; k < 4; k++) { var wk = sw.getComponent(i, k); if (wk) { var e = bm[si.getComponent(i, k)].elements; for (var j = 0; j < 16; j++) S.elements[j] += wk * e[j]; } } return new TH.Matrix4().multiplyMatrices(lr, S).multiply(m.bindMatrix); }
+      function normales(m) {   /* écart de normale (après - avant) ajouté aux normales d'origine : garde les coutures du fichier */
+        var geo = m.geometry, P = geo.attributes.position, A = P.array, N = geo.attributes.normal, O = orig.get(m), n3 = new TH.Vector3(), n = P.count, i, t, j;
+        var ix = geo.index ? geo.index.array : Array.from({ length: n }, function (x, k) { return k; }), nt = ix.length - ix.length % 3, bouge = new Uint8Array(n), tch = new Uint8Array(n);   /* seulement les sommets dont un triangle a bougé (comme computeVertexNormals, sans tout recalculer) */
+        for (i = 0; i < n * 3; i++) if (A[i] !== O.p[i]) bouge[(i / 3) | 0] = 1;
+        for (t = 0; t < nt; t += 3) if (bouge[ix[t]] || bouge[ix[t + 1]] || bouge[ix[t + 2]]) tch[ix[t]] = tch[ix[t + 1]] = tch[ix[t + 2]] = 1;
+        var s0 = new Float64Array(n * 3), s1 = new Float64Array(n * 3);
+        function croix(Q, S, a, b, c) { var bx = Q[b * 3], by = Q[b * 3 + 1], bz = Q[b * 3 + 2], ux = Q[c * 3] - bx, uy = Q[c * 3 + 1] - by, uz = Q[c * 3 + 2] - bz, wx = Q[a * 3] - bx, wy = Q[a * 3 + 1] - by, wz = Q[a * 3 + 2] - bz, cx = uy * wz - uz * wy, cy = uz * wx - ux * wz, cz = ux * wy - uy * wx; [a, b, c].forEach(function (k) { S[k * 3] += cx; S[k * 3 + 1] += cy; S[k * 3 + 2] += cz; }); }
+        for (t = 0; t < nt; t += 3) if (tch[ix[t]] || tch[ix[t + 1]] || tch[ix[t + 2]]) { croix(O.p, s0, ix[t], ix[t + 1], ix[t + 2]); croix(A, s1, ix[t], ix[t + 1], ix[t + 2]); }
+        N.array.set(O.n);
+        for (i = 0; i < n; i++) {
+          if (!tch[i]) continue; var l0 = Math.hypot(s0[i * 3], s0[i * 3 + 1], s0[i * 3 + 2]) || 1, l1 = Math.hypot(s1[i * 3], s1[i * 3 + 1], s1[i * 3 + 2]) || 1, d = [0, 0, 0];
+          for (j = 0; j < 3; j++) d[j] = s1[i * 3 + j] / l1 - s0[i * 3 + j] / l0; if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) < 1e-7) continue;
+          n3.set(O.n[i * 3] + d[0], O.n[i * 3 + 1] + d[1], O.n[i * 3 + 2] + d[2]).normalize(); N.setXYZ(i, n3.x, n3.y, n3.z);
+        }
+      }
+      function repere(c) { var w = wp(g('os_main' + c)), f = wp(g('os_doigt1_' + c)).sub(w).normalize(), sp = wp(g('os_doigt0_' + c)).sub(wp(g('os_doigt2_' + c))); sp.sub(f.clone().multiplyScalar(sp.dot(f))).normalize(); var nn = new TH.Vector3().crossVectors(f, sp); if (nn.dot(wp(g('os_pouce' + c)).sub(w)) < 0) nn.negate(); return { w: w, f: f, sp: sp, nn: nn }; }
+      /* 1. dos bombé (u vers les doigts, s en travers, h côté dos) */
+      var o = ECOUTE.dos, F = [repere(0), repere(1)], v = new TH.Vector3();
+      tous.forEach(function (m) {
+        var geo = m.geometry, P = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, bm = bmDe(m), add = [];
+        var mains = [0, 1].map(function (c) { return ['os_main', 'os_doigt0_', 'os_doigt1_', 'os_doigt2_', 'os_pouce'].map(function (x) { return m.skeleton.bones.findIndex(function (b) { return b.name === x + c; }); }); });
+        for (var i = 0; i < P.count; i++) {
+          m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); var c = v.x < 0 ? 0 : 1, Fc = F[c], hw = 0, k;
+          for (k = 0; k < 4; k++) if (mains[c].indexOf(si.getComponent(i, k)) >= 0) hw += sw.getComponent(i, k); if (hw < 0.01) continue;
+          var d = v.clone().sub(Fc.w), u = d.dot(Fc.f), s = d.dot(Fc.sp) * (c ? -1 : 1), h = -d.dot(Fc.nn), t = Math.min(1, Math.max(0, (h - o.h0) / (o.h1 - o.h0)));
+          var a = o.A * hw * t * t * (3 - 2 * t) * Math.exp(-((u - o.u0) * (u - o.u0)) / (2 * o.su * o.su)) * Math.exp(-((s - o.s0) * (s - o.s0)) / (2 * o.ss * o.ss)); if (a < 1e-6) continue;
+          add.push([i, Fc.nn.clone().multiplyScalar(-a).applyMatrix3(new TH.Matrix3().setFromMatrix4(skinM(m, i, bm)).invert())]);
+        }
+        add.forEach(function (e) { P.setXYZ(e[0], P.getX(e[0]) + e[1].x, P.getY(e[0]) + e[1].y, P.getZ(e[0]) + e[1].z); });
+      });
+      /* 2. pic du poignet : poids d'os diffusés sur le maillage soudé autour du centre, position recalculée dans la pose, écart reconverti */
+      var q = ECOUTE.pic, m0 = wp(g('os_main0')), m1 = wp(g('os_main1')), C = [new TH.Vector3(m0.x + q.rel[0], m0.y + q.rel[1], m0.z + q.rel[2]), new TH.Vector3(m1.x - q.rel[0], m1.y + q.rel[1], m1.z + q.rel[2])];
+      peau.forEach(function (m) {
+        var geo = m.geometry, P = geo.attributes.position, n = P.count, bm = bmDe(m), si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, nB = m.skeleton.bones.length, key = new Map(), wid = new Int32Array(n).fill(-1), nw = 0, i, id, b, j;
+        var idx = geo.index; if (!idx) return; var ix = idx.array;
+        /* zone utile seulement (rayon + 3 cm : sommets pondérés, leurs voisins et les triangles autour), soudée par position de liaison */
+        var Wp = new Float32Array(n * 3), cand = new Uint8Array(n), rep = [];
+        for (i = 0; i < n; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); Wp[i * 3] = v.x; Wp[i * 3 + 1] = v.y; Wp[i * 3 + 2] = v.z; if (Math.min(v.distanceTo(C[0]), v.distanceTo(C[1])) < q.r1 + 0.03) cand[i] = 1; }
+        for (i = 0; i < n; i++) { if (!cand[i]) continue; var kk = Math.round(P.getX(i) * 1e5) + '_' + Math.round(P.getY(i) * 1e5) + '_' + Math.round(P.getZ(i) * 1e5); id = key.get(kk); if (id === undefined) { id = nw++; key.set(kk, id); rep.push(i); } wid[i] = id; }
+        var wt = new Float32Array(nw);
+        for (id = 0; id < nw; id++) { v.fromArray(Wp, rep[id] * 3); var dd = Math.min(v.distanceTo(C[0]), v.distanceTo(C[1])), tt = Math.min(1, Math.max(0, (q.r1 - dd) / (q.r1 - q.r0))); wt[id] = tt * tt * (3 - 2 * tt); }
+        var nb = []; for (id = 0; id < nw; id++) nb.push(new Set());
+        for (var t = 0; t < ix.length; t += 3) { var ta = wid[ix[t]], tb = wid[ix[t + 1]], tc = wid[ix[t + 2]]; if (ta < 0 || tb < 0 || tc < 0) continue; nb[ta].add(tb); nb[ta].add(tc); nb[tb].add(ta); nb[tb].add(tc); nb[tc].add(ta); nb[tc].add(tb); }
+        var act = []; for (id = 0; id < nw; id++) { if (wt[id] > 0) { act.push(id); continue; } var vois = false; nb[id].forEach(function (x) { if (wt[x] > 0) vois = true; }); if (vois) act.push(id); }
+        /* diffusion des poids d'os (Jacobi, tableaux compacts) : sommets pondérés + voisins, poids d'origine ; seuls les sommets pondérés changent */
+        var cIx = new Int32Array(nw).fill(-1), Lc = []; act.forEach(function (id) { if (cIx[id] < 0) { cIx[id] = Lc.length; Lc.push(id); } nb[id].forEach(function (x) { if (cIx[x] < 0) { cIx[x] = Lc.length; Lc.push(x); } }); });
+        var Wa = new Float32Array(Lc.length * nB), Wb, upd = [], vo = [];
+        Lc.forEach(function (id, k) { var r = rep[id]; for (var kk = 0; kk < 4; kk++) Wa[k * nB + si.getComponent(r, kk)] += sw.getComponent(r, kk); });
+        act.forEach(function (id) { if (wt[id] && nb[id].size) { upd.push(cIx[id]); vo.push(Array.from(nb[id]).map(function (x) { return cIx[x]; })); } });
+        var bU = []; for (var bb = 0; bb < nB; bb++) for (var kk = bb; kk < Wa.length; kk += nB) if (Wa[kk]) { bU.push(bb); break; }   /* os présents dans la zone (les autres restent à 0) */
+        for (var it = 0; it < q.it; it++) { Wb = Wa.slice(); for (var u = 0; u < upd.length; u++) { var ck = upd[u], ca = wt[Lc[ck]], vk = vo[u], nk = vk.length, o0 = ck * nB; for (var ub = 0; ub < bU.length; ub++) { bb = bU[ub]; var sm = 0; for (var jj = 0; jj < nk; jj++) sm += Wa[vk[jj] * nB + bb]; Wb[o0 + bb] = (1 - 0.5 * ca) * Wa[o0 + bb] + 0.5 * ca * sm / nk; } } Wa = Wb; }
+        var W = { get: function (id) { return Wa.subarray(cIx[id] * nB, cIx[id] * nB + nB); } };
+        var S = new TH.Matrix4(), bp = new TH.Vector3(), D = new TH.Vector3();
+        for (i = 0; i < n; i++) {
+          id = wid[i]; var a = wt[id]; if (!a) continue; var w = W.get(id);
+          S.elements.fill(0); for (b = 0; b < nB; b++) if (w[b] > 1e-6) { var e = bm[b].elements; for (j = 0; j < 16; j++) S.elements[j] += w[b] * e[j]; }
+          bp.set(P.getX(i), P.getY(i), P.getZ(i)); var nv = bp.clone().applyMatrix4(new TH.Matrix4().copy(m.matrixWorld).multiply(m.bindMatrixInverse).multiply(S).multiply(m.bindMatrix));
+          m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); D.copy(nv).sub(v).multiplyScalar(a).applyMatrix3(new TH.Matrix3().setFromMatrix4(skinM(m, i, bm)).invert());
+          P.setXYZ(i, P.getX(i) + D.x, P.getY(i) + D.y, P.getZ(i) + D.z);
+        }
+        normales(m); m.userData.picE = 1;
+        /* normales du maillage corrigé DANS LA POSE (soudé), lissées, reconverties en liaison, fondues par le poids */
+        var cur = new Float32Array(nw * 3); for (id = 0; id < nw; id++) { m.getVertexPosition(rep[id], v); v.applyMatrix4(m.matrixWorld); cur[id * 3] = v.x; cur[id * 3 + 1] = v.y; cur[id * 3 + 2] = v.z; }
+        var NP = new Float32Array(nw * 3);
+        for (t = 0; t < ix.length; t += 3) { var ia = wid[ix[t]], ib = wid[ix[t + 1]], ic = wid[ix[t + 2]]; if (ia < 0 || ib < 0 || ic < 0) continue; var ex = cur[ib * 3] - cur[ia * 3], ey = cur[ib * 3 + 1] - cur[ia * 3 + 1], ez = cur[ib * 3 + 2] - cur[ia * 3 + 2], fx = cur[ic * 3] - cur[ia * 3], fy = cur[ic * 3 + 1] - cur[ia * 3 + 1], fz = cur[ic * 3 + 2] - cur[ia * 3 + 2], cx = ey * fz - ez * fy, cy = ez * fx - ex * fz, cz = ex * fy - ey * fx; [ia, ib, ic].forEach(function (x) { NP[x * 3] += cx; NP[x * 3 + 1] += cy; NP[x * 3 + 2] += cz; }); }
+        for (id = 0; id < nw; id++) { var l = Math.hypot(NP[id * 3], NP[id * 3 + 1], NP[id * 3 + 2]); if (l > 1e-20) { NP[id * 3] /= l; NP[id * 3 + 1] /= l; NP[id * 3 + 2] /= l; } }
+        for (it = 0; it < q.nl; it++) { var Q = NP.slice(); act.forEach(function (id) { var a = wt[id], k = nb[id].size; if (!a || !k) return; var sx = 0, sy = 0, sz = 0; nb[id].forEach(function (x) { sx += NP[x * 3]; sy += NP[x * 3 + 1]; sz += NP[x * 3 + 2]; }); Q[id * 3] = (1 - a) * NP[id * 3] + a * (NP[id * 3] + sx) / (k + 1); Q[id * 3 + 1] = (1 - a) * NP[id * 3 + 1] + a * (NP[id * 3 + 1] + sy) / (k + 1); Q[id * 3 + 2] = (1 - a) * NP[id * 3 + 2] + a * (NP[id * 3 + 2] + sz) / (k + 1); }); NP.set(Q); }
+        var N = geo.attributes.normal, n0 = new TH.Vector3(), n1 = new TH.Vector3(), M3 = new TH.Matrix3();
+        for (i = 0; i < n; i++) { id = wid[i]; a = wt[id]; if (!a) continue; n1.set(NP[id * 3], NP[id * 3 + 1], NP[id * 3 + 2]); if (n1.lengthSq() < 1e-20) continue; n1.normalize(); M3.setFromMatrix4(skinM(m, i, bm)); n1.applyMatrix3(M3.invert()).normalize(); n0.set(N.getX(i), N.getY(i), N.getZ(i)).lerp(n1, a).normalize(); N.setXYZ(i, n0.x, n0.y, n0.z); }
+      });
+      /* écarts figés en forme « ecoute », géométrie d'origine remise */
+      tous.forEach(function (m) {
+        if (!m.userData.picE) normales(m);
+        var P = m.geometry.attributes.position, N = m.geometry.attributes.normal, O = orig.get(m), dp = new Float32Array(O.p.length), dn = new Float32Array(O.n.length);
+        for (var i = 0; i < dp.length; i++) { dp[i] = P.array[i] - O.p[i]; dn[i] = N.array[i] - O.n[i]; }
+        P.array.set(O.p); N.array.set(O.n); P.needsUpdate = N.needsUpdate = true; delete m.userData.picE;
+        ajMorph(TH, m, 'ecoute', dp, dn); if (eMs.indexOf(m) < 0) eMs.push(m);
+      });
+    });
+  }
+  /* Transition de la pose écoute : chaque image, APRÈS le mixer (repos, salut, regard…), les os du bras sont amenés vers la pose v21
+     selon E (lissé) : montée 0,6 s, descente 0,5 s, depuis n'importe quelle pose ; épaule descendue et forme « ecoute » au même rythme.
+     Avant chaque mise à jour du mixer, ces os reprennent leur état de repos (ceux qu'aucun clip ne pilote, comme la position de l'épaule, ne restent pas décalés). */
+  function ecoutePrep(scene) {
+    eRest = []; var TH = T.THREE;
+    [0, 1].forEach(function (c) {
+      var s = c ? -1 : 1;
+      [['os_bras', ECOUTE.b], ['os_avant', ECOUTE.a], ['os_main', ECOUTE.m], ['os_pouce', [0, 0, 0, 1]]].forEach(function (e) {
+        var b = scene.getObjectByName(e[0] + c), q = e[1], off = null; if (!b) return;
+        if (e[0] === 'os_bras' && b.parent) { b.parent.updateWorldMatrix(true, false); var w = b.parent.localToWorld(b.position.clone()); w.y += ECOUTE.dy; off = b.parent.worldToLocal(w).sub(b.position); }
+        eRest.push({ b: b, p: b.position.clone(), q: b.quaternion.clone(), cible: new TH.Quaternion(q[0], s * q[1], s * q[2], q[3]), off: off });
+      });
+    });
+  }
+  function ecouteRepos() { eRest.forEach(function (r) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); }); }
+  function ecouteMaj(dt) {
+    var v = S.eT, on = enEcoute(); if (!v && !on) return;
+    v = on ? Math.min(1, v + dt / ECOUTE.mont) : Math.max(0, v - dt / ECOUTE.desc); S.eT = v; if (!v) majTenue();   /* mains en bas : le casque « avec la musique » peut partir */
+    var E = v * v * (3 - 2 * v);
+    eRest.forEach(function (r) { r.b.quaternion.slerp(r.cible, E); if (r.off) r.b.position.addScaledVector(r.off, E); });
+    eMs.forEach(function (m) { m.morphTargetInfluences[m.morphTargetDictionary.ecoute] = E; });
+  }
+  function ecoute(on) { if (S && !S.dead) S.ecoute = !!on; }   /* essai forcé (bouton du panneau) */
+  function enEcoute() { return S.ecoute || (S.musE && musiqueOn() && !!accObj.cqe && accObj.cqe.visible); }   /* musique (humeur « ecoute ») : mains sur le casque seulement s'il est porté et visible ; salut et fête bloqués */
   /* Paupières de joie (jpaup) : exportées sans normales de formes. Pliées en joie, elles gardaient l'orientation du repos face à la lumière
      → paupières blanches. Les normales recalculées sur le pli pointaient vers le haut (triangles écrasés) : encore pâles, et le grain projeté
      de travers faisait des rayures. La paupière recouvre le globe de l'œil : pour chaque forme, normale = du centre du globe vers le sommet
@@ -897,7 +1040,8 @@
   var TENUE = { triste: 'expr_tristesse', content: 'expr_joie' };
   function humeur(m) {
     if (!S || S.dead || !T) return;
-    if (!TENUE[m]) m = 'repos';   /* « ecoute » (musique) : pas de casque en 3D, routine normale */
+    S.musE = m === 'ecoute' || (m === 'content' && musiqueOn());   /* musique : mains sur le casque (gardées pendant la fête, qui passe avant la musique dans js/app-mascotte.js) */
+    if (!TENUE[m]) m = 'repos';   /* « ecoute » : routine normale pour le reste du corps */
     if (m === S.hum) return; S.hum = m;
     T.mixer.timeScale = m === 'triste' ? 0.6 : 1;
     S.tenir = TENUE[m] || null;
@@ -934,7 +1078,7 @@
   }
   var SAUTS = 4, SAUT_PAUSE = 0.12, BRAS_T = 1.02;   /* fête : 4 sauts (3,1 s ; la fête dure 5 s), 0,12 s au sol entre deux ; pose des bras prise dans le salut à 1,02 s */
   function fete() {   /* jauge au maximum (fête de js/app-mascotte.js) : 4 sauts de joie enchaînés, les deux bras levés ; le visage de joie est tenu par l'humeur « content » */
-    if (!S || S.dead || !T || S.hum === 'triste') return;
+    if (!S || S.dead || !T || S.hum === 'triste' || enEcoute() || S.eT) return;   /* pas de bras levés pendant l'écoute */
     var a = S.acts.salut; if (a) { a.stop(); delete S.acts.salut; S.actifs = S.actifs.filter(function (x) { return x !== 'salut'; }); }   /* le salut bouge les mêmes bras */
     if (S.acts.bras_haut) return;
     jouer('bras_haut'); S.sautN = SAUTS - 1; S.saut = 0;
@@ -963,7 +1107,7 @@
       jouer(sacE(true));
     }
     every(6000, 7400, expression);
-    every(34000, 46000, function () { if (libre('salut') && libre('bras_haut')) jouer('salut'); });   /* salut : aussi pendant une expression (il ne bouge que le corps) ; triste : ralenti avec le reste */
+    every(34000, 46000, function () { if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT) jouer('salut'); });   /* salut : aussi pendant une expression (il ne bouge que le corps) ; triste : ralenti avec le reste */
   }
 
   document.addEventListener('DOMContentLoaded', function () {
