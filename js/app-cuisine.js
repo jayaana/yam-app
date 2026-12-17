@@ -738,6 +738,8 @@
     var p = point(e), o = MEUBLES[g.m];
     if (!g.actif) {
       if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return;   /* simple toucher : le clic habituel */
+      /* depuis la liste rapide : de côté on la fait défiler, vers le haut on tire l'objet */
+      if (g.liste && Math.abs(e.clientX - g.x) >= Math.abs(e.clientY - g.y)) { g = null; return; }
       try { el.setPointerCapture(g.id); } catch (x) {}
       var ici = placeDe(g.m), b = ici && !g.liste ? boite(ici, g.m) : null;
       g.dx = b ? g.p.x - b.x : o.w / 2; g.dy = b ? g.p.y - b.y : o.h / 2;
