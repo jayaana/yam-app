@@ -4,20 +4,30 @@
   --creme:#fff7ee;--brun:#6e3728;--rond:#fae6da;--choix:#ffded1;--corail:#f08269;--vert:#4f7c45;
   color:var(--brun);font-family:'Fredoka',system-ui,sans-serif;--sol:58%;--plinthe:7px;--latte:40px}
 #cuiPage.active{display:block}
-#cuiPage.nuit{--creme:#3e2925;--brun:#ffe8da;--rond:#543831;--choix:#6e4438;--vert:#a8d29a}
+/* salon : la barre du haut seule, mêmes couleurs */
+#cuiSalon{position:absolute;left:0;right:0;top:0;height:0;z-index:5;--creme:#fff7ee;--brun:#6e3728;--rond:#fae6da;--corail:#f08269;--vert:#4f7c45;color:var(--brun);font-family:'Fredoka',system-ui,sans-serif}
+#cuiSalon[hidden]{display:none}
+html[data-theme="dark"] #cuiSalon{--creme:#3a2d34;--brun:#fff;--rond:#4a3a42;--vert:#a8d29a}
+html[data-theme="dark"] #cuiSalon :is(.cui-niv,.cui-solde,.cui-rond){border:2px solid #fff}
+#cuiSalon button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cuiSalon svg{display:block;flex:none}
+#cuiSalon .cui-paliers{pointer-events:auto}
+#cuiSalon .cui-crayon:disabled{opacity:.45;filter:grayscale(1);cursor:default}
+#cuiPage.nuit{--creme:#3a2d34;--brun:#fff;--rond:#4a3a42;--choix:#5e4048;--vert:#a8d29a}
+#cuiPage.nuit :is(.cui-niv,.cui-solde,.cui-rond,.cui-jauge,.cui-panneau){border:2px solid #fff}
 #cuiPage button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #cuiPage svg{display:block;flex:none}
 .cui-fond{position:absolute;inset:0;--mur:#fde8d6;--bord:#f4a08c;--plancher:#deaa7a;--joint:#cc9668;
   background:linear-gradient(var(--haut,var(--mzl-wall,#ffd3d0)),transparent 70px),linear-gradient(var(--mur) calc(var(--sol) - var(--plinthe)),var(--bord) calc(var(--sol) - var(--plinthe)),var(--bord) var(--sol),transparent var(--sol)),
   repeating-linear-gradient(transparent 0,transparent calc(var(--latte) - 2px),var(--joint) calc(var(--latte) - 2px),var(--joint) var(--latte)) 0 var(--sol)/100% var(--latte),var(--plancher)}
-/* nuit ou thème sombre : la nuit de la maquette ; le haut de page (entête, barre) prend les mêmes bruns chauds */
-.nuit .cui-fond{--haut:transparent}
-html[data-yam-cui]{--pa-top:62,41,37}
-html[data-yam-cui][data-yam-tab],html[data-yam-cui][data-yam-tab][data-theme]{background:linear-gradient(#3e2925 calc(var(--yam-safe-px,0px) + 60px),rgba(62,41,37,0)) 0 0/100% 160px no-repeat,#3e2925!important;background-color:#3e2925!important}
-html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#744f3e;--pa-top:62,41,37;background:var(--mzl-wall);color:#ffe8da}
-.mzl-page.cui-sombre .mzl-back,.mzl-page.cui-sombre .mzl-tab{background:#3e2925;color:#ffe8da;border-color:#6e4438}
-.mzl-page.cui-sombre .mzl-tab.on{background:#a9584a;border-color:#f08269}
-#cuiPage.nuit::after{content:'';position:absolute;left:0;right:0;top:0;height:90px;z-index:1;pointer-events:none;background:linear-gradient(#744f3e,rgba(116,79,62,0))}
+/* nuit ou thème sombre : les couleurs de l'Accueil, jamais de brun */
+.nuit .cui-fond{--haut:transparent;--mur:#3a2d34;--bord:#5e4048;--plancher:#2a2025;--joint:#171113}
+html[data-yam-cui]{--pa-top:25,18,21}
+html[data-yam-cui][data-yam-tab],html[data-yam-cui][data-yam-tab][data-theme]{background:linear-gradient(#191215 calc(var(--yam-safe-px,0px) + 60px),rgba(25,18,21,0)) 0 0/100% 160px no-repeat,#191215!important;background-color:#191215!important}
+html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--pa-top:25,18,21;background:var(--mzl-wall);color:#fff}
+.mzl-page.cui-sombre .mzl-back,.mzl-page.cui-sombre .mzl-tab{background:#3a2d34;color:#fff;border-color:#fff}
+.mzl-page.cui-sombre .mzl-tab.on{background:#ffb3c6;color:#2a1018;border-color:#fff}
+#cuiPage.nuit::after{content:'';position:absolute;left:0;right:0;top:0;height:90px;z-index:1;pointer-events:none;background:linear-gradient(#2b2125,rgba(43,33,37,0))}
 
 .cui-scene{position:absolute;left:0;top:0;width:393px;height:852px;transform-origin:0 0;pointer-events:none}
 .cui-scene img{position:absolute;display:block;-webkit-user-drag:none}
@@ -45,9 +55,13 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#744f3e;--
 .faim .cui-slot:not(.mache) #p3dCanvas{animation:cui-gargouille 5s linear infinite}
 @keyframes cui-gargouille{0%,28%,100%{translate:0 0}4%,12%,20%{translate:-1px 0}8%,16%,24%{translate:1px 0}}
 .cui-nuit{display:none;position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;
-  background:radial-gradient(calc(var(--hr,360px) * .92) var(--hr,360px) at var(--hx,50%) var(--hy,50%),#fffaf0,#e0bfa0 40%,#75574a)}
-.cui-nuit.sans-lampe{background:#8a6a5c}
+  background:radial-gradient(calc(var(--hr,360px) * .92) var(--hr,360px) at var(--hx,50%) var(--hy,50%),#fffaf8,#ddd6d9 40%,#8c8488)}
+.cui-nuit.sans-lampe{background:#aca4a8}
 .nuit .cui-nuit{display:block}
+/* lueur de la lampe : ajoutée par-dessus, sinon invisible sur les murs sombres */
+.cui-halo{display:none;position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(calc(var(--hr,360px) * .72) calc(var(--hr,360px) * .8) at var(--hx,50%) var(--hy,50%),rgba(255,206,140,.34),rgba(255,190,130,.16) 48%,transparent)}
+.nuit .cui-nuit:not(.sans-lampe)+.cui-halo{display:block}
 .cui-fen-n{display:none}
 .nuit .cui-fen-n{display:block;filter:brightness(.68)}
 
@@ -101,13 +115,13 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#744f3e;--
 
 .cui-haut{position:absolute;left:14px;right:14px;top:4px;z-index:3;height:38px;display:flex;align-items:center;justify-content:flex-end;gap:8px;pointer-events:none}
 .cui-haut>*{pointer-events:auto}
-#cuiPage .cui-rond{width:38px;height:38px;border-radius:50%;background:var(--creme);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
+:is(#cuiPage,#cuiSalon) .cui-rond{width:38px;height:38px;border-radius:50%;background:var(--creme);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
 .cui-rond svg{width:21px;height:21px}
 #cuiPage .cui-crayon.ok{width:50px;border-radius:20px;background:var(--corail);color:#fff7ee}
 .cui-solde{position:relative;min-width:75px;height:34px;box-sizing:border-box;padding:0 14px 0 9px;border-radius:17px;background:var(--creme);display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px}
 .cui-solde svg{width:20px;height:20px}
-#cuiPage .cui-niv{position:relative;margin-right:auto;height:34px;box-sizing:border-box;padding:0 12px;border-radius:17px;background:var(--creme);display:flex;align-items:center;gap:8px;font-size:14px}
-#cuiPage .cui-niv[hidden]{display:none}
+:is(#cuiPage,#cuiSalon) .cui-niv{position:relative;margin-right:auto;height:34px;box-sizing:border-box;padding:0 12px;border-radius:17px;background:var(--creme);display:flex;align-items:center;gap:8px;font-size:14px}
+:is(#cuiPage,#cuiSalon) .cui-niv[hidden]{display:none}
 .cui-niv span{width:44px;height:7px;border-radius:4px;background:var(--rond);overflow:hidden}
 .cui-niv i{display:block;height:100%;background:var(--corail)}
 .cui-solde em,.cui-niv em{position:absolute;right:8px;top:30px;font-style:normal;font-weight:700;color:var(--vert);background:var(--creme);border-radius:10px;padding:1px 8px;animation:cui-gain 1.6s ease-out forwards}
@@ -177,7 +191,7 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#744f3e;--
 .cui-pal-tete{display:flex;align-items:center;gap:10px;padding:0 6px 12px}
 .cui-pal-tete b{font-size:24px}
 .cui-pal-tete span{font-size:14px;margin-right:auto}
-#cuiPage .cui-pal-tete button{width:32px;height:32px;padding:8px;border:0;border-radius:50%;background:var(--rond);color:var(--brun)}
+:is(#cuiPage,#cuiSalon) .cui-pal-tete button{width:32px;height:32px;padding:8px;border:0;border-radius:50%;background:var(--rond);color:var(--brun)}
 .cui-pal-tete button svg{display:block;width:100%;height:100%}
 .cui-pal-barre{position:relative}
 .cui-pal-barre>span{position:absolute;left:0;right:0;top:15px;height:14px;border-radius:7px;background:var(--rond);overflow:hidden}
@@ -191,11 +205,11 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#744f3e;--
 .cui-pal-barre li.ok .rd img{filter:none;opacity:1}
 .cui-pal-barre .rd i{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius:50%;background:var(--vert);color:#fff7ee;display:flex;align-items:center;justify-content:center}
 .cui-pal-barre .rd i svg{width:11px;height:11px}
-.cui-pal-barre b{margin-top:4px;font-size:15px}
+.cui-pal-barre b{margin-top:4px;font-size:15px;font-weight:500}
 .cui-pal-barre em{font-style:normal;font-size:12px;white-space:nowrap}
 .cui-pal-pied{display:flex;gap:8px;margin:12px 4px 0}
 .cui-pal-pied span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:14px;background:var(--rond);font-size:15px;white-space:nowrap}
-.cui-pal-pied b{margin-right:4px;padding:2px 8px;border-radius:9px;background:var(--creme);font-size:13px}
+.cui-pal-pied b{font-weight:500;margin-right:4px;padding:2px 8px;border-radius:9px;background:var(--creme);font-size:13px}
 .cui-pal-pied svg{width:18px;height:18px;flex:none}
 @media (prefers-reduced-motion:reduce){.cui-paliers{animation:none}}
 /* passage du jour : « +5 XP » sous le niveau */

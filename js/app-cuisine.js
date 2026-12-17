@@ -11,12 +11,12 @@
      img : image de assets/cuisine ; sans img, une assiette dessinée en attendant */
   var PLATS = [];
   [ ['bouillie', 'Bouillie', 1, 0, 20, 'repas-base'], ['soupe', 'Soupe', 1, 3, 30, 'soupe-douce'],
-    ['puree', 'Purée', 2, 3, 30], ['tartine', 'Tartine', 5, 0, 25], ['riz', 'Riz au lait', 5, 3, 30],
-    ['crepe', 'Crêpe', 8, 3, 30], ['gratin', 'Gratin', 9, 5, 40], ['pomme', 'Pomme', 10, 2, 15],
-    ['fraises', 'Fraises', 12, 2, 15], ['tarte', 'Tarte', 15, 5, 40], ['curry', 'Curry doux', 18, 5, 40],
-    ['banane', 'Banane', 22, 2, 15], ['pizza', 'Pizza', 26, 8, 50], ['pasteque', 'Pastèque', 30, 2, 15],
-    ['lasagnes', 'Lasagnes', 35, 8, 50], ['gaufres', 'Gaufres', 40, 8, 50], ['mangue', 'Mangue', 45, 2, 15],
-    ['gateau', 'Gâteau', 50, 8, 50]
+    ['puree', 'Purée', 2, 3, 30, 'puree'], ['tartine', 'Tartine', 5, 0, 25, 'tartine'], ['riz', 'Riz au lait', 5, 3, 30, 'riz'],
+    ['crepe', 'Crêpe', 8, 3, 30, 'crepe'], ['gratin', 'Gratin', 9, 5, 40, 'gratin'], ['pomme', 'Pomme', 10, 2, 15, 'pomme'],
+    ['fraises', 'Fraises', 12, 2, 15, 'fraises'], ['tarte', 'Tarte', 15, 5, 40, 'tarte'], ['curry', 'Curry doux', 18, 5, 40, 'curry'],
+    ['banane', 'Banane', 22, 2, 15, 'banane'], ['pizza', 'Pizza', 26, 8, 50, 'pizza'], ['pasteque', 'Pastèque', 30, 2, 15, 'pasteque'],
+    ['lasagnes', 'Lasagnes', 35, 8, 50, 'lasagnes'], ['gaufres', 'Gaufres', 40, 8, 50, 'gaufres'], ['mangue', 'Mangue', 45, 2, 15, 'mangue'],
+    ['gateau', 'Gâteau', 50, 8, 50, 'gateau']
   ].forEach(function (x) { PLATS.push({ id: x[0], nom: x[1], niv: x[2], prix: x[3], gain: x[4], img: x[5] }); });
   var ENFANT = 5;   /* Bébé avant, Enfant à partir de ce niveau */
   function niveau() { return (etat && etat.niveau) || 1; }
@@ -301,6 +301,7 @@
         '<div class="cui-meubles"></div>' +
       '</div>' +
       '<div class="cui-nuit"></div>' +
+      '<div class="cui-halo"></div>' +
       '<div class="cui-scene">' +
         '<img class="cui-fen cui-fen-n" alt="">' +
         '<div class="cui-sol"></div>' +
@@ -343,8 +344,8 @@
     }
     return 100;
   }
-  function rendrePaliers() {
-    var p = q('.cui-paliers');
+  function rendrePaliers(p) {
+    p = p || q('.cui-paliers');
     if (p.hidden || !etat) return;
     var suivant = PLATS.filter(ferme).sort(function (a, b) { return a.niv - b.niv; })[0];
     var n = etat.niveau + 1, cadeau = 10 + (n % 5 ? 0 : 20) + (n % 10 ? 0 : 30);
@@ -501,17 +502,18 @@
     if (!el || !ouverte || (g && g.actif)) return;
     el.classList.toggle('edition', edition);
     q('.cui-solde b').textContent = etat ? etat.pieces : '';
-    var nv = q('.cui-niv');
-    nv.hidden = !etat;
-    if (etat) {
-      nv.querySelector('b').textContent = 'Niv. ' + etat.niveau;
-      nv.querySelector('i').style.width = (etat.xpSuite ? Math.max(0, Math.min(100, (etat.xp - etat.xpDebut) / (etat.xpSuite - etat.xpDebut) * 100)) : 100) + '%';
-    }
+    montrerNiveau(q('.cui-niv'));
     var c = q('.cui-crayon');
     c.classList.toggle('ok', edition);
     c.innerHTML = edition ? 'OK' : I.crayon;
     c.setAttribute('aria-label', edition ? 'Terminer' : 'Modifier la pièce');
     rendreScene(); rendreBas(); rendrePaliers(); ajuster(); direEnvie();
+  }
+  function montrerNiveau(nv) {
+    nv.hidden = !etat;
+    if (!etat) return;
+    nv.querySelector('b').textContent = 'Niv. ' + etat.niveau;
+    nv.querySelector('i').style.width = (etat.xpSuite ? Math.max(0, Math.min(100, (etat.xp - etat.xpDebut) / (etat.xpSuite - etat.xpDebut) * 100)) : 100) + '%';
   }
   var envieDite = '';
   function direEnvie() {   /* une bulle quand l'envie apparaît (et à chaque retour dans la cuisine) */
@@ -751,13 +753,47 @@
       }).catch(function () {}).then(function () { enCours = false; });
   }
 
+  /* ---------- salon : même barre du haut (niveau, pièces) ; « Modifier » grisé tant que le nouveau salon n'est pas fait ---------- */
+  var salon = null;
+  function barreSalon(hote) {
+    if (!salon) {
+      salon = document.createElement('div'); salon.id = 'cuiSalon';
+      salon.innerHTML =
+        '<div class="cui-haut">' +
+          '<button type="button" class="cui-niv" aria-expanded="false" hidden><b></b><span><i></i></span></button>' +
+          '<div class="cui-solde" aria-label="Pièces">' + I.piece + '<b></b></div>' +
+          '<button type="button" class="cui-rond cui-crayon" aria-label="Modifier la pièce" disabled>' + I.crayon + '</button>' +
+        '</div>' +
+        '<div class="cui-paliers" role="dialog" aria-label="Niveaux" hidden></div>';
+      salon.addEventListener('click', function (e) {
+        var p = salon.querySelector('.cui-paliers');
+        if (!e.target.closest('.cui-niv, [data-a="niveaux"]')) return;
+        p.hidden = !p.hidden;
+        salon.querySelector('.cui-niv').setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
+        rendrePaliers(p);
+      });
+    }
+    if (salon.parentNode !== hote) hote.appendChild(salon);
+    salon.querySelector('.cui-paliers').hidden = true;
+    salon.hidden = false;
+    rendreSalon();
+  }
+  function rendreSalon() {
+    if (!salon) return;
+    salon.querySelector('.cui-solde b').textContent = etat ? etat.pieces : '';
+    montrerNiveau(salon.querySelector('.cui-niv'));
+    rendrePaliers(salon.querySelector('.cui-paliers'));
+  }
+
   /* ---------- salon : le ventre gargouille aussi (mêmes traits, mains et grimace), sans ouvrir la cuisine ---------- */
   var veille = null, veilleT = null;
   function veiller(slot) {   /* slot : où est Yam dans le salon ; null = arrêter */
     clearInterval(veilleT);
     if (veille) { veille.classList.remove('faim'); if (window.yamP3d && window.yamP3d.faim) window.yamP3d.faim(false); }
     veille = slot || null;
+    if (salon) salon.hidden = true;
     if (!veille) return;
+    barreSalon(veille.closest('.mzl-view'));
     if (!veille.querySelector('.cui-faim')) veille.insertAdjacentHTML('beforeend', GARGOUILLIS);
     regarder();
     veilleT = setInterval(function () { if (!document.hidden) regarder(); }, 60000);
@@ -771,6 +807,7 @@
         xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
       var oui = faim() < FAIM_BASSE;
       slot.classList.toggle('faim', oui);
+      rendreSalon();
       if (window.yamP3d && window.yamP3d.faim) window.yamP3d.faim(oui);
     }).catch(function (e) { console.warn('[cuisine] salon', e && e.message); });
   }
