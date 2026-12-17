@@ -621,7 +621,7 @@
       }
     } else {
       html = '<div class="cui-panneau cui-objets">';
-      html += '<div class="cui-barre"><span>' + (ou ? '' : 'Touche l’objet à changer') + '</span><button type="button" data-a="menu">Objets</button></div>';
+      html += '<div class="cui-barre"><span>' + (ou ? '' : 'Touche l’objet à changer') + '</span><button type="button" data-a="menu" class="cui-tout"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>Tous les objets</button></div>';
       if (ou) {
         var bouton = function (m) {
           var o = MEUBLES[m], ici = (poses[ou] || PLACES[ou].defaut) === m;

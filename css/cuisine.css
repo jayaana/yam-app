@@ -206,6 +206,8 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 #cuiPage .cui-liste .cui-o{width:72px;flex:none}
 .cui-barre{display:flex;align-items:center;justify-content:space-between;height:32px;font-size:14px;font-weight:600}
 #cuiPage .cui-barre button{height:30px;padding:0 14px;border-radius:15px;background:var(--corail);color:#fff7ee;font-weight:700}
+#cuiPage .cui-barre .cui-tout{display:flex;align-items:center;gap:6px;margin-left:auto}
+.cui-tout svg{width:13px;height:13px}
 .cui-mes{display:flex;flex-direction:column}
 .cui-gr{display:flex;align-items:center;gap:6px;padding:3px 4px;border-top:1px solid rgba(150,115,90,.3)}
 .cui-gr em{width:30px;flex:none;display:flex;justify-content:center;opacity:.75}
