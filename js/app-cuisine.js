@@ -673,7 +673,7 @@
     montrerNiveau(q('.cui-niv'));
     var c = q('.cui-crayon');
     c.classList.toggle('ok', edition);
-    c.innerHTML = edition ? 'Valider' : I.crayon;
+    c.innerHTML = edition ? I.coche + 'Valider' : I.crayon;
     c.setAttribute('aria-label', edition ? 'Terminer' : 'Modifier la pièce');
     rendreScene(); rendreBas(); rendrePaliers(); ajuster(); direEnvie();
   }
