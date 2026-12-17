@@ -32,20 +32,20 @@
     fenetre2: { nom: 'Moderne', img: 'fenetre-moderne-jour', nuit: 'fenetre-moderne-nuit', w: 118, h: 118, fixe: true },
     horloge: { nom: 'Horloge', img: 'horloge', w: 50, h: 50 },
     affiche: { nom: 'Affiche', img: 'affiche', w: 64, h: 64 },
-    tabouret: { nom: 'Tabouret', img: 'tabouret', w: 64, h: 71 },
-    robot: { nom: 'Robot', img: 'robot-aspirateur', w: 66, h: 45 },
-    miel: { nom: 'Miel', img: 'pot-miel', w: 33, h: 46 },
-    mixeur: { nom: 'Mixeur', img: 'mixeur', w: 24, h: 42 },
+    tabouret: { nom: 'Tabouret', img: 'tabouret', w: 56, h: 62 },
+    robot: { nom: 'Robot', img: 'robot-aspirateur', w: 54, h: 37 },
+    miel: { nom: 'Miel', img: 'pot-miel', w: 27, h: 37 },
+    mixeur: { nom: 'Mixeur', img: 'mixeur', w: 27, h: 47 },
     etagere: { nom: 'Étagère', img: 'etagere', w: 105, h: 51 },
     aromates: { nom: 'Aromates', img: 'aromates', w: 105, h: 56 },
     casseroles: { nom: 'Casseroles', img: 'porte-casseroles', w: 105, h: 74 },
-    panier: { nom: 'Panier', img: 'panier', w: 72, h: 69 },
-    chaise: { nom: 'Chaise', img: 'chaise-haute', w: 83, h: 145 },
+    panier: { nom: 'Panier', img: 'panier', w: 62, h: 59 },
+    chaise: { nom: 'Chaise', img: 'chaise-haute', w: 66, h: 115 },
     lampe: { nom: 'Lampe', img: 'lampe', w: 46, h: 85 },
     boules: { nom: 'Boules', img: 'lampe-boules', w: 31, h: 90, comme: 'lampe' },
     plante: { nom: 'Plante', img: 'plante-suspendue', w: 35, h: 70, dy: 20 },
-    table: { nom: 'Table', img: 'table', w: 215, h: 102, pose: { x: -1, y: 17, k: 1 } },
-    ilot: { nom: 'Îlot', img: 'ilot', w: 215, h: 90, comme: 'table', pose: { x: 0, y: 7, k: 0.72 } },
+    table: { nom: 'Table', img: 'table', w: 215, h: 102, pose: { x: -1, y: 17, k: 0.62 } },
+    ilot: { nom: 'Îlot', img: 'ilot', w: 215, h: 90, comme: 'table', pose: { x: 0, y: 7, k: 0.62 } },
     plan: { nom: 'Plan', img: 'plan-travail', w: 130, h: 93, pose: { x: 28, y: 15 } },
     four: { nom: 'Four', img: 'plan-four', w: 140, h: 85, comme: 'plan', pose: { x: 28, y: 7 } }
   };
@@ -457,7 +457,7 @@
       var neuf = img.getAttribute('data-d') && img.getAttribute('data-d') !== d.id;
       img.src = IMG + d.img + '.webp'; img.hidden = false; img.setAttribute('data-d', d.id);
       if (neuf && img.animate) img.animate([{ transform: 'translateY(-16px) scale(1.35)', opacity: 0 }, { transform: 'translateY(0) scale(.92)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' });
-      var so = bt ? MEUBLES[poses[t]].pose : { k: 1 };
+      var so = bt ? MEUBLES[poses[t]].pose : { k: 0.62 };
       var cx = bt ? bt.x + bt.w / 2 + so.x : 260, bas = bt ? bt.y + so.y : 616;
       img.style.width = (54 * so.k) + 'px'; img.style.height = (56 * so.k) + 'px';
       img.style.left = (cx - 27 * so.k) + 'px'; img.style.top = (bas - 56 * so.k) + 'px';
