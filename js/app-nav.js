@@ -1330,7 +1330,7 @@ setTimeout(function(){
   document.addEventListener('touchstart', function(e){
     var h = document.documentElement;
     _on = e.touches.length === 1 && (h.hasAttribute('data-yam-maison') || h.hasAttribute('data-yam-journal'))
-      && !(e.target.closest && e.target.closest('.diary-img-wrap, input, textarea, select'));
+      && !(e.target.closest && e.target.closest('.diary-img-wrap, input, textarea, select, #cuiPage.edition'));   // cuisine en édition : le glissement déplace les meubles
     if(_on){ _x = e.touches[0].clientX; _y = e.touches[0].clientY; }
   }, { passive: true });
   document.addEventListener('touchend', function(e){

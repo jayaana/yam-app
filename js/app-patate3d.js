@@ -475,7 +475,7 @@
     S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0, ecoute: false, musE: false, eT: 0, bT: 0 };
     on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE };
     baseMaj(); mixer.update(0); avK = avancePaupiere(THREE, gltf.scene) || [];
-    poseRefE = etatOs(root); var brasE = [], tE = performance.now(); gltf.scene.traverse(function (o) { if (o.isSkinnedMesh && /^bras[01]$/.test(o.name)) brasE.push(o); }); formeEcoute(THREE, scene, brasE, brasE); M.tEcoute = performance.now() - tE; ecoutePrep(scene);   /* forme correctrice de la pose écoute (poids 0) */
+    poseRefE = etatOs(root); var brasE = [], tE = performance.now(); gltf.scene.traverse(function (o) { if (o.isSkinnedMesh && /^bras[01]$/.test(o.name)) brasE.push(o); }); formeEcoute(THREE, scene, brasE, brasE); M.tEcoute = performance.now() - tE; ecoutePrep(scene); faimPrep(scene);   /* forme correctrice de la pose écoute (poids 0) */
     majTenue();
     /* Fin d'un clip traitée APRÈS mixer.update : arrêter une action (et changer le repos) pendant la mise à jour réordonne la liste des actions
        en cours → une autre action (ex. la joie, quand un regard finit pendant elle) était sautée une image : yeux rouverts 1 image (« clignement parasite »). */
@@ -490,11 +490,12 @@
       var rc = canvas.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
       if (!(rc.width > 0 && rc.bottom > 0 && rc.right > 0 && rc.top < H && rc.left < W)) return false;
       var e = document.elementFromPoint((Math.max(rc.left, 0) + Math.min(rc.right, W)) / 2, (Math.max(rc.top, 0) + Math.min(rc.bottom, H)) / 2), p = canvas.parentNode;
-      return !e || !p || p.contains(e) || e.contains(canvas);
+      var cui = canvas.closest('#cuiPage');   /* cuisine : le décor est « au-dessus » pour le doigt, pas pour l'œil */
+      return !e || !p || p.contains(e) || e.contains(canvas) || !!(cui && cui.contains(e));
     }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
-    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
+    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, manger: manger, faim: faim };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
     (function boucle(now) {
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
@@ -505,8 +506,8 @@
       }
       S.pause = false; S.raf = requestAnimationFrame(boucle);
       mixer.timeScale = S.hum === 'triste' && S.saut === -1 && !S.acts.bras_haut ? 0.6 : 1;   /* triste = ralenti, SAUF pendant un saut ou la fête : le saut (S.saut) n'est pas ralenti, bras et visage à 0,6 le rendaient saccadé */
-      if (S.eT) ecouteRepos();
-      mixer.update(dt); finir(); fondus(); tenir(); ecouteMaj(dt); majPeau();
+      if (S.eT || S.fT) ecouteRepos();
+      mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); ecouteMaj(dt); faimMaj(dt); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
@@ -668,6 +669,59 @@
       var bh = scene.getObjectByName('os_bras' + c), hq = ECOUTE.hQ; if (bh) brasH[c] = { b: bh, q: new TH.Quaternion(hq[0], s * hq[1], s * hq[2], hq[3]) };   /* bras levé du clip bras_haut (fête) */
     });
   }
+  /* Faim (cuisine) : les deux mains tiennent le ventre et la bouche devient une vague fine et régulière (comme le dessin de référence).
+     Les bras sont trop courts pour le ventre : avant-bras et main s'allongent un peu (av, ma), seulement pendant ce geste.
+     Bouche « ondule » : la bouche triste redessinée le long d'une vague (bas, bosse, creux, bosse, bas), chaque section posée
+     perpendiculaire à la courbe (même épaisseur partout) ; forme ABSOLUE qui remplace les autres formes de bouche pendant le geste. */
+  var FAIM = { q: [[-0.9012, -0.0416, -0.0234, -0.4307], [0.0788, 0.2151, -0.3921, 0.8909], [0.2194, -0.2273, -0.1232, 0.9407]], av: 1.6, ma: 1.6, mont: 0.4, onde: 0.0085, tours: 0.85, fin: 0.8, dy: 0, large: 1.35 }, mOnde = null;
+  function faimPrep(scene) {
+    var TH = T.THREE, m = scene.getObjectByName('bouche'); if (!m || !m.morphTargetDictionary) return;
+    var g = m.geometry, p = g.attributes.position, nr = g.attributes.normal, n = p.count, it = m.morphTargetDictionary.bouche_triste, i, j, k;
+    var tp = it != null ? g.morphAttributes.position[it] : null, tn = it != null && g.morphAttributes.normal ? g.morphAttributes.normal[it] : null;
+    var V = [], x0 = 1e9, x1 = -1e9;
+    for (i = 0; i < n; i++) { var vx = p.getX(i) + (tp ? tp.getX(i) : 0), vy = p.getY(i) + (tp ? tp.getY(i) : 0); V.push([vx, vy]); x0 = Math.min(x0, vx); x1 = Math.max(x1, vx); }
+    var xm = (x0 + x1) / 2, h = (x1 - x0) / 40;
+    function milieu(xs) { var lo = 1e9, hi = -1e9; V.forEach(function (v) { if (Math.abs(v[0] - xs) < h) { lo = Math.min(lo, v[1]); hi = Math.max(hi, v[1]); } }); return [lo, hi]; }
+    var c0 = milieu(xm), r = (c0[1] - c0[0]) / 2, xa = x0 + r, xb = x1 - r, K = 24, A = [], ym = 0, B = [], K2 = 120;
+    for (k = 0; k <= K; k++) { var mm = milieu(xa + (xb - xa) * k / K); A.push([xa + (xb - xa) * k / K, (mm[0] + mm[1]) / 2]); ym += A[k][1] / (K + 1); }   /* ligne médiane de la bouche triste */
+    for (k = 0; k <= K2; k++) { var c = 2 * k / K2 - 1; B.push([xm + c * FAIM.large * (xb - xa) / 2,ym + FAIM.dy - FAIM.onde * Math.cos(2 * Math.PI * FAIM.tours * c)]); }   /* vague cible */
+    function cumul(L) { var S = [0]; for (var q = 1; q < L.length; q++) S.push(S[q - 1] + Math.hypot(L[q][0] - L[q - 1][0], L[q][1] - L[q - 1][1])); return S.map(function (s) { return s / S[S.length - 1]; }); }
+    var SA = cumul(A), SB = cumul(B);
+    function surB(s) { var q = 0; while (q < B.length - 2 && SB[q + 1] < s) q++; var u = Math.min(1, Math.max(0, (s - SB[q]) / (SB[q + 1] - SB[q]))), dx = B[q + 1][0] - B[q][0], dy = B[q + 1][1] - B[q][1], l = Math.hypot(dx, dy); return [B[q][0] + u * dx, B[q][1] + u * dy, dx / l, dy / l]; }
+    var dp = new Float32Array(n * 3), dn = new Float32Array(n * 3);
+    for (i = 0; i < n; i++) {
+      var v = V[i], best = 1e9, s = 0, tx = 1, ty = 0, px = 0, py = 0;
+      for (j = 0; j < K; j++) {   /* point le plus proche sur la ligne médiane */
+        var ax = A[j + 1][0] - A[j][0], ay = A[j + 1][1] - A[j][1], L2 = ax * ax + ay * ay, t = Math.min(1, Math.max(0, ((v[0] - A[j][0]) * ax + (v[1] - A[j][1]) * ay) / L2)), qx = A[j][0] + t * ax, qy = A[j][1] + t * ay, d = (v[0] - qx) * (v[0] - qx) + (v[1] - qy) * (v[1] - qy);
+        if (d < best) { best = d; s = SA[j] + t * (SA[j + 1] - SA[j]); var la = Math.sqrt(L2); tx = ax / la; ty = ay / la; px = qx; py = qy; }
+      }
+      var ot = (v[0] - px) * tx + (v[1] - py) * ty, on = -(v[0] - px) * ty + (v[1] - py) * tx, b = surB(s), nx = b[0] + ot * b[2] - on * FAIM.fin * b[3], ny = b[1] + ot * b[3] + on * FAIM.fin * b[2];
+      dp[3 * i] = nx - p.getX(i); dp[3 * i + 1] = ny - p.getY(i); dp[3 * i + 2] = tp ? tp.getZ(i) : 0;
+      var a = Math.atan2(b[3], b[2]) - Math.atan2(ty, tx), ca = Math.cos(a), sa = Math.sin(a), sx = nr.getX(i) + (tn ? tn.getX(i) : 0), sy = nr.getY(i) + (tn ? tn.getY(i) : 0);   /* normale tournée avec la courbe */
+      dn[3 * i] = ca * sx - sa * sy - nr.getX(i); dn[3 * i + 1] = sa * sx + ca * sy - nr.getY(i); dn[3 * i + 2] = tn ? tn.getZ(i) : 0;
+    }
+    ajMorph(TH, m, 'ondule', dp, dn); mOnde = m;
+  }
+  function faimMaj(dt) {
+    var v = S.fT || 0, on = !!S.faim && !enEcoute() && S.saut === -1; if (!v && !on && !S.fB) return;
+    v = S.fT = on ? Math.min(1, v + dt / FAIM.mont) : Math.max(0, v - dt / FAIM.mont);
+    var E = v * v * (3 - 2 * v), TH = T.THREE, noms = ['os_bras', 'os_avant', 'os_main'];
+    eRest.forEach(function (r) {
+      var k = noms.indexOf(r.b.name.slice(0, -1)); if (k < 0) return;
+      var s = r.c ? -1 : 1, q = FAIM.q[k];
+      r.b.quaternion.slerp(new TH.Quaternion(q[0], s * q[1], s * q[2], q[3]).normalize(), E);
+      if (k) r.b.position.copy(r.p).multiplyScalar(1 + ((k === 1 ? FAIM.av : FAIM.ma) - 1) * E);
+    });
+    /* bouche : jamais un fondu avec une autre bouche. La vague ne se forme qu'une fois la bouche triste du clip tenue (à son plateau),
+       et redevient la bouche triste avant que le clip ne la relâche (tenir() la garde tant que fB > 0) : triste ↔ vague, deux traits fins. */
+    if (!mOnde) return;
+    var a = S.acts.expr_tristesse, w = S.fB || 0, tenue = on && a && a.paused;
+    w = S.fB = tenue ? Math.min(1, w + dt / FAIM.mont) : Math.max(0, w - dt / FAIM.mont);
+    var B = w * w * (3 - 2 * w), I = mOnde.morphTargetInfluences, d = mOnde.morphTargetDictionary;
+    var t = d.bouche_triste; if (I[t] !== S.fEcrit) S.fMix = I[t];   /* le mixer n'écrit un poids que s'il change : on garde sa dernière valeur (sinon le produit s'accumule) */
+    I[d.ondule] = B; I[t] = S.fEcrit = (S.fMix || 0) * (1 - B);
+  }
+  function faim(on) { if (S && !S.dead) S.faim = !!on; }
   function ecouteRepos() { eRest.concat(pRest).forEach(function (r) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); }); }
   /* Écoute : UN seul pied (ECOUTE.piedC) bat la mesure : il lève la pointe pendant le temps et la claque au sol sur chaque temps
      (deux pieds en alternance = on aurait dit qu'il marchait). Rotation autour de l'axe X du monde (gauche-droite), pivot à la cheville ; remise avant le mixer (ecouteRepos). */
@@ -1099,6 +1153,20 @@
     });
     if (reste.length !== S.sortants.length) { S.sortants = reste; baseMaj(); }
   }
+  /* Repas (cuisine) : la bouche s'ouvre et se ferme quatre fois pendant que le plat arrive. Comme boucheEcoute : on pilote le TEMPS du clip
+     de la bouche (suite de formes), jamais un fondu de poids. */
+  function manger() {
+    var src = T && T.clips.ecoute_bouche; if (!S || S.dead || !src) return;
+    var c = T.clips.mange_bouche || (T.clips.mange_bouche = new T.THREE.AnimationClip('mange_bouche', src.duration, src.tracks));   /* copie : boucheEcoute arrête la sienne à chaque image hors écoute */
+    var a = T.mixer.clipAction(c); a.reset(); a.setEffectiveWeight(999); a.play(); a.paused = true; a.time = 0;
+    S.mange = { a: a, t: 0, P: plateau(c) };
+  }
+  function mangeMaj(dt) {
+    var m = S.mange; if (!m) return;
+    m.t += dt; var u = (m.t - 0.35) / 0.3;   /* bouchées de 0,3 s, fermée au moment où la patate s'écrase (css .mache) */
+    if (u >= 4) { m.a.stop(); S.mange = null; return; }
+    m.a.time = u > 0 ? m.P * 0.75 * Math.sin(Math.PI * (u % 1)) : 0;
+  }
   /* ---------- humeur (décidée par js/app-mascotte.js : jauge de cœurs, fête) ----------
      repos = routine ; triste (< 15 %) = tristesse tenue, tout ralenti ; content (fête, rappel) = joie tenue.
      Expression tenue : jouée jusqu'à son plateau puis mise en pause ; relâchée, elle finit et revient au repos. */
@@ -1113,7 +1181,7 @@
     Object.keys(S.acts).forEach(function (n) { var a = S.acts[n]; if (a.paused && n !== S.tenir) a.paused = false; });
   }
   function tenir() {
-    var n = enEcoute() && T.clips[ECOUTE.visage] ? ECOUTE.visage : S.tenir;   /* écoute : visage de plaisir tenu (passe avant l'humeur) */
+    var n = enEcoute() && T.clips[ECOUTE.visage] ? ECOUTE.visage : (S.faim || S.fB > 0) && T.clips.expr_tristesse ? 'expr_tristesse' : S.tenir;   /* écoute : visage de plaisir tenu (passe avant l'humeur) */
     if (S.tenu !== n) { S.tenu = n; Object.keys(S.acts).forEach(function (k) { var x = S.acts[k]; if (x.paused && k !== n) x.paused = false; }); }   /* l'ancien visage tenu est relâché */
     if (!n || !T.clips[n]) return;
     var a = S.acts[n];

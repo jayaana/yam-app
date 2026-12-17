@@ -12,16 +12,18 @@
   repeating-linear-gradient(transparent 0,transparent calc(var(--latte) - 2px),var(--joint) calc(var(--latte) - 2px),var(--joint) var(--latte)) 0 var(--sol)/100% var(--latte),var(--plancher)}
 /* nuit ou thème sombre : la nuit de la maquette ; le haut de page (entête, barre) prend les mêmes bruns chauds */
 .nuit .cui-fond{--haut:transparent}
-.mzl-page.cui-sombre{--mzl-wall:#744f3e;--pa-top:62,41,37;background:var(--mzl-wall);color:#ffe8da}
+html[data-yam-cui]{--pa-top:62,41,37}
+html[data-yam-cui][data-yam-tab],html[data-yam-cui][data-yam-tab][data-theme]{background:linear-gradient(#3e2925 calc(var(--yam-safe-px,0px) + 60px),rgba(62,41,37,0)) 0 0/100% 160px no-repeat,#3e2925!important;background-color:#3e2925!important}
+html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#744f3e;--pa-top:62,41,37;background:var(--mzl-wall);color:#ffe8da}
 .mzl-page.cui-sombre .mzl-back,.mzl-page.cui-sombre .mzl-tab{background:#3e2925;color:#ffe8da;border-color:#6e4438}
 .mzl-page.cui-sombre .mzl-tab.on{background:#a9584a;border-color:#f08269}
 #cuiPage.nuit::after{content:'';position:absolute;left:0;right:0;top:0;height:90px;z-index:1;pointer-events:none;background:linear-gradient(#744f3e,rgba(116,79,62,0))}
 
 .cui-scene{position:absolute;left:0;top:0;width:393px;height:852px;transform-origin:0 0;pointer-events:none}
 .cui-scene img{position:absolute;display:block;-webkit-user-drag:none}
-.cui-fen{left:30px;top:200px;width:112px;height:118px}
+.cui-fen{left:27px;top:200px;width:112px;height:118px}
 .cui-ombre{position:absolute;height:14px;border-radius:50%;background:rgba(120,60,30,.26);filter:blur(3px)}
-.cui-scene .cui-plat{width:40px;height:42px;object-fit:contain;object-position:bottom}
+.cui-scene .cui-plat{width:54px;height:56px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 0 3px #fff7ee) drop-shadow(0 0 9px #ffd65c)}
 .cui-scene .cui-plat.devant{z-index:3}
 .cui-scene .cui-plat[hidden]{display:none}
 /* Yam : pieds à y = 616 ; --yk règle sa taille */
@@ -31,6 +33,17 @@
 .cui-slot .mzl-patwrap{position:absolute;left:-65px;bottom:0;width:130px;height:150px}
 .cui-slot.mache #p3dCanvas{animation:cui-mache .3s ease-in-out .5s 3}
 @keyframes cui-mache{50%{transform:scale(calc(var(--yk) * 1.05),calc(var(--yk) * .93))}}
+/* faim : toutes les 5 s, Yam tremble un peu et le ventre gargouille */
+.cui-faim{display:none;position:absolute;left:0;top:166px;width:0;height:0;z-index:5}
+.faim .cui-faim{display:block}
+.cui-onde{position:absolute;width:13px;height:5px;overflow:visible;fill:none;stroke:var(--brun);stroke-width:4;stroke-linecap:round;opacity:0;animation:cui-onde 5s linear infinite}
+.cui-onde.g{left:-58px;--s:-1}
+.cui-onde.d{left:45px;--s:1}
+.cui-onde.o1{top:-6px;rotate:calc(var(--s) * -14deg)}
+.cui-onde.o2{top:6px;rotate:calc(var(--s) * 14deg);animation-delay:.15s}
+@keyframes cui-onde{0%{opacity:0;transform:translateX(0)}4%,10%,16%,22%{opacity:1;transform:translateX(calc(var(--s) * 1px))}7%,13%,19%,25%{opacity:1;transform:translateX(calc(var(--s) * 4px))}30%,100%{opacity:0;transform:translateX(calc(var(--s) * 5px))}}
+.faim .cui-slot:not(.mache) #p3dCanvas{animation:cui-gargouille 5s linear infinite}
+@keyframes cui-gargouille{0%,28%,100%{translate:0 0}4%,12%,20%{translate:-1px 0}8%,16%,24%{translate:1px 0}}
 .cui-nuit{display:none;position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;
   background:radial-gradient(calc(var(--hr,360px) * .92) var(--hr,360px) at var(--hx,50%) var(--hy,50%),#fffaf0,#e0bfa0 40%,#75574a)}
 .cui-nuit.sans-lampe{background:#8a6a5c}
@@ -38,40 +51,93 @@
 .cui-fen-n{display:none}
 .nuit .cui-fen-n{display:block;filter:brightness(.68)}
 
-.cui-dessus{position:absolute;left:0;top:0}
+.cui-dessus{position:absolute;left:0;top:0;z-index:4}
 .cui-dessus button,.cui-voile{pointer-events:auto}
 .cui-voile{position:absolute;left:-200px;top:-200px;width:793px;height:1100px;background:rgba(45,22,16,.55)}
-#cuiPage .cui-dessus .cui-place{position:absolute;box-sizing:border-box;border:5px solid #ffd65c;border-radius:14px;background:rgba(255,244,214,.92);display:flex;align-items:center;justify-content:center}
-#cuiPage .cui-dessus .cui-place.autre{border:3px dashed #ffd65c;background:rgba(255,244,214,.18)}
-.cui-place i{width:36px;height:36px;border-radius:50%;background:#f08269;color:#fff7ee;display:flex;align-items:center;justify-content:center}
-.cui-place i svg{width:22px;height:22px}
+#cuiPage .cui-dessus .cui-place{position:absolute;box-sizing:border-box;border:3px dashed #ffd65c;border-radius:14px;background:rgba(255,244,214,.18)}
+.cui-scene .cui-glisse{filter:drop-shadow(0 8px 8px rgba(40,15,8,.45));transform:scale(1.06)}
+#cuiPage .cui-dessus .cui-place.vise{border-style:solid;background:rgba(255,244,214,.55)}
 .cui-lu{position:absolute;box-sizing:border-box;border:5px solid #ffd65c;border-radius:14px}
 #cuiPage .cui-dessus .cui-zone{position:absolute}
 #cuiPage .cui-dessus .cui-x{position:absolute;width:34px;height:34px;border-radius:50%;background:#c8463c;color:#fff7ee;border:3px solid #fff7ee;display:flex;align-items:center;justify-content:center}
 .cui-x svg{width:18px;height:18px}
 
-.cui-bulle{position:absolute;left:50%;transform:translate(-50%,-100%);width:max-content;max-width:min(300px,86%);box-sizing:border-box;padding:9px 16px;border-radius:20px;background:var(--creme);box-shadow:0 3px 10px rgba(90,40,20,.18);font-size:16px;font-weight:600;text-align:center;pointer-events:none;z-index:4}
+.cui-bulle{position:absolute;left:50%;transform:translate(-50%,-100%);width:max-content;max-width:min(300px,86%);box-sizing:border-box;border:3px solid var(--brun);padding:7px 15px;border-radius:20px;background:var(--creme);box-shadow:0 3px 10px rgba(90,40,20,.18);font-size:16px;font-weight:600;text-align:center;pointer-events:none;z-index:4}
 .cui-bulle[hidden]{display:none}
 
-.cui-haut{position:absolute;left:14px;right:14px;top:4px;z-index:3;height:38px;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+/* ménage : taches au sol, toiles dans les coins, éclats au toucher (cachés pendant l'édition) */
+#cuiPage .cui-tache{position:absolute;width:56px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+/* de temps en temps (toutes les 6 s), deux lueurs douces pour la repérer */
+.cui-tache svg{width:48px;height:24px;overflow:visible;animation:cui-repere 6s ease-in-out infinite}
+.cui-tache:nth-child(2) svg{animation-delay:.5s}
+.cui-tache:nth-child(3) svg{animation-delay:1s}
+@keyframes cui-repere{0%,26%,100%{filter:drop-shadow(0 0 0 rgba(255,214,92,0));transform:scale(1)}6%,19%{filter:drop-shadow(0 0 6px #ffd65c) drop-shadow(0 0 3px #fff7ee) brightness(1.35);transform:scale(1.12)}13%{filter:drop-shadow(0 0 0 rgba(255,214,92,0));transform:scale(1)}}
+#cuiPage .cui-toile{position:absolute;z-index:2;width:72px;height:72px}
+#cuiPage .cui-toile.t0{left:0;top:0}
+#cuiPage .cui-toile.t1{right:0;top:46px}
+.cui-toile svg{width:72px;height:72px;fill:none;stroke:var(--brun);stroke-width:1.4;stroke-linecap:round;opacity:.55}
+.cui-toile.t1 svg{transform:scaleX(-1)}
+/* comme les taches : deux lueurs toutes les 6 s (le miroir de la toile de droite reste en place) */
+.cui-toile svg{animation:cui-repere-toile 6s ease-in-out infinite}
+.cui-toile.t1 svg{animation-delay:1.5s}
+@keyframes cui-repere-toile{0%,13%,26%,100%{filter:drop-shadow(0 0 0 rgba(255,214,92,0));opacity:.55}6%,19%{filter:drop-shadow(0 0 5px #ffd65c) drop-shadow(0 0 2px #fff7ee);opacity:1}}
+#cuiPage.edition .cui-sol,#cuiPage.edition .cui-coins{display:none}
+/* araignée : cachée la plupart du temps, puis descend au bout de son fil, se balance et remonte (toutes les 12 s) */
+.cui-arai{position:absolute;left:30px;top:26px;width:0;height:0;opacity:0;animation:cui-arai-vue 12s linear infinite}
+.cui-toile.t1 .cui-arai{left:42px}
+.cui-arai i{position:absolute;left:0;top:0;width:1.4px;height:80px;background:var(--brun);opacity:.6;transform-origin:50% 0;transform:scaleY(0);animation:cui-arai-fil 12s ease-in-out infinite}
+.cui-toile .cui-arai svg{position:absolute;left:-12px;top:-8px;width:26px;height:22px;opacity:1;fill:none;stroke:var(--brun);stroke-width:1.6;stroke-linecap:round;transform:none;animation:cui-arai-bas 12s ease-in-out infinite}
+.cui-toile .cui-arai svg .c{fill:var(--brun);stroke:none}
+.cui-toile .cui-arai svg .o{fill:var(--creme);stroke:none}
+.cui-toile.t1 .cui-arai,.cui-toile.t1 .cui-arai i,.cui-toile.t1 .cui-arai svg{animation-delay:6s}
+@keyframes cui-arai-vue{0%,29%,76%,100%{opacity:0}32%,73%{opacity:1}}
+@keyframes cui-arai-fil{0%,30%,75%,100%{transform:scaleY(0)}42%{transform:scaleY(1)}47%{transform:scaleY(.88)}52%,62%{transform:scaleY(1)}}
+@keyframes cui-arai-bas{0%,30%,75%,100%{translate:0 0}42%{translate:0 80px;rotate:0deg}47%{translate:0 70px}52%{translate:0 80px;rotate:10deg}57%{translate:0 80px;rotate:-10deg}62%{translate:0 80px;rotate:0deg}}
+.cui-eclats{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.cui-eclats i{position:absolute;display:block}
+.cui-etoile{width:14px;height:14px;margin:-7px 0 0 -7px;background:#fac446;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.cui-etoile.p{width:10px;height:10px;margin:-5px 0 0 -5px;background:#f08269}
+.cui-anneau{width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:4px solid #fff7ee;box-sizing:border-box}
+
+.cui-haut{position:absolute;left:14px;right:14px;top:4px;z-index:3;height:38px;display:flex;align-items:center;justify-content:flex-end;gap:8px;pointer-events:none}
+.cui-haut>*{pointer-events:auto}
 #cuiPage .cui-rond{width:38px;height:38px;border-radius:50%;background:var(--creme);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
 .cui-rond svg{width:21px;height:21px}
 #cuiPage .cui-crayon.ok{width:50px;border-radius:20px;background:var(--corail);color:#fff7ee}
 .cui-solde{position:relative;min-width:75px;height:34px;box-sizing:border-box;padding:0 14px 0 9px;border-radius:17px;background:var(--creme);display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px}
 .cui-solde svg{width:20px;height:20px}
-.cui-solde em{position:absolute;right:8px;top:30px;font-style:normal;font-weight:700;color:var(--vert);background:var(--creme);border-radius:10px;padding:1px 8px;animation:cui-gain 1.6s ease-out forwards}
+#cuiPage .cui-niv{position:relative;margin-right:auto;height:34px;box-sizing:border-box;padding:0 12px;border-radius:17px;background:var(--creme);display:flex;align-items:center;gap:8px;font-size:14px}
+#cuiPage .cui-niv[hidden]{display:none}
+.cui-niv span{width:44px;height:7px;border-radius:4px;background:var(--rond);overflow:hidden}
+.cui-niv i{display:block;height:100%;background:var(--corail)}
+.cui-solde em,.cui-niv em{position:absolute;right:8px;top:30px;font-style:normal;font-weight:700;color:var(--vert);background:var(--creme);border-radius:10px;padding:1px 8px;animation:cui-gain 1.6s ease-out forwards}
 @keyframes cui-gain{from{transform:translateY(14px);opacity:0}20%{opacity:1}80%{opacity:1}to{transform:translateY(-6px);opacity:0}}
 
 .cui-bas{position:absolute;z-index:3;left:50%;transform:translateX(-50%);width:100%;max-width:393px;box-sizing:border-box;padding:0 8px}
 .cui-rang{display:flex;gap:8px;height:40px;margin-bottom:12px}
 .cui-jauge{flex:1;background:var(--creme);border-radius:20px;display:flex;align-items:center;gap:8px;padding:0 15px 0 8px}
 .cui-jauge svg{width:32px;height:32px}
-.cui-jauge span{flex:1;height:13px;border-radius:7px;background:var(--rond);overflow:hidden}
+.cui-jauge span{position:relative;flex:1;height:13px;border-radius:7px;background:var(--rond);overflow:hidden}
 .cui-jauge i{display:block;height:100%;border-radius:7px;background:var(--corail);transition:width .8s ease}
+.cui-jauge i:has(+u){border-radius:7px 0 0 7px}   /* bout droit : la part rose et la jaune ne font qu'une barre */
+/* la part que le plat choisi va ajouter : clignote au bout de la barre */
+.cui-jauge u{position:absolute;top:0;bottom:0;border-radius:0 7px 7px 0;background:#fac446;animation:cui-apercu 1.2s ease-in-out infinite}
+@keyframes cui-apercu{0%,100%{opacity:.35}50%{opacity:1}}
 #cuiPage .cui-nourrir{width:123px;height:40px;box-sizing:border-box;border-radius:20px;background:var(--corail);color:#fff7ee;border:3px solid var(--creme);font-weight:700;font-size:16px}
 #cuiPage .cui-nourrir:disabled{opacity:.6}
 .cui-panneau{background:var(--creme);border-radius:20px;box-sizing:border-box}
 .cui-plats{height:108px;display:flex;justify-content:space-around;padding:4px 2px 0}
+/* tous les plats : le menu se déplie vers le haut */
+.cui-grille{position:absolute;left:8px;right:8px;bottom:0;padding:10px 4px 6px;box-shadow:0 -4px 18px rgba(90,40,20,.25);animation:cui-monte .25s ease-out;z-index:2}
+@keyframes cui-monte{from{transform:translateY(40px);opacity:0}}
+.cui-tete{display:flex;align-items:center;justify-content:space-between;padding:0 10px 4px;font-size:16px}
+#cuiPage .cui-tete button{width:52px;height:30px;border-radius:15px;background:var(--corail);color:#fff7ee;font-weight:700}
+.cui-tous{display:grid;grid-template-columns:repeat(5,1fr)}
+.cui-tous .cui-d .rd{position:relative;margin:4px 0 2px}
+#cuiPage .cui-tous .cui-d{width:auto}
+.cui-tous .cui-d.fav .rd{background:var(--choix);border:4px solid var(--corail)}
+.cui-d .rd i{position:absolute;right:-5px;top:-5px;width:17px;height:17px;border-radius:50%;background:#5a8c50;color:#fff7ee;display:flex;align-items:center;justify-content:center}
+#cuiPage .cui-d .rd i svg{width:11px;height:11px;opacity:1}
 #cuiPage .cui-d{width:73px;display:flex;flex-direction:column;align-items:center}
 .cui-d .rd{width:52px;height:52px;margin:6px 0;border-radius:50%;background:var(--rond);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .cui-d.on .rd{width:64px;height:64px;margin:0;background:var(--choix);border:4px solid var(--corail)}
@@ -97,3 +163,40 @@
 .cui-o .rd i svg{width:11px;height:11px}
 .cui-o .nm{font-size:12px;font-weight:600}
 #cuiPage .cui-o:disabled{opacity:.4;filter:grayscale(1);cursor:default}
+/* envie de Yam : anneau qui bat et petit cœur sur le plat demandé */
+.cui-d.envie .rd{position:relative;box-shadow:0 0 0 3px var(--corail);animation:cui-envie 1.4s ease-in-out infinite}
+.cui-d .rd b{position:absolute;top:-5px;left:-5px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--creme);color:var(--corail);box-shadow:0 1px 4px rgba(90,40,20,.3)}
+.cui-d .rd b svg{width:14px;height:14px}
+@keyframes cui-envie{50%{box-shadow:0 0 0 6px rgba(240,110,90,.35)}}
+#cuiPage .cui-nourrir.repu{background:#b9a9a0;opacity:.85}
+/* niveaux en grand : la bulle « Niv. » s'étire jusqu'à remplir la largeur */
+
+.cui-paliers{position:absolute;left:14px;right:14px;top:4px;z-index:5;padding:10px 6px 10px;border-radius:22px;background:var(--creme);color:var(--brun);border:3px solid var(--corail);box-shadow:0 8px 24px rgba(90,40,20,.3);animation:cui-etire .5s cubic-bezier(.3,1.25,.5,1)}
+.cui-paliers[hidden]{display:none}
+@keyframes cui-etire{from{clip-path:inset(0 calc(100% - 96px) calc(100% - 34px) 0 round 17px)}to{clip-path:inset(-30px -30px -30px -30px round 22px)}}
+.cui-pal-tete{display:flex;align-items:center;gap:10px;padding:0 6px 12px}
+.cui-pal-tete b{font-size:24px}
+.cui-pal-tete span{font-size:14px;margin-right:auto}
+#cuiPage .cui-pal-tete button{width:32px;height:32px;padding:8px;border:0;border-radius:50%;background:var(--rond);color:var(--brun)}
+.cui-pal-tete button svg{display:block;width:100%;height:100%}
+.cui-pal-barre{position:relative}
+.cui-pal-barre>span{position:absolute;left:0;right:0;top:15px;height:14px;border-radius:7px;background:var(--rond);overflow:hidden}
+.cui-pal-barre>span i{display:block;height:100%;background:var(--corail);transition:width .9s ease .3s}
+.cui-pal-barre ul{position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin:0;padding:0;list-style:none}
+.cui-pal-barre li{display:flex;flex-direction:column;align-items:center;min-width:0}
+.cui-pal-barre .rd{position:relative;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:3px solid var(--rond);background:var(--creme);display:flex;align-items:center;justify-content:center;color:#b9a9a0}
+.cui-pal-barre .rd img{width:32px;height:32px;object-fit:contain;filter:grayscale(1);opacity:.6}
+.cui-pal-barre .rd>svg{width:24px;height:24px}
+.cui-pal-barre li.ok .rd{border-color:var(--corail);color:var(--corail)}
+.cui-pal-barre li.ok .rd img{filter:none;opacity:1}
+.cui-pal-barre .rd i{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius:50%;background:var(--vert);color:#fff7ee;display:flex;align-items:center;justify-content:center}
+.cui-pal-barre .rd i svg{width:11px;height:11px}
+.cui-pal-barre b{margin-top:4px;font-size:15px}
+.cui-pal-barre em{font-style:normal;font-size:12px;white-space:nowrap}
+.cui-pal-pied{display:flex;gap:8px;margin:12px 4px 0}
+.cui-pal-pied span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:14px;background:var(--rond);font-size:15px;white-space:nowrap}
+.cui-pal-pied b{margin-right:4px;padding:2px 8px;border-radius:9px;background:var(--creme);font-size:13px}
+.cui-pal-pied svg{width:18px;height:18px;flex:none}
+@media (prefers-reduced-motion:reduce){.cui-paliers{animation:none}}
+/* passage du jour : « +5 XP » sous le niveau */
+.cui-niv em{left:8px;right:auto;white-space:nowrap}
