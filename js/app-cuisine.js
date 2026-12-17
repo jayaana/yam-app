@@ -161,6 +161,7 @@
     return parseInt(fmt.format(new Date(t)), 10);
   }
   function nuit() { var h = heure(maintenant()); return h >= 22 || h < 8; }
+  var choixNuit = false;   /* vrai quand le thème a été changé à la main pendant la nuit : il l'emporte alors sur le sombre d'office */
   function faim() {   /* faim du serveur, vidée depuis : 100 en 12 h éveillées, gelée la nuit */
     if (!etat) return 0;
     var fin = maintenant(), pas = 300000, t = etat.t, eveil = 0;
@@ -431,7 +432,7 @@
     el.addEventListener('pointerup', lacher);
     el.addEventListener('pointercancel', lacher);
     el.addEventListener('dragstart', function (e) { e.preventDefault(); });   /* souris : pas le glissement d'image du navigateur */
-    if ('MutationObserver' in window) new MutationObserver(function () { if (ouverte) rendreScene(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    if ('MutationObserver' in window) new MutationObserver(function () { if (nuit()) choixNuit = true; if (ouverte) rendreScene(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     hote.appendChild(el);
     window.addEventListener('resize', ajuster);
   }
@@ -486,7 +487,8 @@
   function rendreScene() {
     if (g && g.actif) return;   /* on ne redessine pas sous le doigt */
     var n = nuit(), m = q('.cui-meubles'), html = '', p;
-    var sombre = n || document.documentElement.getAttribute('data-theme') === 'dark';
+    if (!n) choixNuit = false;   /* le jour revient : la nuit suivante sera de nouveau sombre d'office */
+    var sombre = (n && !choixNuit) || document.documentElement.getAttribute('data-theme') === 'dark';   /* nuit : sombre d'office, sauf si le thème a été changé à la main */
     el.classList.toggle('nuit', sombre);
     assortir(sombre);
     affame(!!etat && !occupe && !edition && faim() < FAIM_BASSE);
