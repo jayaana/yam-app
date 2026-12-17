@@ -64,6 +64,7 @@
       '<path d="M12.5 17.5 8 22c-2-1-4.6.2-4.6 2.600 0 1.600 1.200 2.600 2.800 2.600 0 1.700 1.100 2.800 2.600 2.800 2.400 0 3.500-2.600 2.500-4.600l4.400-4.400z" fill="#fff3df"/>' +
       '<path d="M19.500 3c5.200 0 9.500 4.100 9.500 9.300 0 6.200-6.300 10.200-11.200 9.900-2-.1-2.900-.6-4.200-1.900l-1.900-1.900c-1.300-1.300-1.800-2.300-1.900-4.200C9.500 9.300 13.300 3 19.500 3z" fill="#d9823f"/>' +
       '</g><path d="M14 11.500c1-2.800 3-4.600 5.800-4.900" fill="none" stroke="#f6b878" stroke-width="2.400" stroke-linecap="round"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M12 11v8M12 5v.01"/></svg>',
     cadenas: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.500v7a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 18.500v-7A1.500 1.500 0 0 1 6.500 10zm2.200 0h5.600V8a2.800 2.800 0 0 0-5.600 0z"/></svg>',
     coeur: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5C6 16.500 2.500 13 2.500 8.800a4.800 4.800 0 0 1 9.500-1 4.800 4.800 0 0 1 9.500 1c0 4.200-3.500 7.700-9.500 11.700z"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',
@@ -344,14 +345,22 @@
     }
     return 100;
   }
+  /* le « i » des niveaux : les façons de gagner de l'XP (celles du serveur, puis celles prévues) */
+  var aide = false;
+  var XP = [['La voir chaque jour', '+5'], ['La nourrir quand elle a faim', '+1 à 3'], ['Combler son envie', '+2']];
+  var XP_BIENTOT = [['Laver, jouer, soigner', '+1 à 6'], ['Quêtes du jour', '+5 à 20'], ['Quêtes de la semaine', '+30 à 80'],
+    ['Chapitres de l’histoire', '+50'], ['Fêtes et anniversaires', '+20 à 50']];
+  function facons(liste) { return '<ul>' + liste.map(function (x) { return '<li><span>' + x[0] + '</span><b>' + x[1] + ' XP</b></li>'; }).join('') + '</ul>'; }
   function rendrePaliers(p) {
     p = p || q('.cui-paliers');
     if (p.hidden || !etat) return;
     var suivant = PLATS.filter(ferme).sort(function (a, b) { return a.niv - b.niv; })[0];
     var n = etat.niveau + 1, cadeau = 10 + (n % 5 ? 0 : 20) + (n % 10 ? 0 : 30);
     var html = '<div class="cui-pal-tete"><b>Niveau ' + etat.niveau + '</b><span>' + (etat.xpSuite ? (etat.xp - etat.xpDebut) + ' / ' + (etat.xpSuite - etat.xpDebut) + ' XP' : 'Maximum') + ' - Stade : ' + (etat.niveau < ENFANT ? 'Bébé' : 'Enfant') + '</span>' +
-      '<button type="button" data-a="niveaux" aria-label="Fermer">' + I.croix + '</button></div>' +
-      '<div class="cui-pal-barre"><span><i style="width:' + avancee() + '%"></i></span><ul>';
+      '<button type="button" data-a="aide" aria-label="Comment gagner de l’XP" aria-pressed="' + aide + '">' + I.info + '</button>' +
+      '<button type="button" data-a="niveaux" aria-label="Fermer">' + I.croix + '</button></div>';
+    if (aide) { p.innerHTML = html + '<div class="cui-pal-aide">' + facons(XP) + '<h4>Bientôt</h4>' + facons(XP_BIENTOT) + '</div>'; return; }
+    html += '<div class="cui-pal-barre"><span><i style="width:' + avancee() + '%"></i></span><ul>';
     PALIERS.forEach(function (x) {
       var d = platDe(x[2]), atteint = etat.niveau >= x[0];
       html += '<li class="' + (atteint ? 'ok' : '') + '"><span class="rd">' + (d.img ? '<img alt="" src="' + IMG + d.img + '.webp">' : I.assiette) +
@@ -363,7 +372,7 @@
   }
   function paliers(oui) {
     var p = q('.cui-paliers'); if (oui && !etat) return;
-    p.hidden = !oui; q('.cui-niv').setAttribute('aria-expanded', oui ? 'true' : 'false');
+    aide = false; p.hidden = !oui; q('.cui-niv').setAttribute('aria-expanded', oui ? 'true' : 'false');
     if (!oui) return;
     bulle(''); rendrePaliers();
     var i = p.querySelector('.cui-pal-barre > span i'), w = i.style.width;   /* la barre se remplit après l'étirement */
@@ -605,6 +614,7 @@
     if (!b || !el.contains(b)) return;
     var a = b.getAttribute('data-a');
     if (a === 'niveaux') { menu = false; rendreBas(); paliers(pal.hidden); return; }
+    if (a === 'aide') { aide = !aide; rendrePaliers(); return; }
     if (a === 'menu') { menu = !menu; bulle(''); rendreBas(); return; }
     if (a === 'favori') { basculer(platDe(b.getAttribute('data-d'))); return; }
     if (a === 'edition') { menu = false; edition = !edition; choisi = null; bulle(''); rendre(); return; }
@@ -762,21 +772,12 @@
       salon = document.createElement('div'); salon.id = 'cuiSalon';
       salon.innerHTML =
         '<div class="cui-haut">' +
-          '<button type="button" class="cui-niv" aria-expanded="false" hidden><b></b><span><i></i></span></button>' +
+          '<div class="cui-niv" hidden><b></b><span><i></i></span></div>' +
           '<div class="cui-solde" aria-label="Pièces">' + I.piece + '<b></b></div>' +
           '<button type="button" class="cui-rond cui-crayon" aria-label="Modifier la pièce" disabled>' + I.crayon + '</button>' +
-        '</div>' +
-        '<div class="cui-paliers" role="dialog" aria-label="Niveaux" hidden></div>';
-      salon.addEventListener('click', function (e) {
-        var p = salon.querySelector('.cui-paliers');
-        if (!e.target.closest('.cui-niv, [data-a="niveaux"]')) return;
-        p.hidden = !p.hidden;
-        salon.querySelector('.cui-niv').setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
-        rendrePaliers(p);
-      });
+        '</div>';   /* le niveau n'ouvre rien ici : les paliers du salon montreront les objets de décoration */
     }
     if (salon.parentNode !== hote) hote.appendChild(salon);
-    salon.querySelector('.cui-paliers').hidden = true;
     salon.hidden = false;
     rendreSalon();
   }
@@ -784,7 +785,6 @@
     if (!salon) return;
     salon.querySelector('.cui-solde b').textContent = etat ? etat.pieces : '';
     montrerNiveau(salon.querySelector('.cui-niv'));
-    rendrePaliers(salon.querySelector('.cui-paliers'));
   }
 
   /* ---------- salon : le ventre gargouille aussi (mêmes traits, mains et grimace), sans ouvrir la cuisine ---------- */
