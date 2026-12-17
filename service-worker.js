@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v692';
+var CACHE_NAME = 'yam-v701';
 
 // Images de la patate (assets/mascotte/img/ : toutes les tenues, ~47 Mo) : cache durable, telechargees UNE fois.
 // Si l'outil photos regenere des images : passer ce nom a yam-mascotte-img-2 (l'ancien est supprime a l'activation).
@@ -60,6 +60,22 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-patate3d.js',
   '/yam-app/js/app-maison-labo.js',
   '/yam-app/js/app-cuisine.js',
+  '/yam-app/assets/cuisine/corbeille.webp',
+  '/yam-app/assets/cuisine/etagere-campagne.webp',
+  '/yam-app/assets/cuisine/etagere-contemporain.webp',
+  '/yam-app/assets/cuisine/fenetre-campagne-jour.webp',
+  '/yam-app/assets/cuisine/fenetre-campagne-nuit.webp',
+  '/yam-app/assets/cuisine/fenetre-contemporain-jour.webp',
+  '/yam-app/assets/cuisine/fenetre-contemporain-nuit.webp',
+  '/yam-app/assets/cuisine/horloge-campagne.webp',
+  '/yam-app/assets/cuisine/lampe-campagne.webp',
+  '/yam-app/assets/cuisine/lampe-contemporain.webp',
+  '/yam-app/assets/cuisine/miel-campagne.webp',
+  '/yam-app/assets/cuisine/plan-campagne.webp',
+  '/yam-app/assets/cuisine/plan-contemporain.webp',
+  '/yam-app/assets/cuisine/table-campagne.webp',
+  '/yam-app/assets/cuisine/table-contemporain.webp',
+  '/yam-app/assets/cuisine/tabouret-campagne.webp',
   '/yam-app/assets/cuisine/affiche.webp',
   '/yam-app/assets/cuisine/aromates.webp',
   '/yam-app/assets/cuisine/porte-casseroles.webp',
