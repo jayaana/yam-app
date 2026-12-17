@@ -119,7 +119,8 @@
   /* ---------- serveur ---------- */
   function rpc(nom, corps) {
     return yamFetchOk(SB_URL + '/rest/v1/rpc/' + nom, { method: 'POST', headers: sb2Headers(), body: JSON.stringify(corps || {}) })
-      .then(function (r) { return r.json(); });
+      .then(function (r) { return r.text(); })
+      .then(function (t) { return t ? JSON.parse(t) : null; });   /* fonction « void » (favoris) : réponse vide */
   }
   function charger() {
     var c = cid(); if (!c) return;
