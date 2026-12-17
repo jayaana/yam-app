@@ -101,6 +101,7 @@
     $('mzlJouer').hidden = v !== 'salon';
     if (v === 'salon' && placer3d && placer3d($('mzlSlotS'))) { if (pat.parentNode) pat.parentNode.removeChild(pat); }   /* salon : la vraie patate 3D ; la dessinée reste en secours et pour l'Aperçu */
     else $(v === 'salon' ? 'mzlSlotS' : 'mzlSlotA').appendChild(pat);
+    if (window.yamCuisine) window.yamCuisine.veiller(v === 'salon' ? $('mzlSlotS') : null);   /* ventre qui gargouille au salon */
     applyAnim(); fit();
   }
   function ouvrir(cb, p3d) {   /* cb : appelé à la fermeture (la Maison reprend sa patate 3D) ; p3d(el) : pose la patate 3D dans el, false si pas prête */
@@ -112,7 +113,7 @@
   }
   function fermer() {
     if (!page) return;
-    if (window.yamCuisine) window.yamCuisine.fermer();
+    if (window.yamCuisine) { window.yamCuisine.fermer(); window.yamCuisine.veiller(null); }
     page.classList.remove('active'); anim = true; applyAnim();
     if (pat) pat.classList.remove('mzl-tr', 'mzl-ail', 'mzl-nue', 'mzl-nodet', 'mzl-nocas', 'mzl-nogan', 'mzl-noch');
     ['mzlTr', 'mzlAil', 'mzlNue', 'mzlColB'].forEach(function (i) { var e = $(i); if (e) e.classList.remove('on'); });

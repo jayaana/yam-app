@@ -1304,7 +1304,7 @@ setTimeout(function(){
 }, 300);
 
 /* ── 12d. Glissement vers la droite dans la Maison et le Journal : même effet que le bouton Retour de l'écran du dessus.
-   Maison : salon → tiroir (famille → cartes → fermé) → façade. Journal : éditeur / lecture → liste → Accueil.
+   Maison : tiroir (famille → cartes → fermé) → façade ; RIEN dans le salon (cuisine comprise). Journal : éditeur / lecture → liste → Accueil.
    Rien si le bouton Retour est recouvert (fenêtre ouverte par-dessus), si on écrit, ou si le geste part d'une image du Journal. ── */
 (function(){
   var _x = 0, _y = 0, _on = false, _last = 0;
@@ -1317,7 +1317,8 @@ setTimeout(function(){
     var h = document.documentElement, ids = [];
     if(h.hasAttribute('data-yam-maison')){
       var pg = document.getElementById('mzPage');
-      ids = ['#mzlBack', pg && pg.classList.contains('ti') ? '#mzTiroir .mz-back2' : '', pg && pg.classList.contains('ti') ? '#mzTiroirX' : '', '#mzBack'];
+      if(vis(document.getElementById('mzlBack'))) return null;   // salon et cuisine : retour par le bouton seulement
+      ids = [pg && pg.classList.contains('ti') ? '#mzTiroir .mz-back2' : '', pg && pg.classList.contains('ti') ? '#mzTiroirX' : '', '#mzBack'];
     } else if(h.hasAttribute('data-yam-journal')){
       ids = ['#diaryEditorBack', '#diaryReadBack', '#diaryHeaderBack'];
     } else return null;
@@ -1330,7 +1331,7 @@ setTimeout(function(){
   document.addEventListener('touchstart', function(e){
     var h = document.documentElement;
     _on = e.touches.length === 1 && (h.hasAttribute('data-yam-maison') || h.hasAttribute('data-yam-journal'))
-      && !(e.target.closest && e.target.closest('.diary-img-wrap, input, textarea, select, #cuiPage.edition'));   // cuisine en édition : le glissement déplace les meubles
+      && !(e.target.closest && e.target.closest('.diary-img-wrap, input, textarea, select'));
     if(_on){ _x = e.touches[0].clientX; _y = e.touches[0].clientY; }
   }, { passive: true });
   document.addEventListener('touchend', function(e){

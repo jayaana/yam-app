@@ -200,3 +200,7 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#744f3e;--
 @media (prefers-reduced-motion:reduce){.cui-paliers{animation:none}}
 /* passage du jour : « +5 XP » sous le niveau */
 .cui-niv em{left:8px;right:auto;white-space:nowrap}
+/* salon : mêmes traits et même tremblement (Yam y est affiché 1,35 fois plus grand) */
+.mzl-slot .cui-faim{left:50%;top:139px;transform:scale(1.35);transform-origin:0 0}
+.mzl-slot .cui-onde{stroke:#6e3728}
+.mzl-slot.faim #p3dCanvas{animation:cui-gargouille 5s linear infinite}

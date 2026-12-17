@@ -750,8 +750,33 @@
       }).catch(function () {}).then(function () { enCours = false; });
   }
 
+  /* ---------- salon : le ventre gargouille aussi (mêmes traits, mains et grimace), sans ouvrir la cuisine ---------- */
+  var veille = null, veilleT = null;
+  function veiller(slot) {   /* slot : où est Yam dans le salon ; null = arrêter */
+    clearInterval(veilleT);
+    if (veille) { veille.classList.remove('faim'); if (window.yamP3d && window.yamP3d.faim) window.yamP3d.faim(false); }
+    veille = slot || null;
+    if (!veille) return;
+    if (!veille.querySelector('.cui-faim')) veille.insertAdjacentHTML('beforeend', GARGOUILLIS);
+    regarder();
+    veilleT = setInterval(function () { if (!document.hidden) regarder(); }, 60000);
+  }
+  function regarder() {   /* la faim vient du serveur : l'autre a pu nourrir Yam */
+    var slot = veille; if (!cid()) return;
+    rpc('patate_etat').then(function (d) {
+      if (veille !== slot) return;
+      var t = Date.parse(d.maintenant); decal = t - Date.now();
+      etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1,
+        xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
+      var oui = faim() < FAIM_BASSE;
+      slot.classList.toggle('faim', oui);
+      if (window.yamP3d && window.yamP3d.faim) window.yamP3d.faim(oui);
+    }).catch(function (e) { console.warn('[cuisine] salon', e && e.message); });
+  }
+
   /* ---------- ouverture / fermeture ---------- */
   function ouvrir(o) {   /* o : hote (la vue du salon), placer3d(el), secours (patate dessinée) */
+    veiller(null);
     if (!el) construire(o.hote);
     g = null;
     ouverte = true; menu = false; edition = false; choisi = null; occupe = false;
@@ -769,5 +794,5 @@
     el.classList.remove('active'); affame(false);
     assortir(false);
   }
-  window.yamCuisine = { ouvrir: ouvrir, fermer: fermer };
+  window.yamCuisine = { ouvrir: ouvrir, fermer: fermer, veiller: veiller };
 })();
