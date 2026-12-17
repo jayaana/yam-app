@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v657';
+var CACHE_NAME = 'yam-v658';
 
 // Images de la patate (assets/mascotte/img/ : toutes les tenues, ~47 Mo) : cache durable, telechargees UNE fois.
 // Si l'outil photos regenere des images : passer ce nom a yam-mascotte-img-2 (l'ancien est supprime a l'activation).
@@ -19,6 +19,7 @@ var STATIC_ASSETS = [
   '/yam-app/css/da-accueil.css',
   '/yam-app/css/mascotte.css',
   '/yam-app/css/maison-labo.css',
+  '/yam-app/css/cuisine.css',
   '/yam-app/css/da-jeux.css',
   '/yam-app/css/da-musique.css',
   '/yam-app/css/da-messages.css',
@@ -58,6 +59,19 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-mascotte.js',
   '/yam-app/js/app-patate3d.js',
   '/yam-app/js/app-maison-labo.js',
+  '/yam-app/js/app-cuisine.js',
+  '/yam-app/assets/cuisine/table.webp',
+  '/yam-app/assets/cuisine/soupe-douce.webp',
+  '/yam-app/assets/cuisine/repas-base.webp',
+  '/yam-app/assets/cuisine/lampe.webp',
+  '/yam-app/assets/cuisine/etagere.webp',
+  '/yam-app/assets/cuisine/horloge.webp',
+  '/yam-app/assets/cuisine/plan-travail.webp',
+  '/yam-app/assets/cuisine/pot-miel.webp',
+  '/yam-app/assets/cuisine/tabouret.webp',
+  '/yam-app/assets/cuisine/panier.webp',
+  '/yam-app/assets/cuisine/fenetre-jour.webp',
+  '/yam-app/assets/cuisine/fenetre-nuit.webp',
   '/yam-app/assets/mascotte/img/icones/ico-vert-1.webp',
   '/yam-app/assets/mascotte/img/icones/ico-vert-2.webp',
   '/yam-app/assets/mascotte/img/icones/ico-rouge-1.webp',
