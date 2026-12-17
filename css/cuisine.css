@@ -79,8 +79,21 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 #cuiPage .cui-dessus .cui-x{position:absolute;width:34px;height:34px;border-radius:50%;background:#c8463c;color:#fff7ee;border:3px solid #fff7ee;display:flex;align-items:center;justify-content:center}
 .cui-x svg{width:18px;height:18px}
 
-.cui-bulle{position:absolute;left:50%;transform:translate(-50%,-100%);width:max-content;max-width:min(300px,86%);box-sizing:border-box;border:3px solid var(--brun);padding:7px 15px;border-radius:20px;background:var(--creme);box-shadow:0 3px 10px rgba(90,40,20,.18);font-size:16px;font-weight:600;text-align:center;pointer-events:none;z-index:4}
+/* parole de BD : ovale blanc au trait fin, queue pointée vers Yam, petit rebond à l’arrivée */
+.cui-bulle{position:absolute;left:50%;translate:-50% -100%;transform-origin:50% 100%;width:max-content;max-width:min(300px,86%);box-sizing:border-box;border:1.5px solid #eab9ab;padding:10px 22px;border-radius:50px/40px;background:#fff;font-size:17px;font-weight:600;line-height:1.25;text-align:center;pointer-events:none;z-index:4;animation:cui-pop .25s cubic-bezier(.3,1.5,.6,1)}
+.cui-bulle::after{content:'';position:absolute;left:50%;top:100%;margin-top:-2px;width:26px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='20'%3E%3Cpath d='M5 1C10 8 8 14 2 18C12 17 20 10 23 1' fill='%23fff' stroke='%23eab9ab' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat}
+#cuiPage.nuit .cui-bulle{background:var(--creme)}
+#cuiPage.nuit .cui-bulle::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='20'%3E%3Cpath d='M5 1C10 8 8 14 2 18C12 17 20 10 23 1' fill='%23554045' stroke='%23ffb3c6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@keyframes cui-pop{from{scale:.6;opacity:0}}
 .cui-bulle[hidden]{display:none}
+/* pensée de BD : un nuage avec le plat, deux petites billes qui descendent vers la tête */
+.cui-pense{position:absolute;left:246px;top:432px;width:82px;height:66px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--creme);border:1.5px solid #eab9ab;pointer-events:none;animation:cui-pop .25s cubic-bezier(.3,1.5,.6,1)}
+.cui-pense::before,.cui-pense::after{content:'';position:absolute;box-sizing:border-box;border-radius:50%;background:var(--creme);border:1.5px solid #eab9ab}
+.cui-pense::before{width:19px;height:19px;left:-6px;bottom:-11px}
+.cui-pense::after{width:11px;height:11px;left:-18px;bottom:-22px;border-width:1.5px}
+.cui-pense img{width:48px;height:48px;object-fit:contain}
+.cui-pense[hidden],#cuiPage.parle .cui-pense{display:none}
+#cuiPage.nuit .cui-pense,#cuiPage.nuit .cui-pense::before,#cuiPage.nuit .cui-pense::after{border-color:#ffb3c6}
 
 /* ménage : taches au sol, toiles dans les coins, éclats au toucher (cachés pendant l'édition) */
 #cuiPage .cui-tache{position:absolute;width:56px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
@@ -146,6 +159,7 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 .cui-plats{height:108px;display:flex;justify-content:space-around;padding:4px 2px 0}
 /* tous les plats : le menu se déplie vers le haut */
 .cui-grille{position:absolute;left:8px;right:8px;bottom:0;padding:10px 4px 6px;box-shadow:0 -4px 18px rgba(90,40,20,.25);animation:cui-monte .25s ease-out;z-index:2}
+.cui-grille.deja{animation:none}
 @keyframes cui-monte{from{transform:translateY(40px);opacity:0}}
 .cui-tete{display:flex;align-items:center;justify-content:space-between;padding:0 10px 4px;font-size:16px}
 #cuiPage .cui-tete button{width:52px;height:30px;border-radius:15px;background:var(--corail);color:#fff7ee;font-weight:700}
@@ -201,6 +215,7 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 .cui-pal-tete span{font-size:13px;margin-right:auto;white-space:nowrap}
 :is(#cuiPage,#cuiSalon) .cui-pal-tete button{width:32px;height:32px;padding:8px;border:0;border-radius:50%;background:var(--rond);color:var(--brun)}
 .cui-pal-tete button svg{display:block;width:100%;height:100%}
+#cuiPage .cui-pal-tete button[data-a="niveaux"]{background:#c8463c;color:#fff7ee}
 #cuiPage .cui-pal-tete button[aria-pressed="true"]{background:var(--corail);color:#fff7ee}
 .cui-pal-aide ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 .cui-pal-aide li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:0 12px;border-radius:12px;background:var(--rond);font-size:14px}
