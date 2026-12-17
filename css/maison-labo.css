@@ -42,10 +42,10 @@
 .mzl-apercu .mzl-slot{flex:1;min-height:0;width:100%;max-width:420px;padding:0 10px 16px}
 #f23P,#f26P{fill:var(--ca)}#f24P,#f25P,#f27P,#f28P{fill:var(--cf)}
 .mzl-wall,.mzl-floor,.mzl-apercu{transition:none}
-/* sombre : les couleurs de l'Accueil (fond presque noir, pastilles grises à contour blanc) */
+/* sombre : les couleurs de l'Accueil (fond presque noir, pastilles grises sans contour) */
 html[data-theme="dark"] .mzl-page{--mzl-wall:#2b2125;--mzl-floor:#171113;background:var(--mzl-wall);color:#fff;--mzl-rug:#3a2d34;--mzl-lit:1}
-html[data-theme="dark"] .mzl-back,html[data-theme="dark"] .mzl-tab,html[data-theme="dark"] .mzl-btn{background:#3a2d34;color:#fff;border-color:#fff}
-html[data-theme="dark"] .mzl-tab.on,html[data-theme="dark"] .mzl-btn.on{background:#ffb3c6;color:#2a1018;border-color:#fff}
+html[data-theme="dark"] .mzl-back,html[data-theme="dark"] .mzl-tab,html[data-theme="dark"] .mzl-btn{background:#554045;color:#fff;border-color:#554045}
+html[data-theme="dark"] .mzl-tab.on,html[data-theme="dark"] .mzl-btn.on{background:#ffb3c6;color:#2a1018;border-color:#ffb3c6}
 html[data-theme="dark"] .mzl-apercu{background:#2c1f25}
 html[data-theme="dark"] .mzl-sw,html[data-theme="dark"] .mzl-sk{border-color:#372b32}
 /* Bouton caché de la page Maison */

@@ -412,13 +412,14 @@
         var bi = boite(ici, choisi), o = MEUBLES[choisi];
         html += '<div class="cui-lu" style="' + rect(bi, 6) + '"></div>' +
           '<img class="cui-m cui-choisi" alt="" src="' + IMG + o.img + '.webp" style="left:' + bi.x + 'px;top:' + bi.y + 'px;width:' + bi.w + 'px;height:' + bi.h + 'px">' +
-          '<button type="button" class="cui-x" data-a="retirer" aria-label="Retirer" style="left:' + Math.min(W - 34, bi.x + bi.w - 10) + 'px;top:' + (bi.y - 22) + 'px">' + I.croix + '</button>';
+          '<button type="button" class="cui-x" data-a="retirer" aria-label="Retirer" style="left:' + Math.min(W - 34, bi.x + bi.w - 10) + 'px;top:' + Math.max(bi.y - 22, (48 - vue.y) / vue.k) + 'px">' + I.croix + '</button>';
       }
     } else if (edition) {   /* rien d'assombri : on peut toucher un meuble posé */
       for (p in poses) html += '<button type="button" class="cui-zone" data-a="objet" data-m="' + poses[p] + '" aria-label="' + MEUBLES[poses[p]].nom + '" style="' + rect(boite(p, poses[p]), 0) + '"></button>';
     }
     dessus.innerHTML = html;
   }
+  var vue = { y: 0, k: 1 };   /* placement de la scène (ajuster) : la croix reste sous la barre du haut */
   function rect(b, plus) {   /* au moins 44 px pour le doigt */
     var w = Math.max(44, b.w + plus * 2), h = Math.max(44, b.h + plus * 2);
     var g = b.x + b.w / 2 - w / 2, d = Math.min(W - 3, g + w);   /* le cadre reste dans la pièce */
@@ -436,7 +437,7 @@
     var clos = d.id && ferme(d), veut = envie();
     if (veut && veut.id === d.id) plus += ' envie';
     return '<button type="button" class="cui-d' + plus + (clos ? ' ferme' : '') + '" data-a="' + action + '" data-d="' + d.id + '">' +
-      '<span class="rd">' + (clos ? I.cadenas : d.img ? '<img alt="" src="' + IMG + d.img + '.webp">' : I.assiette) + (/ fav/.test(plus) ? '<i>' + I.coche + '</i>' : '') + (/ envie/.test(plus) ? '<b>' + I.coeur + '</b>' : '') + '</span>' +
+      '<span class="rd">' + (d.img ? '<img alt="" src="' + IMG + d.img + '.webp">' : I.assiette) + (clos ? '<u>' + I.cadenas + '</u>' : '') + (/ fav/.test(plus) ? '<i>' + I.coche + '</i>' : '') + (/ envie/.test(plus) ? '<b>' + I.coeur + '</b>' : '') + '</span>' +
       '<span class="nm">' + d.nom + '</span>' +
       '<span class="px">' + (clos ? 'Niv. ' + d.niv : d.prix ? d.prix + ' ' + I.piece : 'Gratuit') + '</span></button>';
   }
@@ -528,6 +529,7 @@
     var w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
     var haut = h - sb - 160, k = Math.max(0.55, Math.min(w / W, (haut - 44) / 443, 1.4));   /* 205 (haut des objets) à 648 */
     var x = (w - W * k) / 2, y = haut - 648 * k;
+    vue.y = y; vue.k = k;
     [].forEach.call(el.querySelectorAll('.cui-scene'), function (sc) { sc.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')'; });
     el.style.setProperty('--sol', Math.round(y + 450 * k) + 'px');
     el.style.setProperty('--plinthe', Math.round(7 * k) + 'px');
