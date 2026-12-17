@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v669';
+var CACHE_NAME = 'yam-v691';
 
 // Images de la patate (assets/mascotte/img/ : toutes les tenues, ~47 Mo) : cache durable, telechargees UNE fois.
 // Si l'outil photos regenere des images : passer ce nom a yam-mascotte-img-2 (l'ancien est supprime a l'activation).
@@ -60,6 +60,18 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-patate3d.js',
   '/yam-app/js/app-maison-labo.js',
   '/yam-app/js/app-cuisine.js',
+  '/yam-app/assets/cuisine/affiche.webp',
+  '/yam-app/assets/cuisine/aromates.webp',
+  '/yam-app/assets/cuisine/porte-casseroles.webp',
+  '/yam-app/assets/cuisine/lampe-boules.webp',
+  '/yam-app/assets/cuisine/ilot.webp',
+  '/yam-app/assets/cuisine/plan-four.webp',
+  '/yam-app/assets/cuisine/mixeur.webp',
+  '/yam-app/assets/cuisine/robot-aspirateur.webp',
+  '/yam-app/assets/cuisine/chaise-haute.webp',
+  '/yam-app/assets/cuisine/fenetre-moderne-jour.webp',
+  '/yam-app/assets/cuisine/fenetre-moderne-nuit.webp',
+  '/yam-app/assets/cuisine/plante-suspendue.webp',
   '/yam-app/assets/cuisine/table.webp',
   '/yam-app/assets/cuisine/soupe-douce.webp',
   '/yam-app/assets/cuisine/repas-base.webp',
