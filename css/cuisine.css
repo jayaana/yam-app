@@ -170,6 +170,8 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 #cuiPage .cui-tete .cui-onglets button[aria-pressed="true"]{opacity:1;background:var(--creme)}
 #cuiPage .cui-tete .cui-onglets button.or[aria-pressed="true"]{background:#f2bd4e;color:#5a3300}
 .cui-onglets svg{width:15px;height:15px}
+.cui-o .rd .cui-cour{position:absolute;left:1px;top:1px;width:17px;height:17px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f2bd4e;color:#5a3300}
+.cui-cour svg{width:11px;height:11px}
 /* objets à venir : silhouette grise et cadenas */
 .cui-mes .cui-futur .rd>svg{width:40px;height:30px;opacity:.38}
 .cui-futur .rd u{position:absolute;right:1px;bottom:1px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--creme);color:var(--brun)}

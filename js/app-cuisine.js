@@ -628,7 +628,7 @@
           var table = role(m) === 'table' ? placeRole('table') : null;
           var pris = !ici && (!!placeDe(m) || (!!table && table !== ou));   /* posé ailleurs, ou une table déjà dans la pièce */
           return '<button type="button" class="cui-o' + (ici ? ' on' : '') + '" data-a="objet" data-m="' + m + '"' + (pris ? ' disabled' : '') + ' aria-label="' + (pris ? 'Déjà posé' : o.nom) + '">' +
-            '<span class="rd"><img alt="" src="' + IMG + o.img + '.webp">' + (ici ? '<i>' + I.coche + '</i>' : '') + '</span></button>';
+            '<span class="rd"><img alt="" src="' + IMG + o.img + '.webp">' + (ici ? '<i>' + I.coche + '</i>' : '') + (PREMIUM.indexOf(m) >= 0 ? '<u class="cui-cour">' + COURONNE + '</u>' : '') + '</span></button>';
         };
         var objets = rangees(PLACES[ou].ok);
         if (PLACES[ou].ok.indexOf('table') < 0) html += '<div class="cui-liste" data-z="' + ou + '">' + objets.map(bouton).join('') + '</div>';
