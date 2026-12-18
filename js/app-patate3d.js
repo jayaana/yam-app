@@ -64,7 +64,7 @@
   }
   function enlever(tn, k) { if (tn[k]) { tn[k + 'C'] = tn[k]; tn[k] = null; } return tn; }
   /* 18 déc : stade BÉBÉ (niveau de la cuisine) : seuls bonnet, gants, chaussures, bavoir et tétine ; tétine imposée (couleur seule modifiable) */
-  var BEBE_OK = ['bon', 'gan', 'cha', 'bav', 'tet'];
+  var BEBE_OK = ['bon', 'gan', 'cha', 'bav', 'tet', 'cqe'];
   function bebe() { var c = window.yamCuisine; return !!(c && c.bebe && c.bebe()); }
   function permis(k) { return !bebe() || BEBE_OK.indexOf(k) >= 0; }
   function oblig(k) { return k === 'tet' && bebe(); }
