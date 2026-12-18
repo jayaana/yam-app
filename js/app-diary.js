@@ -3836,7 +3836,9 @@
     return '<div class="mz-top">' +
       '<button id="diaryHeaderBack" ' + 'type="button" class="mz-back" aria-label="Retour" style="padding:0;flex:none;">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +
-      '</button><div class="mz-title">' + escHtml(title) + '</div></div>';
+      '</button><div class="mz-title">' + escHtml(title) + '</div>' +
+      (title === 'Journal' ? '<button id="rmOpen" type="button" class="rm-btn" aria-label="Road map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button>' : '') +
+      '</div>';
   }
 
   function _bindHeaderBack() {
