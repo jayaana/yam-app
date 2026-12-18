@@ -18,7 +18,7 @@
     ['lasagnes', 'Lasagnes', 35, 8, 50, 'lasagnes'], ['gaufres', 'Gaufres', 40, 8, 50, 'gaufres'], ['mangue', 'Mangue', 45, 2, 15, 'mangue'],
     ['gateau', 'Gâteau', 50, 8, 50, 'gateau']
   ].forEach(function (x) { PLATS.push({ id: x[0], nom: x[1], niv: x[2], prix: x[3], gain: x[4], img: x[5] }); });
-  var ENFANT = 5;   /* Bébé avant, Enfant à partir de ce niveau */
+  var ENFANT = 2;   /* 18 déc : Bébé au niveau 1 seulement ; Bébé avant, Enfant à partir de ce niveau */
   function niveau() { return (etat && etat.niveau) || 1; }
   function ferme(d) { return d.niv > niveau(); }
   function platDe(id) { return PLATS.filter(function (x) { return x.id === id; })[0]; }
@@ -124,7 +124,8 @@
   };
 
   /* ventre qui gargouille (faim basse) : traits tremblés de dessin animé de chaque côté (texte « grou » retiré le 17 déc) */
-  var FAIM_BASSE = 40;
+  var FAIM_BASSE = 40;   /* cuisine */
+  var FAIM_AILLEURS = 20;   /* Accueil, façade, salon : seulement très basse */
   function onde(cote, i) { return '<svg class="cui-onde o' + i + ' ' + cote + '" viewBox="0 0 26 10"><path d="M2 6q3.5-6 7 0t7 0 7-1"/></svg>'; }
   var GARGOUILLIS = '<div class="cui-faim" aria-hidden="true">' + onde('g', 1) + onde('g', 2) +
     onde('d', 1) + onde('d', 2) + '</div>';
@@ -183,6 +184,7 @@
       var t = Date.parse(d.maintenant); decal = t - Date.now();
       etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1,
         xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
+      if (window.yamP3dStade) window.yamP3dStade();   /* stade bébé : tenue de la patate limitée */
       if (!plat) plat = d.pieces >= 3 ? 'soupe' : 'bouillie';
       return sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&select=place,meuble');
     }).then(function (rows) {
@@ -847,6 +849,16 @@
     }
     var t = phrase(d.prix || comble ? 'soupe' : 'bouillie'); if (t) bulle(t);
   }
+  /* phrases de faim (écrites ici, pas par l'IA) : jamais deux fois de suite la même */
+  var FAIM_BEBE = ['Miam… mmh ! 😢', 'Faim… 😢', 'Miam miam ? 🥺', 'Ventre… ouin 😢', 'Mmh… miam ! 🥺', 'Areu… miam ? 😢'];
+  var FAIM_ENFANT = ['J’ai faim 😢', 'J’ai trop faim… 😩', 'Mon ventre gargouille ! 🥺', 'On mange bientôt ? 🥺', 'Je meurs de faim 😭',
+    'Mon ventre est tout vide 😢', 'C’est l’heure du repas ? 🍽️'];
+  var faimDite = '';
+  function phraseFaim() {
+    var l = (niveau() < ENFANT ? FAIM_BEBE : FAIM_ENFANT).filter(function (t) { return t !== faimDite; });
+    faimDite = l[Math.floor(Math.random() * l.length)];
+    return faimDite;
+  }
   /* pendant le gargouillis, Yam le dit de temps en temps : au 2e, puis tous les 3 à 5 (un toutes les 5 s) */
   var avantFaim = 1;
   function gargouille(e) {
@@ -855,7 +867,7 @@
     avantFaim = 3 + Math.floor(Math.random() * 3);
     var veut = envie();
     if (veut && favoris().indexOf(veut.id) >= 0) { envieDite = ''; direEnvie(); return; }
-    bulle(niveau() < ENFANT ? 'Miam… mmh ! 😢' : 'J’ai faim 😢', 2800);
+    bulle(phraseFaim(), 2800);
   }
   function bulle(t, duree) {
     if (!el) return;
@@ -966,12 +978,50 @@
       var t = Date.parse(d.maintenant); decal = t - Date.now();
       etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1,
         xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
-      var oui = faim() < FAIM_BASSE;
+      if (window.yamP3dStade) window.yamP3dStade();   /* stade bébé : tenue de la patate limitée */
+      var oui = faim() < FAIM_AILLEURS;
       slot.classList.toggle('faim', oui);
       rendreSalon();
       if (window.yamP3d && window.yamP3d.faim) window.yamP3d.faim(oui);
     }).catch(function (e) { console.warn('[cuisine] salon', e && e.message); });
   }
+
+  /* ---------- hors cuisine (Accueil, façade) : mains au ventre, traits, et la faim dite dans la bulle « message du Yam » ---------- */
+  var dehorsVu = 0, traits = null, dite = '', diteA = 0, envieTour = false;
+  function dehors() {
+    if (ouverte || veille || document.hidden || !cid()) { traitsDehors(false); return; }   /* cuisine et salon s'en occupent eux-mêmes */
+    var h = document.documentElement, accueil = (h.getAttribute('data-yam-tab') || 'home') === 'home' && !h.hasAttribute('data-yam-settings');
+    if (!accueil) return;
+    if (Date.now() - dehorsVu > 60000) {
+      dehorsVu = Date.now();
+      rpc('patate_etat').then(function (d) {
+        var t = Date.parse(d.maintenant); decal = t - Date.now();
+        etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1,
+          xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
+        if (window.yamP3dStade) window.yamP3dStade();
+        dehors();
+      }).catch(function (e) { console.warn('[cuisine] accueil', e && e.message); });
+    }
+    if (!etat) return;
+    var oui = faim() < FAIM_AILLEURS, veut = oui && envie();
+    if (window.yamP3d && window.yamP3d.faim) window.yamP3d.faim(oui);
+    traitsDehors(oui);
+    if (!oui) diteA = 0;
+    else if (Date.now() - diteA > 60000) {   /* nouvelle phrase chaque minute ; l'envie d'un plat une fois sur deux */
+      diteA = Date.now(); envieTour = !envieTour;
+      dite = veut && envieTour ? (niveau() < ENFANT ? veut.nom + '… miam !' : 'Envie de ' + veut.nom.toLowerCase() + ' !') : phraseFaim();
+    }
+    if (window.yamMsgFaim) window.yamMsgFaim(oui ? dite : null);
+  }
+  function traitsDehors(oui) {   /* les traits suivent le canvas de la patate 3D (Accueil ou façade) */
+    var c = document.getElementById('p3dCanvas'), p = c && c.parentNode;
+    if (traits && (!oui || traits.parentNode !== p)) { if (traits.parentNode) traits.parentNode.classList.remove('faim-dehors'); traits.remove(); traits = null; }
+    if (!oui || !p) return;
+    if (!traits) { p.insertAdjacentHTML('beforeend', GARGOUILLIS); traits = p.lastChild; traits.classList.add('dehors'); p.classList.add('faim-dehors'); }
+    traits.style.left = (c.offsetLeft + c.offsetWidth / 2) + 'px';
+    traits.style.top = (c.offsetTop + c.offsetHeight * 0.66) + 'px';
+  }
+  setInterval(dehors, 3000);
 
   /* ---------- ouverture / fermeture ---------- */
   function ouvrir(o) {   /* o : hote (la vue du salon), placer3d(el), secours (patate dessinée) */
@@ -993,5 +1043,11 @@
     el.classList.remove('active'); affame(false);
     assortir(false);
   }
-  window.yamCuisine = { ouvrir: ouvrir, fermer: fermer, veiller: veiller };
+  (function stadeInit(n) {   /* 18 déc : niveau lu au démarrage (Accueil) pour la tenue du stade bébé ; ensuite tenu à jour par charger/regarder */
+    if (etat) return; if (!cid()) { if (n < 60) setTimeout(function () { stadeInit(n + 1); }, 2000); return; }
+    rpc('patate_etat').then(function (d) { if (etat || !d) return; var t = Date.parse(d.maintenant); decal = t - Date.now();
+      etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1, xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
+      if (window.yamP3dStade) window.yamP3dStade(); }).catch(function () {});
+  })(0);
+  window.yamCuisine = { ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, bebe: function () { return !!etat && niveau() < ENFANT; } };
 })();

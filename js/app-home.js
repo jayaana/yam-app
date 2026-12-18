@@ -86,7 +86,15 @@
     if(ld) ld.style.display=on?'inline-flex':'none';
     if(tx) tx.style.display=on?'none':'';
   }
+  var _faimTxt=null;   /* faim de Yam (app-cuisine.js) : remplace le texte de la bulle tant qu'elle dure */
+  window.yamMsgFaim=function(t){
+    var el=document.getElementById('homeMsgInner'); if(!el||(t===_faimTxt&&(!t||el.textContent===t))) return;
+    _faimTxt=t; _setLoading(false); el.style.opacity='1';
+    if(t){ el.textContent=t; return; }
+    _lastIdx=-1; el.textContent=''; if(_phrases.length) _refreshDisplay();
+  };
   function _show(idx){
+    if(_faimTxt) return;
     if(!_phrases.length||idx<0||idx>=_phrases.length) return;
     var el=document.getElementById('homeMsgInner'); if(!el) return;
     var text=_phrases[idx];
@@ -105,7 +113,7 @@
     if(_lastIdx===idx&&el.textContent===text) return;
     _lastIdx=idx;
     el.style.opacity='0';
-    setTimeout(function(){ el.textContent=text; el.style.transition='opacity 0.4s ease'; el.style.opacity='1'; },160);
+    setTimeout(function(){ if(_faimTxt) return; el.textContent=text; el.style.transition='opacity 0.4s ease'; el.style.opacity='1'; },160);
   }
 
   function _refreshDisplay(){ if(!_phrases.length) return; _show(_globalIdx(_currentState())); }

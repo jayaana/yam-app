@@ -49,6 +49,9 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 /* faim : toutes les 5 s, Yam tremble un peu et le ventre gargouille */
 .cui-faim{display:none;position:absolute;left:0;top:166px;width:0;height:0;z-index:5}
 .faim .cui-faim{display:block}
+.cui-faim.dehors{display:block;pointer-events:none;transform:scale(1.35);transform-origin:0 0}
+.cui-faim.dehors .cui-onde{stroke:#6e3728}
+.faim-dehors #p3dCanvas{animation:cui-gargouille 5s linear infinite}
 .cui-onde{position:absolute;width:13px;height:5px;overflow:visible;fill:none;stroke:var(--brun);stroke-width:4;stroke-linecap:round;opacity:0;animation:cui-onde 5s linear infinite}
 .cui-onde.g{left:-58px;--s:-1}
 .cui-onde.d{left:45px;--s:1}

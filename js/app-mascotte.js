@@ -233,6 +233,8 @@
     return 1.05 / (L + 0.05) >= (L + 0.05) / 0.084 ? '#fff' : '#4a2a24';   /* 0,084 = luminance de #4a2a24 + 0,05 */
   }
   function objsFam(K, f) { return Object.keys(K.CAT).filter(function (k) { return K.CAT[k].fam === f; }); }
+  function clos(K, k) { return !!(K.permis && !K.permis(k)); }   /* stade bébé : objet grisé, cadenas, « Niv. 2 » (comme les plats de la cuisine) */
+  function famClose(K, f) { var ks = objsFam(K, f); return ks.length > 0 && ks.every(function (k) { return clos(K, k); }); }
   function objsOng(K, o) { var r = []; o[3].forEach(function (f) { r = r.concat(objsFam(K, f)); }); return r; }
   function onglet(K, id) { var r = K.ONGLETS[0]; K.ONGLETS.forEach(function (o) { if (o[0] === id) r = o; }); return r; }
   function bloque(K, t, o) {   /* objet porté d'un autre onglet qui occupe les emplacements de celui-ci (combi -> Haut, Bas) */
@@ -243,6 +245,7 @@
   function svgDe(ico) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ico || '') + '</svg>'; }
   function icoSvg(K, k) { return svgDe(K.CAT[k].ico); }
   function icoFam(K, f) { var F = K.FAMILLES[f] || {}, ks = objsFam(K, f); return svgDe(F.ico || (ks[0] ? K.CAT[ks[0]].ico : '')); }
+  var CADENAS = '<u class="mz-cad" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-7A1.5 1.5 0 0 1 6.5 10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z"/></svg></u>';
   var CHECK = '<span class="mz-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
   var PLUS = '<svg class="mz-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';   /* carte de famille = ouvre une liste */
   var RETOUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -277,16 +280,19 @@
       tiroirSel = null;
       o[3].forEach(function (f) {
         var ks = objsFam(K, f), porte = ks.some(function (k) { return t[k]; });
-        h += '<button type="button" class="mz-obj' + (porte ? ' on' : '') + (ks.length ? '' : ' off') + '" data-fam="' + f + '"' + (ks.length ? '' : ' disabled') + '><span class="mz-tp">' + icoFam(K, f) + '</span><span class="mz-nm">' + escHtml((K.FAMILLES[f] || {}).nom || f) + PLUS + '</span>' + (porte ? CHECK : '') + '</button>';
+        var fc = famClose(K, f); h += '<button type="button" class="mz-obj' + (porte ? ' on' : '') + (ks.length ? '' : ' off') + (fc ? ' ferme' : '') + '" data-fam="' + f + '"' + (ks.length ? '' : ' disabled') + '><span class="mz-tp">' + icoFam(K, f) + (fc ? CADENAS : '') + '</span><span class="mz-nm">' + escHtml((K.FAMILLES[f] || {}).nom || f) + PLUS + '</span>' + (fc ? '<span class="mz-niv">Niv. ' + K.niv() + '</span>' : '') + (porte ? CHECK : '') + '</button>';
       });
     } else {
       var ks = objsFam(K, tiroirFam), aucun = !ks.some(function (k) { return t[k]; });
-      if (ks.indexOf(tiroirSel) < 0) { tiroirSel = null; ks.some(function (k) { if (t[k]) { tiroirSel = k; return true; } }); if (!tiroirSel) tiroirSel = ks[0] || null; }
+      if (ks.indexOf(tiroirSel) < 0) { tiroirSel = null; ks.some(function (k) { if (t[k]) { tiroirSel = k; return true; } }); if (!tiroirSel) tiroirSel = ks.filter(function (k) { return !clos(K, k); })[0] || null; }
       if (o[4]) h += '<button type="button" class="mz-back2" data-fam="" aria-label="Retour">' + RETOUR + '</button>';
-      h += '<button type="button" class="mz-obj' + (aucun ? ' on' : '') + '" data-obj=""><span class="mz-none"></span><span class="mz-nm">Rien</span></button>';
+      var imp = (K.oblig && ks.some(function (k) { return K.oblig(k); })) || famClose(K, tiroirFam);   /* tétine imposée ou famille verrouillée : pas de « Rien » */   /* tétine imposée au stade bébé : pas de « Rien » */
+      if (!imp) h += '<button type="button" class="mz-obj' + (aucun ? ' on' : '') + '" data-obj=""><span class="mz-none"></span><span class="mz-nm">Rien</span></button>';
+      else if (!famClose(K, tiroirFam)) h += '<button type="button" class="mz-obj ferme" data-obj="" disabled><span class="mz-none-w"><span class="mz-none"></span>' + CADENAS + '</span><span class="mz-nm">Rien</span><span class="mz-niv">Niv. ' + K.niv() + '</span></button>';   /* 19 déc : tétine imposée au stade bébé : « Rien » montré grisé, cadenas, « Niv. 2 » (demande utilisateur) */
       ks.forEach(function (k) {
         var cc = couleurDe(K, k, t[k] || t[k + 'C'] || K.CAT[k].def);
-        h += '<button type="button" class="mz-obj' + (t[k] ? ' on' : '') + '" data-obj="' + k + '" style="--c:' + cc + ';--i:' + encreDe(cc) + '"><span class="mz-tp">' + icoSvg(K, k) + '</span><span class="mz-nm">' + escHtml(K.CAT[k].nom) + '</span>' + (t[k] ? CHECK : '') + '</button>';
+        var fe = clos(K, k);
+        h += '<button type="button" class="mz-obj' + (t[k] ? ' on' : '') + (fe ? ' ferme' : '') + '" data-obj="' + k + '"' + (fe ? ' disabled' : '') + ' style="--c:' + cc + ';--i:' + encreDe(cc) + '"><span class="mz-tp">' + icoSvg(K, k) + (fe ? CADENAS : '') + '</span><span class="mz-nm">' + escHtml(K.CAT[k].nom) + '</span>' + (fe ? '<span class="mz-niv">Niv. ' + K.niv() + '</span>' : '') + (t[k] ? CHECK : '') + '</button>';
       });
       if (tiroirSel) { ps = K.CAT[tiroirSel].pal; actif = !!t[tiroirSel]; }
     }
@@ -301,6 +307,7 @@
     }
     d.innerHTML = h + '</div>';
   }
+  document.addEventListener('yam-stade', function () { if (pageOpen()) renderPage(); });   /* stade bébé / enfant connu : menu refait */
   function tiroir(ouvrir) {
     var d = document.getElementById('mzTiroir'), pg = document.getElementById('mzPage');
     if (!d) return;
@@ -317,7 +324,7 @@
       var k = b.getAttribute('data-obj');
       if (!k) objsFam(K, tiroirFam).forEach(function (j) { K.enlever(t, j); });
       else if (!t[k]) { K.enfiler(t, k); tiroirSel = k; }
-      else { K.enlever(t, k); tiroirSel = k; }
+      else { if (!K.oblig || !K.oblig(k)) K.enlever(t, k); tiroirSel = k; }
     } else if (b.hasAttribute('data-coul') && tiroirSel && t[tiroirSel]) K.enfiler(t, tiroirSel, b.getAttribute('data-coul'));
     else if (b.hasAttribute('data-mode') && t.cqe) { if (b.getAttribute('data-mode') === '1') t.cqeMus = 1; else delete t.cqeMus; }
     else return;

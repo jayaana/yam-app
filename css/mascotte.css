@@ -78,6 +78,17 @@ html[data-theme="dark"] .mz-tab:not(.on),html[data-theme="dark"] .mz-obj:not(.on
 .mz-pal.cache{visibility:hidden}
 .mz-nm .mz-chev{width:12px;height:12px;margin-left:2px;vertical-align:-1px;opacity:.7}
 .mz-obj.off{opacity:.4;cursor:default}
+/* 18 déc : objet verrouillé (stade bébé) = silhouette grise + cadenas + « Niv. 2 », comme les plats de la cuisine */
+.mz-obj.ferme{cursor:default}
+.mz-obj.ferme .mz-tp{position:relative;background:#d8d1c9;color:#9b928a;box-shadow:none;opacity:1}
+.mz-obj.ferme .mz-tp>svg{opacity:.5}
+.mz-cad{position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--creme,#fff6e8);color:var(--brun,#5a3524);box-shadow:0 1px 4px rgba(90,40,20,.3)}
+.mz-cad svg{width:12px;height:12px;opacity:.85}
+.mz-obj.ferme .mz-nm{opacity:.6}
+.mz-niv{font-size:11px;opacity:.6}
+.mz-none-w{position:relative;display:block}
+.mz-none-w .mz-cad{right:-10px;bottom:-2px}
+.mz-obj.ferme .mz-none{opacity:.25}
 .mz-back2{flex:none;align-self:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.05);color:var(--gu-text);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .mz-back2 svg{width:18px;height:18px}
 html[data-theme="dark"] .mz-back2{background:rgba(255,255,255,.08)}
