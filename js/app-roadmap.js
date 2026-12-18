@@ -265,6 +265,9 @@
     donnees = depart(); maj = null; peut = false;
     var v = document.createElement('div');
     v.id = 'rmView';
+    /* comme le Journal : la page commence sous l'en-tête réel (iOS en session fraîche le décale d'environ 59 px) */
+    var hd = document.getElementById('yamMainHeader');
+    if (hd) v.style.setProperty('--mz-top', Math.round(hd.getBoundingClientRect().bottom) + 'px');
     v.innerHTML = '<div class="mz-top"><button type="button" class="mz-back" aria-label="Retour" style="padding:0;flex:none;">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
       '<div class="mz-title">Road map</div><button type="button" class="rm-edit rm-annule" hidden>Annuler</button><button type="button" class="rm-edit rm-ok" hidden></button></div>' +

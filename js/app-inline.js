@@ -626,7 +626,15 @@ document.addEventListener('DOMContentLoaded', function(){
   _on('quizRestartBtn', 'click', function(){ window.startQuiz && window.startQuiz(); });
 
   // ── My Diary ──
-  _on('homeDiaryCard', 'click', function(){ window.diaryOpen && window.diaryOpen(); });
+  _on('homeDiaryCard', 'click', function(){
+    var ouvrir = function(){ window.diaryOpen && window.diaryOpen(); };
+    /* Première ouverture depuis le démarrage (session fraîche) : même aller-retour interne que Jeux / Messages,
+       déclenché comme un reclic sur Accueil, sinon iOS garde sa fenêtre décalée et l'en-tête recouvre le haut des pages */
+    if (window._yamJournalBounced || window._yamBouncing || !window.yamSwitchTab) { if (!window._yamBouncing) ouvrir(); return; }
+    window._yamJournalBounced = true;
+    window.yamSwitchTab('home');
+    (function attendre(){ if (window._yamBouncing) setTimeout(attendre, 50); else requestAnimationFrame(ouvrir); })();
+  });
 
   // ── Recherche ──
   _on('searchOverlay', 'click', function(e){ if(e.target === document.getElementById('searchOverlay')) window.closeSearch && window.closeSearch(); });
