@@ -785,3 +785,16 @@ document.addEventListener('DOMContentLoaded', function(){
   new MutationObserver(copie).observe(src, { attributes: true, attributeFilter: ['src'] });
   copie();
 })();
+
+/* Connexion du partenaire : clignotement vert quelques secondes avant sa photo (pas à l'ouverture de l'appli) */
+(function(){
+  var point = document.getElementById('presenceDot'); if (!point) return;
+  var avant = point.classList.contains('visible'), t = null, debut = Date.now();
+  new MutationObserver(function(){
+    var la = point.classList.contains('visible'); if (la === avant) return; avant = la;
+    clearTimeout(t); document.body.classList.remove('yam-arrive');
+    if (!la || Date.now() - debut < 10000) return;
+    document.body.classList.add('yam-arrive');
+    t = setTimeout(function(){ document.body.classList.remove('yam-arrive'); }, 3500);
+  }).observe(point, { attributes: true, attributeFilter: ['class'] });
+})();
