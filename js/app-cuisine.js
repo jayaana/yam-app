@@ -554,7 +554,7 @@
       function ajouter(nom, j, n, rang) { var k = j + nom; if (!g[k]) g[k] = { nom: nom, j: j, n: 0, rang: rang }; g[k].n += n; if (rang > g[k].rang) g[k].rang = rang; }
       l[0].forEach(function (x) { var t = Date.parse(x.created_at); ajouter('Repas', jourDe(t), x.pieces, t % 86400000 + 1); });
       l[1].forEach(function (x) { var t = Date.parse(x.created_at); ajouter('Ménage', jourDe(t), x.ref === 'toile' ? 2 : 1, t % 86400000 + 1); });
-      l[2].forEach(function (x) { var k = x.jour + 'Passage du jour'; if (!g[k]) g[k] = { nom: 'Passage du jour', j: x.jour, n: 20, rang: 0 }; });
+      l[2].forEach(function (x) { var k = x.jour + 'Passage du jour'; if (!g[k]) g[k] = { nom: 'Passage du jour', j: x.jour, n: x.jour <= '2026-12-19' ? 20 : 10, rang: 0 }; });
       (lire('cadeaux') || []).forEach(function (x) { ajouter('Niv. ' + x.n, jourDe(x.t), x.p, x.t % 86400000 + 1); });
       gains = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.j === b.j ? b.rang - a.rang : (a.j < b.j ? 1 : -1); }).slice(0, 6);
       rendrePaliers();
