@@ -1616,10 +1616,18 @@ body.light .streak-tick::before { background: rgba(160,120,90,0.25); }
         <svg id="homeThemeIconSun"  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
       </button>
 
+      <!-- Nous deux : la bulle du partenaire (presence) soudee a notre avatar, styles css/da-accueil.css -->
+      <div class="yam-duo">
+        <svg class="yam-duo-sh" width="70" height="58" viewBox="-18 -5 70 58" aria-hidden="true"><circle class="b" cx="24" cy="24" r="27"/><circle class="b" cx="0" cy="34" r="16"/><circle class="f" cx="24" cy="24" r="24"/><circle class="f" cx="0" cy="34" r="13"/></svg>
       <!-- Avatar principal (cliquable → popup compte) -->
-      <div id="profileAvatar" style="cursor:pointer;flex-shrink:0;">
+      <div id="profileAvatar" class="yam-duo-moi" style="cursor:pointer;flex-shrink:0;">
         <img id="profileAvatarEmoji" class="yam-av-img" src="assets/images/profil_girl.png" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none;">
         <div id="profileMoodSelf"></div>
+      </div>
+      <div id="profileAvatarOther" class="yam-duo-p">
+        <img id="profileAvatarOtherEmoji" class="yam-av-img" src="assets/images/profil_girl.png" alt="">
+        <div id="presenceDot"></div>
+      </div>
       </div>
 
     </div>
@@ -1627,10 +1635,6 @@ body.light .streak-tick::before { background: rgba(160,120,90,0.25); }
 
   <!-- Éléments fonctionnels cachés — conservés pour compatibilité JS -->
   <div id="profileAvatarWrap" style="display:none;">
-    <div id="profileAvatarOther" style="display:none;">
-      <img id="profileAvatarOtherEmoji" class="yam-av-img" src="assets/images/profil_girl.png" alt="" style="display:none;">
-      <div id="presenceDot"></div>
-    </div>
     <div id="profileMoodOther" style="display:none;"></div>
     <div id="moodBandeau" style="display:none;">
       <span id="moodBandeauText"></span>
@@ -3013,8 +3017,12 @@ svg.yi{display:block;width:100%;height:100%;fill:none;stroke:var(--yi-ol);stroke
         <svg id="dmThemeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
       </button>
       <!-- Avatar profil (conv uniquement) — ouvre openAccountModal -->
-      <div id="dmConvProfileBtn" style="cursor:pointer;flex-shrink:0;width:34px;height:34px;border-radius:50%;overflow:hidden;border:1.5px solid var(--border);">
+      <div class="yam-duo">
+        <svg class="yam-duo-sh" width="70" height="58" viewBox="-18 -5 70 58" aria-hidden="true"><circle class="b" cx="24" cy="24" r="27"/><circle class="b" cx="0" cy="34" r="16"/><circle class="f" cx="24" cy="24" r="24"/><circle class="f" cx="0" cy="34" r="13"/></svg>
+      <div id="dmConvProfileBtn" class="yam-duo-moi" style="cursor:pointer;flex-shrink:0;width:34px;height:34px;border-radius:50%;overflow:hidden;border:1.5px solid var(--border);">
         <img id="dmConvAvatarEmoji" class="yam-av-img" src="assets/images/profil_girl.png" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none;">
+      </div>
+        <div class="yam-duo-p"><img id="dmConvOtherImg" class="yam-av-img" src="assets/images/profil_girl.png" alt=""></div>
       </div>
     </div>
   </div>

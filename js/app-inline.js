@@ -776,3 +776,12 @@ document.addEventListener('DOMContentLoaded', function(){
   });
 
 });
+
+/* En-tête de Messages : même photo du partenaire que l'en-tête des onglets */
+(function(){
+  var src = document.getElementById('profileAvatarOtherEmoji'), dst = document.getElementById('dmConvOtherImg');
+  if (!src || !dst) return;
+  function copie(){ dst.src = src.src; }
+  new MutationObserver(copie).observe(src, { attributes: true, attributeFilter: ['src'] });
+  copie();
+})();

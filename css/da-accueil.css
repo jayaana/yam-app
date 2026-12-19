@@ -24,6 +24,22 @@ body:not(.dm-chat-active) #themeToggleDm2 { color: var(--sub) !important; }
 body:not(.dm-chat-active) #themeToggleDm2 svg { width: 16px; height: 16px; }
 html #themeToggleHome { width: var(--gu-tap) !important; height: var(--gu-tap) !important; }
 html #profileAvatar { width: 48px !important; height: 48px !important; }
+/* ── En-tête « nous deux » : présence du partenaire, onglets et Messages. Pas à l'Accueil seul (statut déjà affiché) ; visible dans la Maison et le Journal ouverts par-dessus ── */
+.yam-duo { position: relative; flex-shrink: 0; margin-left: 14px; --duo-bord: #f3c9b8; --duo-fond: #fff; }
+html[data-theme="dark"] .yam-duo { --duo-bord: #6d5458; --duo-fond: #3a2c30; }
+.yam-duo > .yam-duo-sh, .yam-duo > .yam-duo-p { display: none !important; }   /* !important : main.css affiche #profileAvatarOther.visible */
+body:has(#profileAvatarOther.visible):is(html:not([data-yam-tab="home"]) *, :has(.mz-page.active, .mzl-page.active, #diaryView.active)) #yamMainHeader .yam-duo > .yam-duo-sh, body:has(#profileAvatarOther.visible) #dmTopbar .yam-duo > .yam-duo-sh { display: block !important; position: absolute; left: -18px; top: -5px; overflow: visible; pointer-events: none; }
+.yam-duo-sh .b { fill: var(--duo-bord); } .yam-duo-sh .f { fill: var(--duo-fond); }
+body:has(#profileAvatarOther.visible):is(html:not([data-yam-tab="home"]) *, :has(.mz-page.active, .mzl-page.active, #diaryView.active)) #yamMainHeader .yam-duo > .yam-duo-moi, body:has(#profileAvatarOther.visible) #dmTopbar .yam-duo > .yam-duo-moi { border-color: var(--duo-fond) !important; position: relative; }
+body:has(#profileAvatarOther.visible):is(html:not([data-yam-tab="home"]) *, :has(.mz-page.active, .mzl-page.active, #diaryView.active)) #yamMainHeader .yam-duo > .yam-duo-p, body:has(#profileAvatarOther.visible) #dmTopbar .yam-duo > .yam-duo-p { display: block !important; position: absolute; box-sizing: border-box; left: -15px; top: 19px; bottom: auto; width: 30px; height: 30px; padding: 0; border: 3px solid #b9b0aa; border-radius: 50%; overflow: hidden; opacity: 1; pointer-events: none; }
+body:has(#profileAvatarOther.visible):is(html:not([data-yam-tab="home"]) *, :has(.mz-page.active, .mzl-page.active, #diaryView.active)) #yamMainHeader .yam-duo > .yam-duo-p img, body:has(#profileAvatarOther.visible) #dmTopbar .yam-duo > .yam-duo-p img { display: block !important; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; filter: grayscale(1); opacity: .7; }
+body:has(#presenceDot.visible) .yam-duo > .yam-duo-p { border-color: #4caf6a !important; }
+body:has(#presenceDot.visible) .yam-duo > .yam-duo-p img { filter: none !important; opacity: 1 !important; }
+/* Messages : bouton photo masqué par app-messages.js -> pas de bulle seule ; plus de « En ligne » au centre */
+body:not(.dm-chat-active) #dmTopbar .yam-duo:has(> #dmConvProfileBtn[style*="display: none"]) > :is(.yam-duo-sh, .yam-duo-p) { display: none !important; }
+html body #hiddenPage #dmChatCenterBlock { display: none !important; }
+.yam-duo #presenceDot { display: none !important; }
+body:has(#profilePopup.open) .yam-duo > :is(.yam-duo-sh, .yam-duo-p) { visibility: hidden; }
 html[data-yam-tab="home"] #themeToggleHome { background: var(--gu-card); color: var(--gu-text); border: var(--gu-sticker-width) solid var(--gu-sticker-border); box-shadow: var(--gu-sticker-shadow); }
 /* Avatar de l'en-tête : même contour que sur les autres onglets (plus de style propre à l'Accueil) */
 
