@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v722';
+var CACHE_NAME = 'yam-v723';
 
 // Images de la patate (assets/mascotte/img/ : toutes les tenues, ~47 Mo) : cache durable, telechargees UNE fois.
 // Si l'outil photos regenere des images : passer ce nom a yam-mascotte-img-2 (l'ancien est supprime a l'activation).
@@ -69,7 +69,6 @@ var STATIC_ASSETS = [
   '/yam-app/assets/cuisine/fenetre-contemporain-jour.webp',
   '/yam-app/assets/cuisine/fenetre-contemporain-nuit.webp',
   '/yam-app/assets/cuisine/horloge-campagne.webp',
-  '/yam-app/assets/cuisine/lampe-campagne.webp',
   '/yam-app/assets/cuisine/lampe-contemporain.webp',
   '/yam-app/assets/cuisine/miel-campagne.webp',
   '/yam-app/assets/cuisine/plan-campagne.webp',
@@ -85,7 +84,17 @@ var STATIC_ASSETS = [
   '/yam-app/assets/cuisine/plan-four.webp',
   '/yam-app/assets/cuisine/mixeur.webp',
   '/yam-app/assets/cuisine/robot-aspirateur.webp',
-  '/yam-app/assets/cuisine/chaise-haute.webp',
+  '/yam-app/assets/cuisine/chaise-haute-3quarts.webp',
+  '/yam-app/assets/cuisine/chaise-haute-bois.webp',
+  '/yam-app/assets/cuisine/horloge-blanche.webp',
+  '/yam-app/assets/cuisine/horloge-chat.webp',
+  '/yam-app/assets/cuisine/horloge-soleil.webp',
+  '/yam-app/assets/cuisine/horloge-coeur.webp',
+  '/yam-app/assets/cuisine/tableau-patate.webp',
+  '/yam-app/assets/cuisine/tableau-paysage.webp',
+  '/yam-app/assets/cuisine/tableau-coeurs.webp',
+  '/yam-app/assets/cuisine/tableau-fleurs.webp',
+  '/yam-app/assets/cuisine/tableau-gateau.webp',
   '/yam-app/assets/cuisine/fenetre-moderne-jour.webp',
   '/yam-app/assets/cuisine/fenetre-moderne-nuit.webp',
   '/yam-app/assets/cuisine/plante-suspendue.webp',

@@ -51,7 +51,8 @@
     aromates: { nom: 'Aromates', img: 'aromates', w: 105, h: 56 },
     casseroles: { nom: 'Casseroles', img: 'porte-casseroles', w: 105, h: 74 },
     panier: { nom: 'Panier', img: 'panier', w: 62, h: 59 },
-    chaise: { nom: 'Chaise', img: 'chaise-haute', w: 66, h: 115 },
+    chaise: { nom: 'Chaise', img: 'chaise-haute-3quarts', w: 68, h: 103 },
+    'chaise-bois': { nom: 'Chaise', img: 'chaise-haute-bois', w: 63, h: 103, comme: 'chaise' },
     lampe: { nom: 'Lampe', img: 'lampe', w: 46, h: 85 },
     boules: { nom: 'Boules', img: 'lampe-boules', w: 31, h: 90, comme: 'lampe' },
     plante: { nom: 'Plante', img: 'plante-suspendue', w: 35, h: 70, dy: 20 },
@@ -68,25 +69,35 @@
     'plan-contemporain': { nom: 'Plan', img: 'plan-contemporain', w: 165, h: 90, comme: 'plan', pose: { x: 45, y: 8 } },
     'etagere-campagne': { nom: 'Étagère', img: 'etagere-campagne', w: 100, h: 57, dy: 5 },
     'etagere-contemporain': { nom: 'Étagère', img: 'etagere-contemporain', w: 100, h: 61, dy: 8 },
-    'lampe-campagne': { nom: 'Lampe', img: 'lampe-campagne', w: 52, h: 84, comme: 'lampe' },
     'lampe-contemporain': { nom: 'Lampe', img: 'lampe-contemporain', w: 60, h: 86, comme: 'lampe' },
     'horloge-campagne': { nom: 'Horloge', img: 'horloge-campagne', w: 50, h: 50 },
     'miel-campagne': { nom: 'Miel', img: 'miel-campagne', w: 27, h: 31 },
+    /* horloges et tableaux (19 déc) */
+    'horloge-blanche': { nom: 'Horloge', img: 'horloge-blanche', w: 54, h: 54 },
+    'horloge-chat': { nom: 'Horloge', img: 'horloge-chat', w: 54, h: 56 },
+    'horloge-soleil': { nom: 'Horloge', img: 'horloge-soleil', w: 64, h: 64 },
+    'horloge-coeur': { nom: 'Horloge', img: 'horloge-coeur', w: 58, h: 55 },
+    'tableau-patate': { nom: 'Tableau', img: 'tableau-patate', w: 48, h: 58 },
+    'tableau-paysage': { nom: 'Tableau', img: 'tableau-paysage', w: 48, h: 58 },
+    'tableau-coeurs': { nom: 'Tableau', img: 'tableau-coeurs', w: 48, h: 59 },
+    'tableau-fleurs': { nom: 'Tableau', img: 'tableau-fleurs', w: 48, h: 60 },
+    'tableau-gateau': { nom: 'Tableau', img: 'tableau-gateau', w: 56, h: 56 },
     'corbeille': { nom: 'Corbeille', img: 'corbeille', w: 46, h: 34 },
     'tabouret-campagne': { nom: 'Tabouret', img: 'tabouret-campagne', w: 57, h: 62 },
   };
   /* places : centre x, bas y (repère 393 x 852), meubles acceptés (vide : le premier donne la taille du cadre) */
   var PLACES = {
     'fenetre': { x: 84, y: 318, ok: ['fenetre', 'fenetre2', 'fenetre-campagne', 'fenetre-contemporain'], defaut: 'fenetre' },   /* dessinée à part (sous et sur la nuit), jamais vide */
-    'mur-petit': { x: 196, y: 288, ok: ['horloge', 'affiche', 'horloge-campagne'] },
+    'mur-petit': { x: 196, y: 288, ok: ['horloge', 'affiche', 'horloge-campagne', 'horloge-blanche', 'horloge-chat', 'horloge-soleil', 'horloge-coeur', 'tableau-patate', 'tableau-paysage', 'tableau-coeurs', 'tableau-fleurs', 'tableau-gateau'] },
     'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain'] },
     'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain'] },
-    'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-campagne', 'lampe-contemporain'] },
+    'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain'] },
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
+    'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
     'sur-meuble': { x: 55, y: 418, ok: ['miel', 'mixeur', 'miel-campagne', 'corbeille'] },   /* suit le plan de travail */
-    'sol-petit': { x: 46, y: 625, cadre: { w: 86, h: 145 }, ok: ['tabouret', 'panier', 'robot', 'chaise', 'tabouret-campagne'] },
-    'sol-moyen': { x: 332, y: 625, cadre: { w: 86, h: 145 }, ok: ['panier', 'tabouret', 'chaise', 'robot', 'tabouret-campagne'] }
+    'sol-petit': { x: 46, y: 625, cadre: { w: 86, h: 145 }, ok: ['tabouret', 'panier', 'robot', 'tabouret-campagne'] },
+    'sol-moyen': { x: 332, y: 625, cadre: { w: 86, h: 145 }, ok: ['panier', 'tabouret', 'robot', 'tabouret-campagne'] }
   };
   /* « Mes objets » : icône de la zone (nom pour la lecture d'écran), et une place dont la liste donne ses objets ; une ligne par zone */
   var GROUPES = [
@@ -109,16 +120,14 @@
   var I = {
     crayon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20l1.2-4.6L15.6 5l3.4 3.4L8.6 18.8z"/><path d="M16.8 3.8a1.6 1.6 0 0 1 2.3 0l1.1 1.1a1.6 1.6 0 0 1 0 2.3l-.3.3-3.4-3.4z"/></svg>',
     piece: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fac446" stroke="#be821e" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#be821e" stroke-width="1.6"/></svg>',
-    faim: '<svg class="cui-ico" viewBox="0 0 32 32" aria-hidden="true">' +   /* pilon de poulet : os en bas à gauche, viande en haut à droite */
-      '<g stroke="#7a3f28" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' +
-      '<path d="M12.5 17.5 8 22c-2-1-4.6.2-4.6 2.600 0 1.600 1.200 2.600 2.800 2.600 0 1.700 1.100 2.800 2.600 2.800 2.400 0 3.500-2.600 2.500-4.600l4.400-4.400z" fill="#fff3df"/>' +
-      '<path d="M19.500 3c5.200 0 9.500 4.100 9.500 9.300 0 6.200-6.300 10.200-11.200 9.900-2-.1-2.900-.6-4.200-1.900l-1.900-1.900c-1.300-1.300-1.800-2.300-1.900-4.200C9.500 9.300 13.300 3 19.500 3z" fill="#d9823f"/>' +
-      '</g><path d="M14 11.500c1-2.800 3-4.600 5.800-4.900" fill="none" stroke="#f6b878" stroke-width="2.400" stroke-linecap="round"/></svg>',
+    faim: '<svg class="cui-ico" viewBox="171 111 915 915" aria-hidden="true">' +   /* assiette et couverts (19 déc) : contours tracés sur l'image fournie */
+      '<path fill-rule="evenodd" style="fill:var(--corail)" d="M819 194C830 191 846 199 856 203C865 207 880 211 883 222C887 234 870 251 864 261C851 281 837 301 824 321C821 325 818 332 813 335C805 341 789 335 786 326C784 320 787 313 788 307C790 294 793 281 795 267C798 254 800 240 803 226C805 214 805 198 819 194ZM961 249C976 246 987 264 996 273C1004 283 1020 298 1009 311C1001 321 983 326 972 332C950 343 928 355 905 367C898 370 890 377 882 378C872 380 859 368 861 357C863 350 871 344 875 339C886 327 897 315 907 303C918 292 928 280 938 269C944 262 951 251 961 249ZM430 752C431 753 433 753 435 754C439 757 442 763 445 767C453 776 461 786 470 795C497 822 531 845 568 855C594 862 620 865 647 863C663 862 766 843 740 814C732 804 722 811 713 815C706 818 699 821 692 823C677 828 662 831 647 832C569 838 495 796 460 728C445 699 437 666 440 633C446 573 483 519 533 486C562 466 596 456 630 453C692 448 754 479 790 528C820 570 833 627 820 678C816 695 810 713 802 729C797 738 791 747 785 755C778 765 761 777 770 791C786 815 816 764 823 752C857 694 865 622 841 559C806 468 711 410 614 423C564 429 517 451 481 486C471 495 462 506 453 517C448 523 445 531 439 537C438 538 436 538 435 539C435 538 433 537 432 536C430 532 432 525 432 521C432 513 431 506 429 498C427 488 425 477 423 467C422 462 420 456 422 451C423 447 429 443 432 439C440 431 448 424 457 417C507 377 568 353 633 352C709 350 787 379 840 435C897 494 927 575 921 657C911 782 827 891 706 927C636 947 557 939 493 902C482 895 472 888 462 881C458 878 453 875 450 871C448 867 448 860 447 855C444 842 442 829 439 815C436 803 434 790 431 778C430 772 426 762 428 755C428 754 430 753 430 752ZM347 355C356 353 365 357 370 365C376 373 376 386 378 396C381 412 385 427 388 444C391 461 395 479 398 496C402 511 404 525 402 540C400 555 393 569 383 581C374 591 355 598 357 613C360 635 368 657 373 678C384 724 395 769 406 815C410 832 414 848 418 864C420 876 424 888 421 901C412 949 347 955 328 911C322 897 321 880 320 864C318 846 316 827 314 809C308 752 301 695 295 638C294 632 294 625 290 620C284 614 273 615 265 613C251 609 237 602 228 591C210 572 206 547 201 522C198 505 194 489 191 472C188 457 185 442 182 427C180 418 177 408 180 398C187 380 214 377 223 396C227 405 228 417 230 427C234 446 238 464 241 482C243 493 243 514 253 520C263 526 275 519 277 508C277 498 273 487 272 477C268 457 265 436 261 415C259 404 253 387 261 376C271 364 290 366 297 380C301 390 302 402 304 413C308 431 312 450 315 469C317 479 318 492 322 501C330 513 349 508 350 494C351 488 349 481 348 475C346 464 344 453 342 442C339 429 337 415 335 402C332 386 324 360 347 355ZM1058 377C1067 375 1077 379 1078 390C1080 401 1077 415 1076 426C1074 449 1072 472 1070 495C1064 558 1060 621 1054 684C1049 736 1046 788 1042 840C1040 863 1043 892 1033 913C1022 937 996 949 971 939C927 921 945 871 953 837C960 807 967 778 974 748C977 734 982 720 983 707C983 695 968 686 962 677C953 665 947 650 944 634C939 609 942 582 947 557C955 516 969 476 991 441C1006 417 1028 384 1058 377Z"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M12 11v8M12 5v.01"/></svg>',
     cadenas: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.500v7a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 18.500v-7A1.500 1.500 0 0 1 6.500 10zm2.200 0h5.600V8a2.800 2.800 0 0 0-5.600 0z"/></svg>',
     coeur: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5C6 16.500 2.500 13 2.500 8.800a4.800 4.800 0 0 1 9.500-1 4.800 4.800 0 0 1 9.500 1c0 4.200-3.500 7.700-9.500 11.700z"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',
     assiette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4.500"/></svg>',
+    echange: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>',
     croix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     coche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7"/></svg>'
   };
@@ -138,7 +147,7 @@
     '<circle class="c" cx="13" cy="12" r="6.5"/><circle class="o" cx="10.6" cy="13" r="1.7"/><circle class="o" cx="15.4" cy="13" r="1.7"/></svg></span>';
 
   var COURONNE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zM5 19h14v2H5z"/></svg>';
-  var PREMIUM = ['plante', 'chaise', 'etagere-contemporain'];   /* débloqués, rangés sous l'onglet Premium */
+  var PREMIUM = ['plante', 'chaise', 'chaise-bois', 'etagere-contemporain'];   /* débloqués, rangés sous l'onglet Premium */
   var FAVORIS = 4, menu = false, premium = false;   /* premium : la vue des objets à venir de « Mes objets » */
   var el = null, secours = null;
   var ouverte = false, edition = false, ou = null, choisi = null, plat = null, occupe = false;
@@ -188,7 +197,15 @@
       if (!plat) plat = d.pieces >= 3 ? 'soupe' : 'bouillie';
       return sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&select=place,meuble');
     }).then(function (rows) {
-      if (Array.isArray(rows)) { poses = {}; rows.forEach(function (r) { if (PLACES[r.place] && MEUBLES[r.meuble]) poses[r.place] = r.meuble; }); }
+      if (Array.isArray(rows)) {
+        poses = {}; inverse = false; chaiseAncienne = false;
+        rows.forEach(function (r) {
+          var p = r.place, m = r.meuble === 'lampe-campagne' ? 'lampe' : r.meuble;
+          if (p === 'inverse') { inverse = true; return; }
+          if (m === 'chaise' && p !== 'chaise-table') { p = 'chaise-table'; chaiseAncienne = true; }
+          if (PLACES[p] && MEUBLES[m]) poses[p] = m;
+        });
+      }
       rendre(); menage(); monter(); remplir();
       if (aVisiter) { aVisiter = false; visiter(); }
     }).catch(function (e) { console.warn('[cuisine]', e && e.message); if (ouverte) toast('Cuisine indisponible'); });
@@ -329,18 +346,32 @@
   }
   function placeDe(m) { for (var p in poses) if (poses[p] === m) return p; return null; }
   function role(m) { return MEUBLES[m] ? MEUBLES[m].comme || m : null; }
+  var inverse = false, chaiseAncienne = false;   /* inverse : fenêtre à droite et lampe à gauche (ligne « inverse » de patate_meubles) */
+  function px(place) { var x = PLACES[place].x; return inverse && (place === 'fenetre' || place === 'plafond') ? W - x : x; }
+  function liee(place) { return place === 'sur-meuble' ? 'plan' : place === 'chaise-table' ? 'table' : null; }   /* place qui n'existe qu'avec ce meuble */
+  function possible(place) { var r = liee(place); return !r || !!placeRole(r); }
+  function inverser() {
+    inverse = !inverse;
+    enregistrer(inverse ? [] : ['inverse'], inverse ? [{ place: 'inverse', meuble: 'inverse' }] : []);
+  }
   function placeRole(r) { for (var p in poses) if (role(poses[p]) === r) return p; return null; }
   function placesPour(m) {
-    return Object.keys(PLACES).filter(function (p) { return PLACES[p].ok.indexOf(m) >= 0 && (p !== 'sur-meuble' || placeRole('plan')); });
+    return Object.keys(PLACES).filter(function (p) { return PLACES[p].ok.indexOf(m) >= 0 && possible(p); });
   }
   function boite(place, m) {   /* rectangle du meuble posé à cette place, gardé dans l'écran */
-    var o = MEUBLES[m], x = PLACES[place].x, y = PLACES[place].y + (o.dy || 0);
+    var o = MEUBLES[m], x = px(place), y = PLACES[place].y + (o.dy || 0);
     var cote = PLACES[place].cote; if (cote && role(m) === 'table') x = cote < 0 ? 8 + o.w / 2 : W - 8 - o.w / 2;
+    var pt = place === 'chaise-table' && placeRole('table');
+    if (pt) { var bt = boite(pt, poses[pt]); x = PLACES[pt].cote < 0 ? bt.x + 8 : bt.x + bt.w - 8; y = bt.y + bt.h + 32; }
     if (place === 'sur-meuble') {
       var pp = placeRole('plan'); if (pp) { var b = boite(pp, poses[pp]); var s = MEUBLES[poses[pp]].pose; x = b.x + b.w / 2 + s.x * PLACES[pp].cote; y = b.y + s.y; }
     }
     x = Math.max(o.w / 2 + 4, Math.min(W - o.w / 2 - 4, x));
     return { x: x - o.w / 2, y: y - o.h, w: o.w, h: o.h };
+  }
+  function miroir(place) {   /* chaise 3/4 côté bord d'écran : dessinée pour une table à sa gauche */
+    var t = place === 'chaise-table' && placeRole('table');
+    return t && PLACES[t].cote < 0 ? ';scale:-1 1' : '';
   }
   function cadre(place, m) {   /* rectangle à toucher ou viser : le même pour toutes les places au sol */
     var c = PLACES[place].cadre; if (!c) return boite(place, m);
@@ -359,6 +390,9 @@
   }
   function enregistrer(retires, ajouts) {
     var c = 'couple_id=eq.' + encodeURIComponent(cid());
+    if (chaiseAncienne && poses['chaise-table']) { retires = retires.concat('chaise'); ajouts = [{ place: 'chaise-table', meuble: 'chaise' }].concat(ajouts); }   /* chaise d'avant, posée au sol en base */
+    chaiseAncienne = false;
+    if (retires.indexOf('lampe') >= 0) retires = retires.concat('lampe-campagne');   /* lampe supprimée le 19 déc */
     var suite = Promise.all(retires.map(function (m) { return sb2Delete('patate_meubles', c + '&meuble=eq.' + m); }));
     ajouts.forEach(function (a) {
       suite = suite.then(function () { return sb2Delete('patate_meubles', c + '&place=eq.' + a.place); })
@@ -380,14 +414,14 @@
     if (dessous) retires.push(dessous);
     poses[place] = m;
     if (echange) { poses[avant] = dessous; ajouts.push({ place: avant, meuble: dessous }); }
-    if (!placeRole('plan') && poses['sur-meuble']) { retires.push(poses['sur-meuble']); delete poses['sur-meuble']; }
+    ['sur-meuble', 'chaise-table'].forEach(function (p) { if (!possible(p) && poses[p]) { retires.push(poses[p]); delete poses[p]; } });
     enregistrer(retires, ajouts);
   }
   function retirer(m) {
     var p = placeDe(m); if (!p) return;
     delete poses[p];
     var r = [m];
-    if (role(m) === 'plan' && !placeRole('plan') && poses['sur-meuble']) { r.push(poses['sur-meuble']); delete poses['sur-meuble']; }
+    ['sur-meuble', 'chaise-table'].forEach(function (p) { if (!possible(p) && poses[p]) { r.push(poses[p]); delete poses[p]; } });
     enregistrer(r, []);
   }
 
@@ -503,10 +537,10 @@
     });
     var ordre = Object.keys(PLACES);
     ordre.forEach(function (pl) {
-      var me = poses[pl]; if (!me || !etat || pl === 'fenetre') return;
+      var me = poses[pl]; if (!me || !etat || pl === 'fenetre' || !possible(pl)) return;
       var b = boite(pl, me);
-      if (/^sol/.test(pl)) html += '<i class="cui-ombre" style="left:' + b.x + 'px;top:' + (b.y + b.h - 8) + 'px;width:' + b.w + 'px"></i>';
-      html += '<img class="cui-m' + (edition && !choisi && pl === ou ? ' sel' : '') + '" data-m="' + me + '" alt="' + MEUBLES[me].nom + '" src="' + IMG + MEUBLES[me].img + '.webp" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px">';
+      if (/^sol|^chaise/.test(pl)) html += '<i class="cui-ombre" style="left:' + b.x + 'px;top:' + (b.y + b.h - 8) + 'px;width:' + b.w + 'px"></i>';
+      html += '<img class="cui-m' + (edition && !choisi && pl === ou ? ' sel' : '') + '" data-m="' + me + '" alt="' + MEUBLES[me].nom + '" src="' + IMG + MEUBLES[me].img + '.webp" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px' + miroir(pl) + '">';
     });
     m.innerHTML = html;
     /* le plat choisi attend sur la table (par terre devant Yam si elle est rangée) */
@@ -532,14 +566,18 @@
         html += '<button type="button" class="cui-place" data-p="' + pl + '" aria-label="Poser ici" style="' + rect(b, 6) + '"></button>';
       });
       var ici = placeDe(choisi);
-      if (ici) html += '<img class="cui-m cui-choisi" alt="" src="' + IMG + MEUBLES[choisi].img + '.webp" style="' + rect(boite(ici, choisi), 0) + '">';
+      if (ici) html += '<img class="cui-m cui-choisi" alt="" src="' + IMG + MEUBLES[choisi].img + '.webp" style="' + rect(boite(ici, choisi), 0) + miroir(ici) + '">';
     } else if (edition) {
-      if (ou === 'sur-meuble' && !placeRole('plan')) ou = null;
+      if (ou && !possible(ou)) ou = null;
       ordre.forEach(function (pl) {
-        if (pl === 'sur-meuble' && !placeRole('plan')) return;
+        if (!possible(pl)) return;
         var me = poses[pl] || PLACES[pl].defaut, b = cadre(pl, me || PLACES[pl].ok[0]);
         html += '<button type="button" class="cui-zone' + (me ? '' : ' vide') + (pl === ou ? ' sel' : '') + '" data-a="zone" data-p="' + pl + '" aria-label="' + (me ? MEUBLES[me].nom : 'Place vide') + '" style="' + rect(b, 0) + '">' + (me ? '' : '+') + '</button>';
       });
+      if (ou === 'fenetre' || ou === 'plafond') {   /* échange de côté fenêtre / lampe */
+        var bv = boite(ou, poses[ou] || PLACES[ou].defaut || PLACES[ou].ok[0]);
+        html += '<button type="button" class="cui-x cui-inv" data-a="inverser" aria-label="Changer de côté" style="left:' + Math.max(2, bv.x - 16) + 'px;top:' + Math.max(bv.y - 22, (48 - vue.y) / vue.k) + 'px">' + I.echange + '</button>';
+      }
       if (ou && ou !== 'fenetre' && poses[ou]) {
         var bi = boite(ou, poses[ou]);
         html += '<button type="button" class="cui-x" data-a="retirer" aria-label="Retirer" style="left:' + Math.min(W - 34, bi.x + bi.w - 10) + 'px;top:' + Math.max(bi.y - 22, (48 - vue.y) / vue.k) + 'px">' + I.croix + '</button>';
@@ -649,14 +687,14 @@
       if (menu) {   /* tous les objets d'un coup : toucher en met un dans la pièce */
         html += '<div class="cui-panneau cui-grille' + (ouvert ? ' deja' : '') + '"><div class="cui-tete"><b>Objets</b><span class="cui-onglets">' + [['', 'Standard'], ['or', COURONNE + 'Premium']].map(function (t) { return '<button type="button" class="' + t[0] + '" data-a="onglet" data-v="' + t[0] + '" aria-pressed="' + (premium === !!t[0]) + '">' + t[1] + '</button>'; }).join('') + '</span><button type="button" data-a="menu">OK</button></div><div class="cui-mes">';
         GROUPES.forEach(function (gr) {   /* par zone de pose */
-          var liste = PLACES[gr[1]].ok;
+          var liste = gr[1] === 'sol-petit' ? PLACES[gr[1]].ok.concat('chaise', 'chaise-bois') : PLACES[gr[1]].ok;
           html += '<div class="cui-gr"><em role="img" aria-label="' + gr[0] + '" title="' + gr[0] + '">' + gr[2] + '</em><div data-z="' + (premium ? 'p' : '') + gr[0] + '">';
           /* rien à vendre ni à débloquer pour l'instant : des silhouettes cadenassées tiennent la place */
           if (gr[1] === 'sol-grand-1') liste = liste.filter(function (m) { return (role(m) === 'table') === (gr[3] === 'table'); });
           liste = liste.filter(function (m) { return (PREMIUM.indexOf(m) >= 0) === premium; });
           rangees(liste).forEach(function (m) {
           var o = MEUBLES[m], ici = !!placeDe(m) || (m === 'fenetre' && !poses.fenetre), sans = !ici && !placesPour(m).length;
-          html += '<button type="button" class="cui-o' + (ici ? ' on' : '') + '" data-a="mettre" data-m="' + m + '"' + (sans ? ' disabled' : '') + ' aria-label="' + (sans ? 'Sans plan' : o.nom) + '">' +
+          html += '<button type="button" class="cui-o' + (ici ? ' on' : '') + '" data-a="mettre" data-m="' + m + '"' + (sans ? ' disabled' : '') + ' aria-label="' + (sans ? (role(m) === 'chaise' ? 'Sans table' : 'Sans plan') : o.nom) + '">' +
             '<span class="rd"><img alt="" src="' + IMG + o.img + '.webp">' + (ici ? '<i>' + I.coche + '</i>' : '') + '</span></button>';
           });
           if (premium) html += FUTURS[gr[0]].slice(liste.length).map(function (d) { return '<span class="cui-o cui-futur" role="img" aria-label="Bientôt"><span class="rd"><svg viewBox="0 0 48 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="' + d + '"/></svg><u>' + I.cadenas + '</u></span></span>'; }).join('');
@@ -706,7 +744,7 @@
     el.style.setProperty('--plinthe', Math.round(7 * k) + 'px');
     el.style.setProperty('--latte', Math.round(40 * k) + 'px');
     var lp = placeRole('lampe');   /* halo de nuit : sous la lampe */
-    el.style.setProperty('--hx', Math.round(x + (lp ? PLACES[lp].x : 196) * k) + 'px');
+    el.style.setProperty('--hx', Math.round(x + (lp ? px(lp) : 196) * k) + 'px');
     el.style.setProperty('--hy', Math.round(y + 380 * k) + 'px');
     el.style.setProperty('--hr', Math.round(360 * k) + 'px');
     q('.cui-bas').style.top = (edition ? h - sb - 162 : haut) + 'px';
@@ -794,6 +832,7 @@
     if (a === 'zone') { var z = b.getAttribute('data-p'); ou = ou === z ? null : z; rendre(); return; }
     if (a === 'objet') { if (ou) poser(ou, b.getAttribute('data-m')); rendre(); return; }
     if (a === 'mettre') { mettre(b.getAttribute('data-m')); rendre(); return; }
+    if (a === 'inverser') { inverser(); rendre(); return; }
     if (a === 'retirer') { if (ou && poses[ou]) retirer(poses[ou]); rendre(); }
   }
   function nourrir() {
