@@ -720,7 +720,7 @@
       var choix = platDe(plat);
       var apercu = etat && !occupe && choix && !ferme(choix) && !repu() ? Math.min(choix.gain + (envie() === choix ? ENVIE_PLUS : 0), 100 - f) : 0;
       html = '<div class="cui-rang">' +
-          '<div class="cui-jauge" role="meter" aria-label="Faim" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + f + '">' + I.faim + '<span><i style="width:' + f + '%"></i>' + (apercu ? '<u style="left:' + f + '%;width:' + apercu + '%"></u>' : '') + '</span></div>' +
+          '<div class="cui-jauge ' + (f >= 60 ? 'plein' : f < FAIM_AILLEURS ? 'bas' : 'moyen') + '" role="meter" aria-label="Faim" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + f + '">' + I.faim + '<span><i style="width:' + f + '%"></i>' + (apercu ? '<u style="left:' + f + '%;width:' + apercu + '%"></u>' : '') + '</span></div>' +
           '<button type="button" class="cui-nourrir' + (repu() ? ' repu" aria-disabled="true' : '') + '" data-a="nourrir"' + (occupe || !etat || (!plat && !repu()) ? ' disabled' : '') + '>Nourrir</button>' +
         '</div><div class="cui-panneau cui-plats">';
       var fav = favoris(), avant = PLATS.filter(function (d) { return fav.indexOf(d.id) >= 0; });
