@@ -96,8 +96,8 @@
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
     'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
     'sur-meuble': { x: 55, y: 418, ok: ['miel', 'mixeur', 'miel-campagne', 'corbeille'] },   /* suit le plan de travail */
-    'sol-petit': { x: 46, y: 625, cadre: { w: 86, h: 145 }, ok: ['tabouret', 'panier', 'robot', 'tabouret-campagne'] },
-    'sol-moyen': { x: 332, y: 625, cadre: { w: 86, h: 145 }, ok: ['panier', 'tabouret', 'robot', 'tabouret-campagne'] }
+    'sol-petit': { x: 46, y: 625, ok: ['tabouret', 'panier', 'robot', 'tabouret-campagne'] },
+    'sol-moyen': { x: 332, y: 625, ok: ['panier', 'tabouret', 'robot', 'tabouret-campagne'] }
   };
   /* « Mes objets » : icône de la zone (nom pour la lecture d'écran), et une place dont la liste donne ses objets ; une ligne par zone */
   var GROUPES = [
@@ -127,7 +127,6 @@
     coeur: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5C6 16.500 2.500 13 2.500 8.800a4.800 4.800 0 0 1 9.500-1 4.800 4.800 0 0 1 9.500 1c0 4.200-3.500 7.700-9.500 11.700z"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',
     assiette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4.500"/></svg>',
-    echange: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>',
     croix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     coche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7"/></svg>'
   };
@@ -194,7 +193,6 @@
       etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1,
         xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
       if (window.yamP3dStade) window.yamP3dStade();   /* stade bébé : tenue de la patate limitée */
-      if (!plat) plat = d.pieces >= 3 ? 'soupe' : 'bouillie';
       return sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&select=place,meuble');
     }).then(function (rows) {
       if (Array.isArray(rows)) {
@@ -373,11 +371,6 @@
     var t = place === 'chaise-table' && placeRole('table');
     return t && PLACES[t].cote < 0 ? ';scale:-1 1' : '';
   }
-  function cadre(place, m) {   /* rectangle à toucher ou viser : le même pour toutes les places au sol */
-    var c = PLACES[place].cadre; if (!c) return boite(place, m);
-    var x = Math.max(c.w / 2 + 4, Math.min(W - c.w / 2 - 4, PLACES[place].x));
-    return { x: x - c.w / 2, y: PLACES[place].y - c.h, w: c.w, h: c.h };
-  }
   function mettre(m) {   /* depuis « Mes objets » : sa place libre, sinon la première ; la table remplace la table */
     var p = MEUBLES[m].fixe ? 'fenetre' : placeDe(m);
     if (!p) {
@@ -547,37 +540,35 @@
     var img = q('.cui-plat'), d = PLATS.filter(function (x) { return x.id === plat; })[0];
     if (d && d.img && !occupe) {
       var t = placeRole('table'), bt = t ? boite(t, poses[t]) : null;
-      var neuf = img.getAttribute('data-d') && img.getAttribute('data-d') !== d.id;
+      var neuf = img.hasAttribute('data-d') && img.getAttribute('data-d') !== d.id;
       img.src = IMG + d.img + '.webp'; img.hidden = false; img.setAttribute('data-d', d.id);
       if (neuf && img.animate) img.animate([{ transform: 'translateY(-16px) scale(1.35)', opacity: 0 }, { transform: 'translateY(0) scale(.92)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' });
       var so = bt ? MEUBLES[poses[t]].pose : { k: 0.62 };
       var cx = bt ? bt.x + bt.w / 2 + so.x : 260, bas = bt ? bt.y + so.y : 616;
       img.style.width = (54 * so.k) + 'px'; img.style.height = (56 * so.k) + 'px';
       img.style.left = (cx - 27 * so.k) + 'px'; img.style.top = (bas - 56 * so.k) + 'px';
-    } else img.hidden = true;
+    } else { img.hidden = true; if (!d) img.setAttribute('data-d', ''); }
     q('.cui-nuit').classList.toggle('sans-lampe', !placeRole('lampe'));
     /* édition : toucher une place (vides marquées +) ; en glissant, voile et places possibles */
     var dessus = q('.cui-dessus'); html = '';
     if (edition && choisi) {
       html += '<div class="cui-voile"></div>';
       placesPour(choisi).forEach(function (pl) {
-        if (pl === placeDe(choisi)) return;
-        var b = cadre(pl, poses[pl] || choisi);   /* place occupée : le cadre entoure le meuble qui y est */
+        if (pl === placeDe(choisi) || (g && pl === g.cote)) return;
+        var b = boite(pl, poses[pl] || choisi);   /* place occupée : le cadre entoure le meuble qui y est */
         html += '<button type="button" class="cui-place" data-p="' + pl + '" aria-label="Poser ici" style="' + rect(b, 6) + '"></button>';
       });
+      if (g && g.cote) html += '<button type="button" class="cui-place" data-p="' + autreCote(g.cote) + '" aria-label="Poser ici" style="' + rect(boiteCote(autreCote(g.cote)), 6) + '"></button>';
       var ici = placeDe(choisi);
       if (ici) html += '<img class="cui-m cui-choisi" alt="" src="' + IMG + MEUBLES[choisi].img + '.webp" style="' + rect(boite(ici, choisi), 0) + miroir(ici) + '">';
     } else if (edition) {
       if (ou && !possible(ou)) ou = null;
       ordre.forEach(function (pl) {
         if (!possible(pl)) return;
-        var me = poses[pl] || PLACES[pl].defaut, b = cadre(pl, me || PLACES[pl].ok[0]);
+        var me = poses[pl] || PLACES[pl].defaut, b = boite(pl, me || PLACES[pl].ok[0]);
+        if (!me && /^sol-(petit|moyen)$/.test(pl)) b = { x: PLACES[pl].x - 31, y: PLACES[pl].y - 62, w: 62, h: 62 };
         html += '<button type="button" class="cui-zone' + (me ? '' : ' vide') + (pl === ou ? ' sel' : '') + '" data-a="zone" data-p="' + pl + '" aria-label="' + (me ? MEUBLES[me].nom : 'Place vide') + '" style="' + rect(b, 0) + '">' + (me ? '' : '+') + '</button>';
       });
-      if (ou === 'fenetre' || ou === 'plafond') {   /* échange de côté fenêtre / lampe */
-        var bv = boite(ou, poses[ou] || PLACES[ou].defaut || PLACES[ou].ok[0]);
-        html += '<button type="button" class="cui-x cui-inv" data-a="inverser" aria-label="Changer de côté" style="left:' + Math.max(2, bv.x - 16) + 'px;top:' + Math.max(bv.y - 22, (48 - vue.y) / vue.k) + 'px">' + I.echange + '</button>';
-      }
       if (ou && ou !== 'fenetre' && poses[ou]) {
         var bi = boite(ou, poses[ou]);
         html += '<button type="button" class="cui-x" data-a="retirer" aria-label="Retirer" style="left:' + Math.min(W - 34, bi.x + bi.w - 10) + 'px;top:' + Math.max(bi.y - 22, (48 - vue.y) / vue.k) + 'px">' + I.croix + '</button>';
@@ -636,7 +627,7 @@
     else { if (f.length >= FAVORIS) { toast(FAVORIS + ' favoris au plus'); return; } f.push(d.id); }
     etat.favoris = f;
     rpc('patate_favoris', { p_liste: f }).catch(function () { toast('Changement non enregistré'); charger(); });
-    if (f.indexOf(plat) < 0) plat = f[0] || 'bouillie';   /* sans favori, la bouillie reste servie par « Nourrir » */
+    if (f.indexOf(plat) < 0) plat = null;
     rendre();
   }
 
@@ -649,7 +640,7 @@
       var apercu = etat && !occupe && choix && !ferme(choix) && !repu() ? Math.min(choix.gain + (envie() === choix ? ENVIE_PLUS : 0), 100 - f) : 0;
       html = '<div class="cui-rang">' +
           '<div class="cui-jauge" role="meter" aria-label="Faim" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + f + '">' + I.faim + '<span><i style="width:' + f + '%"></i>' + (apercu ? '<u style="left:' + f + '%;width:' + apercu + '%"></u>' : '') + '</span></div>' +
-          '<button type="button" class="cui-nourrir' + (repu() ? ' repu" aria-disabled="true' : '') + '" data-a="nourrir"' + (occupe || !etat ? ' disabled' : '') + '>Nourrir</button>' +
+          '<button type="button" class="cui-nourrir' + (repu() ? ' repu" aria-disabled="true' : '') + '" data-a="nourrir"' + (occupe || !etat || (!plat && !repu()) ? ' disabled' : '') + '>Nourrir</button>' +
         '</div><div class="cui-panneau cui-plats">';
       var fav = favoris(), avant = PLATS.filter(function (d) { return fav.indexOf(d.id) >= 0; });
       /* toujours 4 places : les places libres montrent les prochains plats à débloquer */
@@ -753,6 +744,9 @@
 
   /* ---------- glisser-déposer (édition) : un meuble de la pièce ou de la liste, lâché sur une place ---------- */
   var g = null, finGlisse = 0;
+  /* fenêtre et lampe : glissées sur la place de l'autre, elles changent de côté */
+  function autreCote(pl) { return pl === 'fenetre' ? 'plafond' : 'fenetre'; }
+  function boiteCote(pl) { return boite(pl, poses[pl] || PLACES[pl].defaut || PLACES[pl].ok[0]); }
   function point(e) {   /* position du doigt dans le repère 393 x 852 */
     var r = q('.cui-dessus').parentNode.getBoundingClientRect(), k = r.width / W || 1;
     return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
@@ -761,17 +755,18 @@
   function prendre(e) {
     if (g && g.actif) return;
     g = null; if (!edition || e.isPrimary === false) return;
-    var t = e.target, c = t.closest ? t.closest('.cui-o, .cui-x, .cui-haut, .cui-bas') : null, m = null, p = point(e), pl;
+    var t = e.target, c = t.closest ? t.closest('.cui-o, .cui-x, .cui-haut, .cui-bas') : null, m = null, p = point(e), pl, ici = null;
     if (c) { if (c.classList.contains('cui-o') && !c.disabled && !t.closest('.cui-grille')) m = c.getAttribute('data-m'); }
-    else for (pl in PLACES) if (poses[pl] && pl !== 'fenetre' && dans(p, boite(pl, poses[pl]), 0)) m = poses[pl];   /* le dernier = le plus devant (miel sur le plan) */
-    if (m && !MEUBLES[m].fixe) g = { m: m, id: e.pointerId, x: e.clientX, y: e.clientY, p: p, liste: !!c, actif: false };
+    else for (pl in PLACES) { var me = poses[pl] || PLACES[pl].defaut; if (me && dans(p, boite(pl, me), 0)) { m = me; ici = pl; } }   /* le dernier = le plus devant (miel sur le plan) */
+    if (m && !(c && MEUBLES[m].fixe)) g = { m: m, id: e.pointerId, x: e.clientX, y: e.clientY, p: p, liste: !!c, actif: false, cote: ici === 'fenetre' || ici === 'plafond' ? ici : null };
   }
   function cibleSous(p) {   /* place visée : celle dont le cadre contient le doigt, la plus proche */
+    if (g.cote) return dans(p, boiteCote(autreCote(g.cote)), 10) ? autreCote(g.cote) : null;
     var mieux = null, dist = 1e9, ici = placeDe(g.m);
     placesPour(g.m).forEach(function (pl) {
       if (pl === ici) return;
-      var b = cadre(pl, poses[pl] || g.m), d = Math.hypot(p.x - b.x - b.w / 2, p.y - b.y - b.h / 2);
-      if (dans(p, b, 24) && d < dist) { dist = d; mieux = pl; }
+      var b = boite(pl, poses[pl] || g.m), d = Math.hypot(p.x - b.x - b.w / 2, p.y - b.y - b.h / 2);
+      if (dans(p, b, 10) && d < dist) { dist = d; mieux = pl; }
     });
     return mieux;
   }
@@ -783,7 +778,7 @@
       /* depuis la liste rapide : de côté on la fait défiler, vers le haut on tire l'objet */
       if (g.liste && Math.abs(e.clientX - g.x) >= Math.abs(e.clientY - g.y)) { g = null; return; }
       try { el.setPointerCapture(g.id); } catch (x) {}
-      var ici = placeDe(g.m), b = ici && !g.liste ? boite(ici, g.m) : null;
+      var ici = g.cote || placeDe(g.m), b = ici && !g.liste ? boite(ici, g.m) : null;
       g.dx = b ? g.p.x - b.x : o.w / 2; g.dy = b ? g.p.y - b.y : o.h / 2;
       choisi = g.m; rendre(); g.actif = true;
       var avant = q('.cui-choisi'); if (avant) avant.style.opacity = '.35';
@@ -798,10 +793,11 @@
   }
   function lacher(e) {
     if (!g || e.pointerId !== g.id) return;
-    var fait = g.actif, vise = fait && e.type === 'pointerup' ? cibleSous(point(e)) : null, m = g.m;
+    var fait = g.actif, vise = fait && e.type === 'pointerup' ? cibleSous(point(e)) : null, m = g.m, cote = g.cote;
     g = null; if (!fait) return;
     finGlisse = Date.now();
-    if (vise) { poser(vise, m); ou = vise; }
+    if (vise && cote) { inverser(); ou = null; }
+    else if (vise) { poser(vise, m); ou = vise; }
     choisi = null; rendre();
   }
 
@@ -825,14 +821,13 @@
     if (a === 'plat') {
       var d = platDe(b.getAttribute('data-d'));
       if (ferme(d)) { toast('Au niveau ' + d.niv); return; }
-      plat = d.id; rendre(); return;
+      plat = plat === d.id ? null : d.id; rendre(); return;
     }
     if (a === 'nourrir') { nourrir(); return; }
     if (a === 'net') { nettoyer(b); return; }
     if (a === 'zone') { var z = b.getAttribute('data-p'); ou = ou === z ? null : z; rendre(); return; }
     if (a === 'objet') { if (ou) poser(ou, b.getAttribute('data-m')); rendre(); return; }
     if (a === 'mettre') { mettre(b.getAttribute('data-m')); rendre(); return; }
-    if (a === 'inverser') { inverser(); rendre(); return; }
     if (a === 'retirer') { if (ou && poses[ou]) retirer(poses[ou]); rendre(); }
   }
   function nourrir() {
@@ -843,7 +838,7 @@
     var depart = q('.cui-plat');
     rpc('patate_nourrir', { p_plat: d.id }).then(function (r) {
       etat.faim = r.faim; etat.t = maintenant(); etat.pieces = r.pieces;
-      if (r.envie) { etat.envie = null; envieDite = ''; if (favoris().indexOf(d.id) < 0) plat = favoris()[0] || 'bouillie'; }   /* le plat de l'envie quitte la barre */
+      if (r.envie) { etat.envie = null; envieDite = ''; if (favoris().indexOf(d.id) < 0) plat = null; }   /* le plat de l'envie quitte la barre */
       if (!r.ok) {
         occupe = false; rendre();
         if (r.raison === 'pieces') toast('Pas assez de pièces');
@@ -1067,7 +1062,7 @@
     veiller(null);
     if (!el) construire(o.hote);
     g = null;
-    ouverte = true; menu = false; edition = false; choisi = null; ou = null; occupe = false;
+    ouverte = true; plat = null; menu = false; edition = false; choisi = null; ou = null; occupe = false;
     el.classList.add('active'); paliers(false); passage(''); aVisiter = true;
     var s = q('.cui-slot');
     if (secours && secours.parentNode === s) s.removeChild(secours);
