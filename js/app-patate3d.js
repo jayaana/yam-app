@@ -70,7 +70,7 @@
   function oblig(k) { return k === 'tet' && bebe(); }
   function stade(t) { if (!bebe()) return t; Object.keys(CAT).forEach(function (k) { if (t[k] && !permis(k)) enlever(t, k); }); if (!t.tet) enfiler(t, 'tet'); return t; }
   window.yamP3dStade = function () { majTenue(); if (panelOpen) renderPanel(); try { document.dispatchEvent(new Event('yam-stade')); } catch (e) {} };   /* niveau connu ou changé (app-cuisine.js) */
-  window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever, permis: permis, oblig: oblig, niv: function () { return (window.yamCuisine && window.yamCuisine.enfant) || 2; },
+  window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever, permis: permis, oblig: oblig, niv: function () { return (window.yamCuisine && window.yamCuisine.enfant) || 3; },
     lire: function () { return stade(tenueGet()); },
     ecrire: function (t) { tenueSet(t); majTenue(); if (panelOpen) renderPanel(); } };   /* menu de la Maison (js/app-mascotte.js) */
   var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1, cqe_coque: 0, cqe_coussin: 1, bon_corps: 0, bon_revers: 1, bon_dessous: 2, bon_pompon: 3, bav_bord: 1, bav_lien: 2, bav_piq: 3, tet_corps: 0, tet_bouton: 1, tet_anneau: 2 };   /* bavoir (18 déc) : bavette crème et imprimé fixes, seuls biais et sangle prennent la couleur */   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */

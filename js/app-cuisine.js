@@ -1,6 +1,6 @@
 /* ============================================================
    app-cuisine.js — la cuisine de la patate (onglet « Cuisine » du salon, js/app-maison-labo.js)
-   Faim, repas, pièces, meubles à emplacements fixes, phrases de l'IA gardées en réserve.
+   Faim, repas, pièces, meubles à emplacements fixes.
    Serveur : fonctions patate_etat / patate_nourrir, tables patate_meubles / patate_besoins (backend-prive/cuisine-*.sql).
    Positions de la scène : celles des maquettes validées (écran 393 x 852).
    ============================================================ */
@@ -18,7 +18,7 @@
     ['lasagnes', 'Lasagnes', 35, 8, 50, 'lasagnes'], ['gaufres', 'Gaufres', 40, 8, 50, 'gaufres'], ['mangue', 'Mangue', 45, 2, 15, 'mangue'],
     ['gateau', 'Gâteau', 50, 8, 50, 'gateau']
   ].forEach(function (x) { PLATS.push({ id: x[0], nom: x[1], niv: x[2], prix: x[3], gain: x[4], img: x[5] }); });
-  var ENFANT = 2;   /* 18 déc : Bébé au niveau 1 seulement ; Bébé avant, Enfant à partir de ce niveau */
+  var ENFANT = 3;   /* 19 déc : Bébé aux niveaux 1 et 2 ; Bébé avant, Enfant à partir de ce niveau */
   function niveau() { return (etat && etat.niveau) || 1; }
   function ferme(d) { return d.niv > niveau(); }
   function platDe(id) { return PLATS.filter(function (x) { return x.id === id; })[0]; }
@@ -193,6 +193,8 @@
       etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1,
         xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
       if (window.yamP3dStade) window.yamP3dStade();   /* stade bébé : tenue de la patate limitée */
+      if (ouverte && xpVue !== null && etat.xp > xpVue) gainXp(etat.xp - xpVue, xpVue);   /* repas, envie... */
+      xpVue = Math.max(etat.xp, xpVue || 0);
       return sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&select=place,meuble');
     }).then(function (rows) {
       if (Array.isArray(rows)) {
@@ -204,7 +206,7 @@
           if (PLACES[p] && MEUBLES[m]) poses[p] = m;
         });
       }
-      rendre(); menage(); monter(); remplir();
+      rendre(); menage(); monter();
       if (aVisiter) { aVisiter = false; visiter(); }
     }).catch(function (e) { console.warn('[cuisine]', e && e.message); if (ouverte) toast('Cuisine indisponible'); });
   }
@@ -216,15 +218,18 @@
     rpc('patate_visite').then(function (r) {
       if (!ouverte || !r) return;
       if (r.pieces > 0) gain(r.pieces);
-      if (r.xp > 0) gain(r.xp, '.cui-niv', ' XP');
+      if (r.xp > 0 && etat) {   /* les pièces d'abord, l'XP ensuite */
+        var depuis = etat.xp; xpAnim = depuis; xpVue = depuis + r.xp;
+        setTimeout(function () { if (ouverte) gainXp(r.xp, depuis); else xpAnim = null; }, r.pieces > 0 ? 2300 : 0);
+      }
       if (r.xp > 0 && u) passage('Coucou ' + (u.role === 'boy' ? 'Papa' : 'Maman') + ' 😄');   /* premier passage du jour */
-      if (r.xp > 0 || r.pieces > 0) setTimeout(charger, 1700);
+      if (r.xp > 0 || r.pieces > 0) setTimeout(charger, 4500);
     }).catch(function (e) { console.warn('[cuisine] passage', e && e.message); });
   }
   function passage(t) {   /* dit par Yam, après la bulle en cours */
     clearTimeout(passageT); passageFin = 0;
     if (!t || !ouverte) return;
-    if (!q('.cui-bulle').hidden) { passageT = setTimeout(passage, 500, t); return; }
+    if (!q('.cui-bulle').hidden || fetePrevue()) { passageT = setTimeout(passage, 500, t); return; }
     passageFin = Date.now() + 5000; bulle(t, 5000);
   }
 
@@ -273,6 +278,19 @@
     var p3 = window.yamP3d;
     if (p3) { if (p3.fete) p3.fete(); else if (p3.joie) p3.joie(); }
   }
+  function grandeFete() {   /* niveau gagné : trois vagues d'étoiles et une pluie de confettis pendant une vingtaine de secondes */
+    var c = q('.cui-eclats'), w = el.clientWidth, h = el.clientHeight, i, COUL = ['#f08269', '#fac446', '#7fbf6a', '#6ec3e0', '#ff9fb4', '#fff7ee'];
+    propre(); setTimeout(function () { if (ouverte) propre(); }, 2300); setTimeout(function () { if (ouverte) propre(); }, 4600);
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    for (i = 0; i < 110; i++) {
+      var e = document.createElement('i'), d = Math.random() * 90 - 45; e.className = 'cui-confetti';
+      e.style.left = (Math.random() * w) + 'px'; e.style.background = COUL[i % COUL.length]; c.appendChild(e);
+      if (!e.animate) { c.removeChild(e); continue; }
+      e.animate([{ transform: 'translate(0,0) rotate(0deg) rotateX(0deg)', opacity: 1 }, { opacity: 1, offset: 0.85 },
+        { transform: 'translate(' + d + 'px,' + (h * 0.9) + 'px) rotate(' + d * 12 + 'deg) rotateX(' + (720 + d * 8) + 'deg)', opacity: 0 }],
+        { duration: 3000 + Math.random() * 1500, delay: Math.random() * 3800, iterations: 5, easing: 'cubic-bezier(.3,.4,.7,1)', fill: 'backwards' }).onfinish = function (ev) { var n = ev.target.effect.target; if (n.parentNode) n.parentNode.removeChild(n); };
+    }
+  }
   /* ---------- niveaux : une courte scène, une fois par téléphone, les montées multiples regroupées ---------- */
   function monter() {
     if (!ouverte || occupe || !etat) return;
@@ -281,30 +299,59 @@
     if (n === vu) return;
     try { localStorage.setItem(k, n); } catch (e) {}
     if (n < vu) return;
-    if (vu < ENFANT && n >= ENFANT) dernier = 0;   /* nouvelle voix : ses phrases tout de suite (remplir suit) */
     var nouveaux = PLATS.filter(function (d) { return d.niv > vu && d.niv <= n; }).map(function (d) { return d.nom; });
-    propre();
+    var total = 0; for (var i = vu + 1; i <= n; i++) total += cadeauNiv(i);
+    clearTimeout(gagneT); gagneT = 0;
+    ecrire('gain_niv', { n: n, p: total, plats: nouveaux.join(', ') });
+    ecrire('cadeaux', (lire('cadeaux') || []).concat({ t: maintenant(), n: n, p: total }).slice(-6));
+    montrerNiveau(q('.cui-niv'));
+    grandeFete();
+    setTimeout(function () { if (ouverte) gain(total, null, true); }, 1500);   /* les pièces offertes par le niveau */
     var apres = Math.max(0, passageFin - Date.now());   /* ne pas couper le mot du passage */
-    setTimeout(function () { if (ouverte) bulle('Niveau ' + n + ' !' + (nouveaux.length ? ' Nouveau : ' + nouveaux.join(', ') : ''), 4000); }, apres);
-    if (vu < ENFANT && n >= ENFANT) {   /* passage Bébé → Enfant : le premier mot, après l'annonce */
-      var moi = user() && user().pseudo;
-      setTimeout(function () { if (ouverte) bulle((moi ? moi + ' ! ' : '') + 'Je sais parler !', 5000); }, apres + 4200);
-    }
+    var moi = user() && user().pseudo, mots = ['Niv. ' + n + ' ! 🎉🥳'];
+    if (nouveaux.length) mots.push('Nouveau : ' + nouveaux.join(', ') + ' 😋');
+    if (vu < ENFANT && n >= ENFANT) mots.push((moi ? moi + ' ! ' : '') + 'Je sais parler ! 🥰');   /* passage Bébé → Enfant : le premier mot */
+    reciter(mots.concat(mots), apres);   /* chaque phrase dite deux fois */
+    if (nouveaux.length) ecrire('tousNeuf', 1);
+    ecrire('neufs', (lire('neufs') || []).concat(PLATS.filter(function (d) { return d.niv > vu && d.niv <= n; }).map(function (d) { return d.id; })));
+    rendreBas();
   }
+  /* la parole de Yam se met en pause tant qu'un panneau est ouvert (liste des plats, modification, niveaux, gains) */
+  var recit = [], courant = null, enAttente = null, suivant = 0, parole = 0;
+  function panneau2() { return menu || edition || !q('.cui-paliers').hidden; }
+  function fetePrevue() { return !!(courant || recit.length); }
+  function taire() { recit = []; courant = enAttente = null; clearInterval(parole); parole = 0; }
+  function veiller2() { if (!parole) parole = setInterval(tourParole, 200); }
+  function tourParole() {
+    if (!ouverte) { taire(); return; }
+    var t = Date.now(), b = q('.cui-bulle');
+    if (panneau2()) {   /* la phrase coupée sera redite en entier */
+      if (courant) { if (t < suivant) recit.unshift(courant); courant = null; }
+      if (!b.hidden) bulle('');
+      suivant = t + 400; return;
+    }
+    if (t < suivant) return;
+    courant = null;
+    if (recit.length) { courant = recit.shift(); suivant = t + 3400; bulle(courant, 3000, true); }
+    else if (enAttente) { var x = enAttente; enAttente = null; bulle(x[0], x[1]); }
+    else { clearInterval(parole); parole = 0; }
+  }
+  function reciter(mots, attente) { taire(); recit = mots.slice(); suivant = Date.now() + attente; veiller2(); tourParole(); }
   function nettoyer(b) {
     var id = +b.getAttribute('data-id');
     if (b.disabled || !saletes.some(function (s) { return +s.id === id; })) return;
     b.disabled = true;
+    var zr = b.getBoundingClientRect(), zp = el.getBoundingClientRect(), ici = [zr.left + zr.width / 2 - zp.left, zr.top + zr.height / 2 - zp.top];   /* les pièces partent d'ici */
     saletes = saletes.filter(function (s) { return +s.id !== id; });
     eclats(b);
-    if (!saletes.length) { propre(); bulle('Tout propre !', 2600); }
+    if (!saletes.length) { propre(); bulle('Tout propre ! ✨', 3500); }
     var oter = function () { if (b.parentNode) b.parentNode.removeChild(b); };
     if (b.animate) b.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.3 }, { transform: 'scale(0)', opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = oter;
     else oter();
     rpc('patate_nettoyer', { p_id: id }).then(function (r) {
       if (etat) etat.pieces = r.pieces;
       q('.cui-solde b').textContent = r.pieces;
-      if (r.gagne > 0) gain(r.gagne);
+      if (r.gagne > 0) gain(r.gagne, null, true, ici);
     }).catch(function () { toast('Connexion impossible'); menage(); });
   }
   function ecouter() {
@@ -325,7 +372,7 @@
   function theme(m) { return /campagne/.test(m) ? 1 : /contemporain|corbeille/.test(m) ? 3 : MODERNE.indexOf(m) >= 0 ? 2 : 0; }
   function rangees(liste) { return liste.slice().sort(function (a, b) { return theme(a) - theme(b); }); }
   /* à la souris, les lignes se font défiler en les tirant ou à la molette (au doigt : défilement natif) */
-  var RANGS = '.cui-gr > div, .cui-liste', defile = null;
+  var RANGS = '.cui-gr > div, .cui-liste, .cui-frise', defile = null;
   function saisirRang(e) {
     var r = e.pointerType === 'mouse' && e.button === 0 && e.target.closest(RANGS);
     defile = r ? { r: r, x: e.clientX, y: e.clientY, s: r.scrollLeft, actif: false } : null;
@@ -442,7 +489,7 @@
       '<div class="cui-bulle" hidden></div>' +
       '<div class="cui-haut">' +
         '<button type="button" class="cui-niv" data-a="niveaux" aria-expanded="false" hidden><b></b><span><i></i></span></button>' +
-        '<div class="cui-solde" aria-label="Pièces">' + I.piece + '<b></b></div>' +
+        '<button type="button" class="cui-solde" data-a="argent" aria-label="Pièces" aria-expanded="false">' + I.piece + '<b></b></button>' +
         '<button type="button" class="cui-rond cui-crayon" data-a="edition" aria-label="Modifier la pièce">' + I.crayon + '</button>' +
       '</div>' +
       '<div class="cui-paliers" role="dialog" aria-label="Niveaux" hidden></div>' +
@@ -467,17 +514,16 @@
   }
 
   /* ---------- niveaux en grand : la bulle s'étire, les grands plats à égale distance, le stade écrit à côté de l'XP ---------- */
-  var PALIERS = [[9, 'Gratin', 'gratin'], [15, 'Tarte', 'tarte'], [26, 'Pizza', 'pizza'], [35, 'Lasagnes', 'lasagnes'], [50, 'Gâteau', 'gateau']];
-  function avancee() {   /* 0 à 100 sur la grande barre */
-    var n = etat.niveau + (etat.xpSuite ? Math.max(0, Math.min(1, (etat.xp - etat.xpDebut) / (etat.xpSuite - etat.xpDebut))) : 0);
-    var pts = PALIERS.map(function (p, i) { return [p[0], (i + 0.5) * 100 / PALIERS.length]; });
-    var lv = 1, x = 0;
-    for (var i = 0; i < pts.length; i++) {
-      var l = pts[i][0], px = pts[i][1];
-      if (n <= l) return x + (px - x) * (n - lv) / (l - lv);
-      lv = l; x = px;
+  var PAS = 72;   /* largeur d'un niveau sur la frise : la barre avance à vue d'œil avec l'XP */
+  function frise() {
+    var n = etat.niveau, f = etat.xpSuite ? Math.max(0, Math.min(1, (etat.xp - etat.xpDebut) / (etat.xpSuite - etat.xpDebut))) : 0;
+    var html = '<div class="cui-frise"><div style="width:' + 50 * PAS + 'px"><span style="width:' + 49 * PAS + 'px"><i style="width:' + (n - 1 + f) * PAS + 'px"></i></span><ul>';
+    for (var l = 1; l <= 50; l++) {
+      var plats = PLATS.filter(function (d) { return d.niv === l; }), d = plats[plats.length - 1];
+      html += '<li class="' + (n >= l ? 'ok' : '') + (n === l ? ' ici' : '') + '"><span class="rd">' + (d ? '<img alt="" src="' + IMG + d.img + '.webp">' : I.piece) + '</span><b>' + l + '</b>' +
+        plats.map(function (x) { return '<em>' + x.nom + '</em>'; }).join('') + (l > 1 ? '<small>+' + cadeauNiv(l) + I.piece + '</small>' : '') + '</li>';
     }
-    return 100;
+    return html + '</ul></div></div>';
   }
   /* le « i » des niveaux : les façons de gagner de l'XP (celles du serveur, puis celles prévues) */
   var aide = false;
@@ -485,31 +531,66 @@
   var XP_BIENTOT = [['Laver, jouer, soigner', '+1 à 6'], ['Quêtes du jour', '+5 à 20'], ['Quêtes de la semaine', '+30 à 80'],
     ['Chapitres de l’histoire', '+50'], ['Fêtes et anniversaires', '+20 à 50']];
   function facons(liste) { return '<ul>' + liste.map(function (x) { return '<li><span>' + x[0] + '</span><b>' + x[1] + ' XP</b></li>'; }).join('') + '</ul>'; }
+  /* ---------- niveau gagné (la bulle clignote jusqu'au toucher) et derniers gains de pièces ---------- */
+  var panneau = 'niv', fete = null, gains = null;
+  function cadeauNiv(n) { return 10 + (n % 5 ? 0 : 20) + (n % 10 ? 0 : 30); }
+  function lire(k) { try { return JSON.parse(localStorage.getItem('yam_cui_' + k + '_' + cid())); } catch (e) { return null; } }
+  function ecrire(k, v) { try { localStorage.setItem('yam_cui_' + k + '_' + cid(), JSON.stringify(v)); } catch (e) {} }
+  function jourDe(t) { return new Date(t).toLocaleDateString('en-CA', { timeZone: (etat && etat.fuseau) || 'Europe/Paris' }); }
+  function quand(j) {
+    if (j === jourDe(maintenant())) return 'Aujourd’hui';
+    if (j === jourDe(maintenant() - 86400000)) return 'Hier';
+    return new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  }
+  function chargerGains() {   /* repas, ménage, passage du jour (base) et cadeaux de niveau (ce téléphone), groupés par jour */
+    var f = 'couple_id=eq.' + encodeURIComponent(cid());
+    function lignes(t, x) { return sb2Fetch(t, f + x).then(function (l) { return Array.isArray(l) ? l : []; }); }
+    Promise.all([
+      lignes('patate_soins', '&pieces=gt.0&select=pieces,created_at&order=created_at.desc&limit=30'),
+      lignes('couple_actions', '&type=eq.menage&select=ref,created_at&order=created_at.desc&limit=30'),
+      lignes('patate_visites', '&select=jour&order=jour.desc&limit=14')
+    ]).then(function (l) {
+      var g = {};
+      function ajouter(nom, j, n, rang) { var k = j + nom; if (!g[k]) g[k] = { nom: nom, j: j, n: 0, rang: rang }; g[k].n += n; if (rang > g[k].rang) g[k].rang = rang; }
+      l[0].forEach(function (x) { var t = Date.parse(x.created_at); ajouter('Repas', jourDe(t), x.pieces, t % 86400000 + 1); });
+      l[1].forEach(function (x) { var t = Date.parse(x.created_at); ajouter('Ménage', jourDe(t), x.ref === 'toile' ? 2 : 1, t % 86400000 + 1); });
+      l[2].forEach(function (x) { var k = x.jour + 'Passage du jour'; if (!g[k]) g[k] = { nom: 'Passage du jour', j: x.jour, n: 20, rang: 0 }; });
+      (lire('cadeaux') || []).forEach(function (x) { ajouter('Niv. ' + x.n, jourDe(x.t), x.p, x.t % 86400000 + 1); });
+      gains = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.j === b.j ? b.rang - a.rang : (a.j < b.j ? 1 : -1); }).slice(0, 6);
+      rendrePaliers();
+    });
+  }
   function rendrePaliers(p) {
     p = p || q('.cui-paliers');
     if (p.hidden || !etat) return;
-    var suivant = PLATS.filter(ferme).sort(function (a, b) { return a.niv - b.niv; })[0];
-    var n = etat.niveau + 1, cadeau = 10 + (n % 5 ? 0 : 20) + (n % 10 ? 0 : 30);
-    var html = '<div class="cui-pal-tete"><b>Niveau ' + etat.niveau + '</b><span>' + (etat.xpSuite ? (etat.xp - etat.xpDebut) + ' / ' + (etat.xpSuite - etat.xpDebut) + ' XP' : 'Maximum') + ' - Stade : ' + (etat.niveau < ENFANT ? 'Bébé' : 'Enfant') + '</span>' +
+    p.classList.toggle('argent', panneau === 'argent');
+    var fermer = '<button type="button" data-a="' + (panneau === 'argent' ? 'argent' : 'niveaux') + '" aria-label="Fermer">' + I.croix + '</button></div>';
+    if (panneau === 'argent') {
+      p.innerHTML = '<div class="cui-pal-tete"><b>' + etat.pieces + '</b><span>' + I.piece + '</span>' + fermer + '<div class="cui-pal-aide">' +
+        (gains === null ? '' : gains.length ? '<ul>' + gains.map(function (x) { return '<li><span>' + x.nom + ' <small>' + quand(x.j) + '</small></span><b>+' + x.n + '</b></li>'; }).join('') + '</ul>' : '<h4>Aucun gain pour le moment</h4>') + '</div>';
+      return;
+    }
+    var html = '<div class="cui-pal-tete"><b>Niv. ' + etat.niveau + '</b><span>' + (etat.xpSuite ? (etat.xp - etat.xpDebut) + ' / ' + (etat.xpSuite - etat.xpDebut) + ' XP' : 'Maximum') + ' - Stade : ' + (etat.niveau < ENFANT ? 'Bébé' : 'Enfant') + '</span>' +
       '<button type="button" data-a="aide" aria-label="Comment gagner de l’XP" aria-pressed="' + aide + '">' + I.info + '</button>' +
-      '<button type="button" data-a="niveaux" aria-label="Fermer">' + I.croix + '</button></div>';
+      fermer;
+    if (fete) html += '<p class="cui-pal-mot fete"><b>Niv. ' + fete.n + ' atteint !</b><span>+' + fete.p + I.piece + (fete.plats ? ' - ' + fete.plats : '') + '</span></p>';
     if (aide) { p.innerHTML = html + '<div class="cui-pal-aide">' + facons(XP) + '<h4>Bientôt</h4>' + facons(XP_BIENTOT) + '</div>'; return; }
-    html += '<div class="cui-pal-barre"><span><i style="width:' + avancee() + '%"></i></span><ul>';
-    PALIERS.forEach(function (x) {
-      var d = platDe(x[2]), atteint = etat.niveau >= x[0];
-      html += '<li class="' + (atteint ? 'ok' : '') + '"><span class="rd">' + (d.img ? '<img alt="" src="' + IMG + d.img + '.webp">' : I.assiette) +
-        (atteint ? '<i>' + I.coche + '</i>' : '') + '</span><b>' + x[0] + '</b><em>' + x[1] + '</em></li>';
-    });
-    html += '</ul></div>';
-    if (etat.xpSuite) html += '<div class="cui-pal-pied"><span><b>Niv. ' + n + '</b>+' + cadeau + I.piece + '</span>' + (suivant ? '<span><b>Niv. ' + suivant.niv + '</b>' + suivant.nom + '</span>' : '') + '</div>';
-    p.innerHTML = html;
+    var avant = p.querySelector('.cui-frise'), x = avant ? avant.scrollLeft : null;
+    p.innerHTML = html + frise();
+    var fr = p.querySelector('.cui-frise');   /* à l'ouverture : centrée sur l'avancée ; ensuite on garde la place */
+    fr.scrollLeft = x === null ? fr.querySelector('i').offsetWidth + PAS / 2 - fr.clientWidth / 2 : x;
   }
-  function paliers(oui) {
+  function paliers(oui, quoi) {
     var p = q('.cui-paliers'); if (oui && !etat) return;
-    aide = false; p.hidden = !oui; q('.cui-niv').setAttribute('aria-expanded', oui ? 'true' : 'false');
+    panneau = quoi || 'niv'; aide = false; fete = null; p.hidden = !oui;
+    q('.cui-niv').setAttribute('aria-expanded', oui && panneau === 'niv' ? 'true' : 'false');
+    q('.cui-solde').setAttribute('aria-expanded', oui && panneau === 'argent' ? 'true' : 'false');
     if (!oui) return;
-    bulle(''); rendrePaliers();
-    var i = p.querySelector('.cui-pal-barre > span i'), w = i.style.width;   /* la barre se remplit après l'étirement */
+    if (panneau === 'niv') { fete = lire('gain_niv'); if (fete) { ecrire('gain_niv', null); montrerNiveau(q('.cui-niv')); } }
+    else { gains = null; chargerGains(); }
+    bulle(''); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; rendrePaliers();
+    if (panneau !== 'niv') return;
+    var i = p.querySelector('.cui-frise i'), w = i.style.width;   /* la barre se remplit après l'étirement */
     i.style.width = '0'; void i.offsetWidth; i.style.width = w;
   }
 
@@ -646,10 +727,13 @@
       /* toujours 4 places : les places libres montrent les prochains plats à débloquer */
       avant = avant.concat(PLATS.filter(ferme).sort(function (a, b) { return a.niv - b.niv; }).slice(0, FAVORIS - avant.length));
       avant.forEach(function (d) { html += vignette(d, 'plat', d.id === plat ? ' on' : ''); });
-      html += '<button type="button" class="cui-d" data-a="menu"><span class="rd">' + I.plus + '</span><span class="nm">Tous</span></button></div>';
+      /* plat tout juste débloqué : « Tous » clignote avec NEW, puis le plat dans la grille */
+      var neufs = lire('neufs') || [];
+      if (menu) ecrire('tousNeuf', 0);   /* « Tous » : vu dès la liste ouverte ; le plat garde NEW jusqu'à ce qu'on le touche */
+      html += '<button type="button" class="cui-d' + (lire('tousNeuf') ? ' neuf tous' : '') + '" data-a="menu"><span class="rd">' + I.plus + '</span><span class="nm">Tous</span></button></div>';
       if (menu) {
         html += '<div class="cui-panneau cui-grille' + (ouvert ? ' deja' : '') + '"><div class="cui-tete"><b>Mes favoris</b><button type="button" data-a="menu">OK</button></div><div class="cui-tous">';
-        PLATS.forEach(function (d) { html += vignette(d, 'favori', fav.indexOf(d.id) >= 0 ? ' fav' : ''); });
+        PLATS.forEach(function (d) { html += vignette(d, 'favori', (fav.indexOf(d.id) >= 0 ? ' fav' : '') + (neufs.indexOf(d.id) >= 0 ? ' neuf' : '')); });
         html += '</div></div>';
       }
     } else {
@@ -710,18 +794,23 @@
     c.setAttribute('aria-label', edition ? 'Terminer' : 'Modifier la pièce');
     rendreScene(); rendreBas(); rendrePaliers(); ajuster(); direEnvie();
   }
+  function proche() { return !!etat.xpSuite && (etat.xp - etat.xpDebut) / (etat.xpSuite - etat.xpDebut) >= 0.8; }
   function montrerNiveau(nv) {
     nv.hidden = !etat;
     if (!etat) return;
-    nv.querySelector('b').textContent = 'Niv. ' + etat.niveau;
-    nv.querySelector('i').style.width = (etat.xpSuite ? Math.max(0, Math.min(100, (etat.xp - etat.xpDebut) / (etat.xpSuite - etat.xpDebut) * 100)) : 100) + '%';
+    var g = el && el.contains(nv) && !xpJoue ? lire('gain_niv') : null;   /* au salon, la bulle ne s'ouvre pas : pas de clignotement */
+    if (g && ouverte && !gagneT) gagneT = setTimeout(function () { gagneT = 0; if (!ouverte) return; ecrire('gain_niv', null); if (etat) montrerNiveau(q('.cui-niv')); }, GAGNE_DUREE);
+    nv.classList.toggle('gagne', !!g);
+    nv.classList.toggle('proche', !g && proche());
+    nv.querySelector('b').innerHTML = g ? 'Niv. ' + (+g.n) + ' : +' + (+g.p) + I.piece : 'Niv. ' + etat.niveau;
+    nv.querySelector('i').style.width = (etat.xpSuite ? Math.max(0, Math.min(100, ((xpAnim === null ? etat.xp : xpAnim) - etat.xpDebut) / (etat.xpSuite - etat.xpDebut) * 100)) : 100) + '%';
   }
   var envieDite = '';
   function direEnvie() {   /* une bulle quand l'envie apparaît (et à chaque retour dans la cuisine) */
     var d = !occupe && !edition && !menu && q('.cui-paliers').hidden && envie();
     if (!d || envieDite === d.id || !q('.cui-bulle').hidden || favoris().indexOf(d.id) < 0) return;   /* hors barre : la pensée suffit */
     envieDite = d.id;
-    bulle(niveau() < ENFANT ? d.nom + '… miam !' : 'Envie de ' + d.nom.toLowerCase() + ' !', 4500);
+    bulle(niveau() < ENFANT ? d.nom + '… miam ! 😋' : 'Envie de ' + d.nom.toLowerCase() + ' ! 🤤', 4500);
   }
   function ajuster() {   /* la scène garde les proportions des maquettes ; tout est placé depuis le haut (piège iOS) */
     if (!el || !ouverte) return;
@@ -808,15 +897,15 @@
     if (Date.now() - finGlisse < 350) return;   /* le clic qui suit un glissement */
     if (menu && !e.target.closest('.cui-grille') && !(b && b.getAttribute('data-a') === 'menu')) { menu = false; rendreBas(); }   /* toucher ailleurs referme */
     var pal = q('.cui-paliers');
-    if (!pal.hidden && !e.target.closest('.cui-paliers') && !(b && b.getAttribute('data-a') === 'niveaux')) paliers(false);
+    if (!pal.hidden && !e.target.closest('.cui-paliers') && !(b && /^(niveaux|argent)$/.test(b.getAttribute('data-a')))) paliers(false);
     if (!b && edition && ou && !e.target.closest('.cui-bas')) { ou = null; rendre(); return; }   /* toucher ailleurs referme */
     if (!b || !el.contains(b)) return;
     var a = b.getAttribute('data-a');
-    if (a === 'niveaux') { menu = false; rendreBas(); paliers(pal.hidden); return; }
+    if (a === 'niveaux' || a === 'argent') { var v = a === 'argent' ? 'argent' : 'niv'; menu = false; rendreBas(); paliers(pal.hidden || panneau !== v, v); return; }
     if (a === 'aide') { aide = !aide; rendrePaliers(); return; }
     if (a === 'onglet') { premium = !!b.getAttribute('data-v'); rendreBas(); return; }
     if (a === 'menu') { menu = !menu; premium = false; bulle(''); rendreBas(); return; }
-    if (a === 'favori') { basculer(platDe(b.getAttribute('data-d'))); return; }
+    if (a === 'favori') { var id = b.getAttribute('data-d'); ecrire('neufs', (lire('neufs') || []).filter(function (x) { return x !== id; })); basculer(platDe(id)); rendreBas(); return; }
     if (a === 'edition') { menu = false; edition = !edition; choisi = null; ou = null; bulle(''); rendre(); return; }
     if (a === 'plat') {
       var d = platDe(b.getAttribute('data-d'));
@@ -833,7 +922,7 @@
   function nourrir() {
     var d = platDe(plat);
     if (occupe || !etat || !d || ferme(d)) return;
-    if (repu()) { bulle('Je n’ai plus faim', 2500); return; }
+    if (repu()) { bulle(phraseRepas('plein'), 2500); return; }
     occupe = true; affame(false); bulle(''); rendreBas();
     var depart = q('.cui-plat');
     rpc('patate_nourrir', { p_plat: d.id }).then(function (r) {
@@ -843,13 +932,13 @@
         occupe = false; rendre();
         if (r.raison === 'pieces') toast('Pas assez de pièces');
         else if (r.raison === 'niveau') toast('Au niveau ' + d.niv);
-        else { var p = phrase('rassasiee'); if (p) bulle(p); else toast('Yam n’a plus faim'); }
+        else bulle(phraseRepas('plein'), 2500);
         return;
       }
       manger(depart, function () {
         occupe = false;
         reagir(d, r.envie);
-        if (r.gagne > 0) gain(r.gagne);
+        if (r.gagne > 0) gain(r.gagne, null, true);
         rendre(); setTimeout(charger, 2500);   /* XP, niveau et cadeau de pièces */
       });
       rendreBas(); q('.cui-solde b').textContent = r.pieces;
@@ -881,12 +970,28 @@
       else if (!d.prix && p3.jouer) { p3.jouer('regard_bas'); setTimeout(function () { p3.jouer('expr_sourire'); }, 1100); }
       else if (p3.joie) p3.joie();
     }
-    var t = phrase(d.prix || comble ? 'soupe' : 'bouillie'); if (t) bulle(t);
+    bulle(phraseRepas(d.prix || comble ? 'bon' : 'simple'));
   }
-  /* phrases de faim (écrites ici, pas par l'IA) : jamais deux fois de suite la même */
-  var FAIM_BEBE = ['Miam… mmh ! 😢', 'Faim… 😢', 'Miam miam ? 🥺', 'Ventre… ouin 😢', 'Mmh… miam ! 🥺', 'Areu… miam ? 😢'];
+  /* réactions aux repas : repas simple, bon plat, plus faim. Jamais deux fois de suite la même */
+  var REPAS_BEBE = {
+    simple: ['Miam… 🙂', 'Mmh… miam 😊', 'Areu ! 🥰', 'Gou gou 🙂', 'Ba… miam 😋', 'Mmh… merci 🥰'],
+    bon: ['Miam miam ! 😍', 'Mmmh ! 🤤', 'Encore ! 😋', 'Ouiii miam ! 🥳', 'Areu areu ! 🥰', 'Bon bon ! 😍'],
+    plein: ['Pouf… 😌', 'Non non 🙂', 'Dodo… 😴', 'Ventre plein 😌'] };
+  var REPAS_ENFANT = {
+    simple: ['Merci ! 🙂', 'Ça cale un peu 😊', 'Merci pour le repas 🥰', 'C’est déjà ça 😌', 'Mon ventre dit merci 😊', 'Petit repas, gros merci 🥰', 'Ça fait du bien 🙂'],
+    bon: ['Trop bon ! 🤤', 'Je me régale ! 😍', 'Tu cuisines trop bien 🥰', 'C’est délicieux ! 😋', 'Mon ventre est content 😊', 'Encore meilleur que prévu ! 🤩', 'Merci, j’adore ! 🥰', 'Miam, quel festin ! 🥳'],
+    plein: ['Je n’ai plus faim 😌', 'Mon ventre est plein 😊', 'Plus une miette ! 😌', 'Je vais exploser ! 😅'] };
+  var repasDit = '';
+  function phraseRepas(s) {
+    var l = (niveau() < ENFANT ? REPAS_BEBE : REPAS_ENFANT)[s].filter(function (t) { return t !== repasDit; });
+    return (repasDit = l[Math.floor(Math.random() * l.length)]);
+  }
+  /* phrases de faim (écrites ici) : jamais deux fois de suite la même */
+  var FAIM_BEBE = ['Miam… mmh ! 😢', 'Faim… 😢', 'Miam miam ? 🥺', 'Ventre… ouin 😢', 'Mmh… miam ! 🥺', 'Areu… miam ? 😢',
+    'Gou… miam ? 🥺', 'Ba… faim 😢', 'Ouin… miam 😢', 'Mimi miam ? 🥺'];
   var FAIM_ENFANT = ['J’ai faim 😢', 'J’ai trop faim… 😩', 'Mon ventre gargouille ! 🥺', 'On mange bientôt ? 🥺', 'Je meurs de faim 😭',
-    'Mon ventre est tout vide 😢', 'C’est l’heure du repas ? 🍽️'];
+    'Mon ventre est tout vide 😢', 'C’est l’heure du repas ? 🍽️',
+    'J’ai un petit creux 😋', 'Tu me fais à manger ? 🥺'];
   var faimDite = '';
   function phraseFaim() {
     var l = (niveau() < ENFANT ? FAIM_BEBE : FAIM_ENFANT).filter(function (t) { return t !== faimDite; });
@@ -903,71 +1008,58 @@
     if (veut && favoris().indexOf(veut.id) >= 0) { envieDite = ''; direEnvie(); return; }
     bulle(phraseFaim(), 2800);
   }
-  function bulle(t, duree) {
+  function bulle(t, duree, fete) {
     if (!el) return;
+    if (t && !fete) { if (fetePrevue()) return; if (panneau2()) { enAttente = [t, duree]; veiller2(); return; } }
     var b = q('.cui-bulle'); clearTimeout(bulleT);
     b.textContent = t; b.hidden = !t; el.classList.toggle('parle', !!t);   /* la pensée s'efface tant que Yam parle */
     if (t) bulleT = setTimeout(function () { b.hidden = true; el.classList.remove('parle'); }, duree || 5000);
   }
-  function gain(n, ou, unite) {
-    var s = q(ou || '.cui-solde'), g = document.createElement('em');
-    g.textContent = '+' + n + (unite || ''); s.appendChild(g);
-    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 1600);
+  /* XP : une grosse étoile « +n XP » surgit, file en arc avec une traînée, éclate sur la bulle dont la barre s'allonge et se remplit */
+  var xpAnim = null, xpVue = null, remplitT = 0, xpJoue = false, gagneT = 0;
+  var GAGNE_DUREE = 60000;   /* la bulle « niveau gagné » s'éteint seule, même sans toucher */
+  function gainXp(n, depuis) {
+    var nv = q('.cui-niv'), c = q('.cui-eclats'), i;
+    if (!c.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) { xpAnim = null; montrerNiveau(nv); return; }
+    xpAnim = depuis; xpJoue = true; clearTimeout(remplitT); montrerNiveau(nv);   /* l'XP passe devant « niveau gagné » le temps de l'animation */
+    var p = el.getBoundingClientRect(), r = nv.getBoundingClientRect();
+    var tx = r.left + r.width / 2 - p.left, ty = r.top + r.height / 2 - p.top, sx = p.width / 2, sy = p.height * 0.48;
+    function pos(x, y, e, a) { return 'translate(' + x + 'px,' + y + 'px) scale(' + e + ') rotate(' + a + 'deg)'; }
+    function vol(cl, texte, retard, taille, fini) {
+      var e = document.createElement('i'); e.className = cl; e.textContent = texte; c.appendChild(e);
+      e.animate([{ transform: pos(sx, sy, 0, -40), opacity: 0 }, { transform: pos(sx, sy, 1.25 * taille, 8), opacity: 1, offset: 0.2 },
+        { transform: pos(sx, sy, taille, 0), opacity: 1, offset: 0.5 }, { transform: pos(sx - 100, sy - 20, 0.8 * taille, -12), opacity: 1, offset: 0.72 },
+        { transform: pos(tx, ty, 0.3 * taille, 0), opacity: 1 }], { duration: 1900, delay: retard, easing: 'ease-in-out', fill: 'both' })
+        .onfinish = function () { if (e.parentNode) e.parentNode.removeChild(e); if (fini) fini(); };
+    }
+    for (i = 1; i <= 10; i++) vol('cui-etoile' + (i % 2 ? ' p' : ''), '', 45 * i, 1.6 - i * 0.1);
+    vol('cui-xp', '+' + n + ' XP', 0, 1, function () {
+      eclats(nv); xpAnim = null; nv.classList.add('remplit'); clearTimeout(remplitT);
+      setTimeout(function () { if (etat) montrerNiveau(nv); }, 250);
+      remplitT = setTimeout(function () { nv.classList.remove('remplit'); xpJoue = false; if (etat) montrerNiveau(nv); }, 2400);
+    });
   }
-
-  /* ---------- phrases de l'IA : réserve par situation, chaque phrase servie UNE fois ---------- */
-  var SITU = ['bouillie', 'soupe', 'rassasiee'], enCours = false, dernier = 0;
-  function cle() { return 'yam_cui_phrases_' + (niveau() < ENFANT ? 'bebe_' : '') + cid(); }
-  function reserve() {
-    var r = null; try { r = JSON.parse(localStorage.getItem(cle()) || 'null'); } catch (e) {}
-    r = r || {}; SITU.concat('dites').forEach(function (k) { if (!Array.isArray(r[k])) r[k] = []; });
-    return r;
-  }
-  function garder(r) { try { localStorage.setItem(cle(), JSON.stringify(r)); } catch (e) {} }
-  function phrase(s) {
-    var r = reserve(), t = r[s].shift() || '';
-    if (t) { r.dites.push(t); r.dites = r.dites.slice(-30); garder(r); }
-    remplir();
-    return t;
-  }
-  function debut(t) { return String(t).toLowerCase().replace(/[^a-z0-9à-ÿ ]+/g, ' ').trim().split(/\s+/).slice(0, 3).join(' '); }
-  function caractere() {   /* petit ADN du couple : le même d'un jour à l'autre, différent d'un couple à l'autre */
-    var c = String(cid()), h = 0, i;
-    for (i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0;
-    var t = ['espiègle', 'rêveuse', 'théâtrale', 'câline', 'curieuse', 'gourmande et un peu fière'];
-    var o = ['les nuages', 'les cailloux ronds', 'les chaussettes', 'les escargots', 'la pluie', 'les boutons', 'les cabanes', 'la lune'];
-    return { trait: t[h % t.length], manie: o[(h >>> 4) % o.length] };
-  }
-  function remplir() {
-    var r = reserve();
-    if (enCours || !etat || !cid() || Date.now() - dernier < 600000 || SITU.every(function (s) { return r[s].length > 1; })) return;
-    enCours = true; dernier = Date.now();
-    var c = caractere();
-    var prompt = 'Tu écris les répliques de Yam, une petite patate vivante élevée par un couple. ' + (niveau() < ENFANT ?
-      'Yam est un bébé : elle parle en sons de 1 à 3 syllabes (mmh, pof, ba, miam), avec au plus un vrai mot par réplique, adressés à la personne qui la nourrit.\n' :
-      'Yam est une jeune enfant : phrases très courtes, simples, à la première personne, adressées à la personne qui la nourrit (sans dire son prénom).\n') +
-      'Caractère : ' + c.trait + '. Petite manie, à évoquer rarement : ' + c.manie + '.\n' +
-      'Situations :\n- "bouillie" : on lui donne un repas tout simple, elle remercie, un peu déçue (6 répliques).\n' +
-      '- "soupe" : on lui donne un bon petit plat, elle se régale ; ne nomme aucun plat (6 répliques).\n' +
-      '- "rassasiee" : on veut la nourrir mais elle n\'a plus faim (4 répliques).\n' +
-      'Règles : ' + (niveau() < ENFANT ? '1 à 5' : '3 à 10') + ' mots par réplique, aucun emoji, aucun reproche, aucun fait inventé sur le couple, chaque réplique commence différemment.\n' +
-      (r.dites.length ? 'Ne reprends ni les débuts ni les mots forts de ces répliques déjà dites : ' + r.dites.join(' | ') + '\n' : '') +
-      'Réponds UNIQUEMENT avec un objet JSON valide : {"bouillie":[...],"soupe":[...],"rassasiee":[...]}';
-    yamFetchOk(SB_URL + '/functions/v1/gemini-suggest', { method: 'POST', headers: sb2Headers(), body: JSON.stringify({ prompt: prompt }) }, 30000)
-      .then(function (x) { return x.json(); })
-      .then(function (d) {
-        var m = String(d.text || '').match(/\{[\s\S]*\}/); if (!m) return;
-        var j = JSON.parse(m[0]), res = reserve(), vus = {};
-        res.dites.forEach(function (t) { vus[debut(t)] = 1; });
-        SITU.forEach(function (s) {
-          (Array.isArray(j[s]) ? j[s] : []).forEach(function (t) {
-            if (typeof t !== 'string' || !t.trim() || t.length > 90 || vus[debut(t)]) return;
-            vus[debut(t)] = 1; res[s].push(t.trim());
-          });
-          res[s] = res[s].slice(-8);
-        });
-        garder(res);
-      }).catch(function () {}).then(function () { enCours = false; });
+  /* gain : pièces qui jaillissent puis filent dans la bulle, le compte monte à chaque arrivée.
+     deja : le montant affiché compte déjà le gain */
+  function gain(n, ou, deja, depart) {
+    var cible = q(ou || '.cui-solde'), xp = ou === '.cui-niv', c = q('.cui-eclats'), txt = xp ? null : cible.querySelector('b');
+    var fin = txt ? (+txt.textContent || 0) + (deja ? 0 : n) : 0, k = Math.min(Math.max(n, 1), 12), arrives = 0, i;
+    if (!c.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) { if (txt) txt.textContent = fin; return; }
+    if (txt) txt.textContent = fin - n;
+    var p = el.getBoundingClientRect(), r = (cible.querySelector('svg') || cible).getBoundingClientRect();
+    var tx = r.left + r.width / 2 - p.left, ty = r.top + r.height / 2 - p.top, sx = depart ? depart[0] : p.width / 2, sy = depart ? depart[1] : p.height * 0.5;
+    function pos(x, y, e) { return 'translate(' + x + 'px,' + y + 'px) scale(' + e + ')'; }
+    for (i = 0; i < k; i++) {
+      var e = document.createElement('i'); e.className = 'cui-vole' + (xp ? ' xp' : ''); if (!xp) e.innerHTML = I.piece; c.appendChild(e);
+      var mx = sx + Math.random() * 140 - 70, my = sy + Math.random() * 90 - 45;
+      e.animate([{ transform: pos(sx, sy, 0.2), opacity: 0 }, { transform: pos(mx, my, 1.25), opacity: 1, offset: 0.3 },
+        { transform: pos(mx, my - 8, 1.1), opacity: 1, offset: 0.45 }, { transform: pos(tx, ty, 0.75), opacity: 1 }],
+        { duration: 1100, delay: i * 90, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' }).onfinish = function (ev) {
+          var m = ev.target.effect.target; if (m.parentNode) m.parentNode.removeChild(m);
+          arrives++; if (txt) txt.textContent = fin - n + Math.round(n * arrives / k);
+          cible.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
+        };
+    }
   }
 
   /* ---------- salon : même barre du haut (niveau, pièces) ; « Modifier » grisé tant que le nouveau salon n'est pas fait ---------- */
@@ -1043,7 +1135,7 @@
     if (!oui) diteA = 0;
     else if (Date.now() - diteA > 60000) {   /* nouvelle phrase chaque minute ; l'envie d'un plat une fois sur deux */
       diteA = Date.now(); envieTour = !envieTour;
-      dite = veut && envieTour ? (niveau() < ENFANT ? veut.nom + '… miam !' : 'Envie de ' + veut.nom.toLowerCase() + ' !') : phraseFaim();
+      dite = veut && envieTour ? (niveau() < ENFANT ? veut.nom + '… miam ! 😋' : 'Envie de ' + veut.nom.toLowerCase() + ' ! 🤤') : phraseFaim();
     }
     if (window.yamMsgFaim) window.yamMsgFaim(oui ? dite : null);
   }
@@ -1063,17 +1155,17 @@
     if (!el) construire(o.hote);
     g = null;
     ouverte = true; plat = null; menu = false; edition = false; choisi = null; ou = null; occupe = false;
-    el.classList.add('active'); paliers(false); passage(''); aVisiter = true;
+    el.classList.add('active'); paliers(false); passage(''); aVisiter = true; xpVue = xpAnim = null; xpJoue = false; clearTimeout(remplitT); clearTimeout(gagneT); gagneT = 0; q('.cui-niv').classList.remove('remplit');
     var s = q('.cui-slot');
     if (secours && secours.parentNode === s) s.removeChild(secours);
     if (!(o.placer3d && o.placer3d(s))) { secours = o.secours || null; if (secours) s.appendChild(secours); }
-    rendre(); charger(); ecouter(); remplir();
+    rendre(); charger(); ecouter();
     clearInterval(tick);
     tick = setInterval(function () { if (ouverte && !occupe && !document.hidden) { if (etat && !etat.envie && etat.faim >= ENVIE_FAIM && faim() < ENVIE_FAIM) charger();   /* la faim vient d'arriver : le serveur choisit l'envie */ rendreScene(); if (!edition) rendreBas(); } }, 60000);
   }
   function fermer() {
     if (!ouverte) return;
-    ouverte = false; clearInterval(tick); passage(''); bulle(''); clearTimeout(penseT); penseT = 0; avantFaim = 1; envieDite = '';
+    ouverte = false; clearInterval(tick); taire(); passage(''); bulle(''); clearTimeout(penseT); penseT = 0; avantFaim = 1; envieDite = '';
     el.classList.remove('active'); affame(false);
     assortir(false);
   }
