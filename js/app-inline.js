@@ -786,15 +786,16 @@ document.addEventListener('DOMContentLoaded', function(){
   copie();
 })();
 
-/* Connexion du partenaire : clignotement vert quelques secondes avant sa photo (pas à l'ouverture de l'appli) */
+/* Présence du partenaire : clignotement vert à sa connexion, gris à son départ (pas à l'ouverture de l'appli) */
 (function(){
   var point = document.getElementById('presenceDot'); if (!point) return;
   var avant = point.classList.contains('visible'), t = null, debut = Date.now();
   new MutationObserver(function(){
     var la = point.classList.contains('visible'); if (la === avant) return; avant = la;
-    clearTimeout(t); document.body.classList.remove('yam-arrive');
-    if (!la || Date.now() - debut < 10000) return;
-    document.body.classList.add('yam-arrive');
-    t = setTimeout(function(){ document.body.classList.remove('yam-arrive'); }, 3500);
+    var cl = document.body.classList;
+    clearTimeout(t); cl.remove('yam-arrive', 'yam-depart');
+    if (Date.now() - debut < 10000) return;
+    cl.add(la ? 'yam-arrive' : 'yam-depart');
+    t = setTimeout(function(){ cl.remove('yam-arrive', 'yam-depart'); }, la ? 3500 : 2600);
   }).observe(point, { attributes: true, attributeFilter: ['class'] });
 })();
