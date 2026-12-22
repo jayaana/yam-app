@@ -54,7 +54,7 @@
     chaise: { nom: 'Chaise', img: 'chaise-haute-3quarts', w: 68, h: 103 },
     'chaise-bois': { nom: 'Chaise', img: 'chaise-haute-bois', w: 63, h: 103, comme: 'chaise' },
     lampe: { nom: 'Lampe', img: 'lampe', w: 46, h: 84 },
-    boules: { nom: 'Boules', img: 'lampe-boules', w: 31, h: 90, comme: 'lampe' },
+    boules: { nom: 'Boules', img: 'lampe-boules', w: 40, h: 91, comme: 'lampe' },
     'lampe-cage': { nom: 'Cage', img: 'lampe-cage', w: 62, h: 58, comme: 'lampe' },
     'lampe-opale': { nom: 'Opale', img: 'lampe-opale', w: 40, h: 90, comme: 'lampe' },
     'lampe-globes': { nom: 'Globes', img: 'lampe-globes', w: 48, h: 80, comme: 'lampe' },
