@@ -39,7 +39,7 @@
   /* meubles : image, largeur et hauteur à l'écran ; comme : meuble dont il tient le rôle (table, plan, lampe) ;
      pose : où l'objet ou l'assiette repose (x depuis le centre, côté mur pour un plan ; y depuis le haut ; k taille de l'assiette) */
   var MEUBLES = {
-    fenetre: { nom: 'Fenêtre', img: 'fenetre-jour', nuit: 'fenetre-nuit', w: 112, h: 107, fixe: true },
+    fenetre: { nom: 'Fenêtre', img: 'fenetre-jour', nuit: 'fenetre-nuit', w: 124, h: 118, fixe: true },
     fenetre2: { nom: 'Moderne', img: 'fenetre-moderne-jour', nuit: 'fenetre-moderne-nuit', w: 118, h: 118, fixe: true },
     horloge: { nom: 'Horloge', img: 'horloge', w: 50, h: 50 },
     affiche: { nom: 'Affiche', img: 'affiche', w: 64, h: 64 },
