@@ -98,6 +98,7 @@
     'tabouret-campagne': { nom: 'Tabouret', img: 'tabouret-campagne', w: 57, h: 62 },
   };
   /* places : centre x, bas y (repère 393 x 852), meubles acceptés (vide : le premier donne la taille du cadre) */
+  var OBJETS_PLAN = ['miel', 'mixeur', 'miel-campagne', 'corbeille'];
   var PLACES = {
     'fenetre': { x: 84, y: 318, ok: ['fenetre', 'fenetre2', 'fenetre-campagne', 'fenetre-contemporain'], defaut: 'fenetre' },   /* dessinée à part (sous et sur la nuit), jamais vide */
     'mur-petit': { x: 196, y: 288, ok: ['horloge', 'affiche', 'horloge-campagne', 'horloge-blanche', 'horloge-chat', 'horloge-soleil', 'horloge-coeur', 'tableau-patate', 'tableau-paysage', 'tableau-coeurs', 'tableau-fleurs', 'tableau-gateau'] },
@@ -108,7 +109,8 @@
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
     'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
-    'sur-meuble': { x: 55, y: 418, ok: ['miel', 'mixeur', 'miel-campagne', 'corbeille'] },   /* suit le plan de travail */
+    'sur-meuble': { x: 55, y: 418, ok: OBJETS_PLAN },   /* suit le plan de travail : côté mur */
+    'sur-meuble-2': { x: 55, y: 418, ok: OBJETS_PLAN },   /* 2e objet, côté opposé du plan (22 déc) */
     'sol-petit': { x: 46, y: 625, ok: ['tabouret', 'panier', 'panier-pommes', 'robot', 'tabouret-campagne'] },
     'sol-moyen': { x: 332, y: 625, ok: ['panier', 'panier-pommes', 'tabouret', 'robot', 'tabouret-campagne'] }
   };
@@ -412,7 +414,7 @@
   /* haut du mur : de gauche à droite, F fenêtre, H horloge (place « mur-petit »), L lampe ; chacune peut être au centre (ligne « haut » de patate_meubles) */
   var haut = 'FHL', LETTRE = { 'fenetre': 'F', 'mur-petit': 'H', 'plafond': 'L' }, CASES = [84, 196, 310];
   function px(place) { var l = LETTRE[place]; return l ? CASES[haut.indexOf(l)] : PLACES[place].x; }
-  function liee(place) { return place === 'sur-meuble' ? 'plan' : place === 'chaise-table' ? 'table' : null; }   /* place qui n'existe qu'avec ce meuble */
+  function liee(place) { return /^sur-meuble/.test(place) ? 'plan' : place === 'chaise-table' ? 'table' : null; }   /* place qui n'existe qu'avec ce meuble */
   function possible(place) {
     var r = liee(place); return !r || !!placeRole(r);
   }
@@ -430,8 +432,8 @@
     var cote = PLACES[place].cote; if (cote && role(m) === 'table') x = cote < 0 ? 8 + o.w / 2 : W - 8 - o.w / 2;
     var pt = place === 'chaise-table' && placeRole('table');
     if (pt) { var bt = boite(pt, poses[pt]); x = PLACES[pt].cote < 0 ? bt.x + 8 : bt.x + bt.w - 8; y = bt.y + bt.h + 32; }
-    if (place === 'sur-meuble') {
-      var pp = placeRole('plan'); if (pp) { var b = boite(pp, poses[pp]); var s = MEUBLES[poses[pp]].pose; x = b.x + b.w / 2 + s.x * PLACES[pp].cote; y = b.y + s.y; }
+    if (/^sur-meuble/.test(place)) {
+      var pp = placeRole('plan'); if (pp) { var b = boite(pp, poses[pp]); var s = MEUBLES[poses[pp]].pose; x = b.x + b.w / 2 + s.x * PLACES[pp].cote * (place === 'sur-meuble' ? 1 : -1); y = b.y + s.y; }
     }
     x = Math.max(o.w / 2 + 4, Math.min(W - o.w / 2 - 4, x));
     return { x: x - o.w / 2, y: y - o.h, w: o.w, h: o.h };
@@ -476,14 +478,14 @@
     if (dessous) retires.push(dessous);
     poses[place] = m;
     if (echange) { poses[avant] = dessous; ajouts.push({ place: avant, meuble: dessous }); }
-    ['sur-meuble', 'chaise-table'].forEach(function (p) { if (!possible(p) && poses[p]) { retires.push(poses[p]); delete poses[p]; } });
+    ['sur-meuble', 'sur-meuble-2', 'chaise-table'].forEach(function (p) { if (!possible(p) && poses[p]) { retires.push(poses[p]); delete poses[p]; } });
     enregistrer(retires, ajouts);
   }
   function retirer(m) {
     var p = placeDe(m); if (!p) return;
     delete poses[p];
     var r = [m];
-    ['sur-meuble', 'chaise-table'].forEach(function (p) { if (!possible(p) && poses[p]) { r.push(poses[p]); delete poses[p]; } });
+    ['sur-meuble', 'sur-meuble-2', 'chaise-table'].forEach(function (p) { if (!possible(p) && poses[p]) { r.push(poses[p]); delete poses[p]; } });
     enregistrer(r, []);
   }
 
