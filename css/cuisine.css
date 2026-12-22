@@ -343,3 +343,7 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 .cui-jauge.bas i{animation:cui-faim 2.4s ease-in-out infinite}
 @keyframes cui-faim{50%{opacity:.6}}
 @media (prefers-reduced-motion:reduce){.cui-jauge.bas i{animation:none}}
+
+/* assise : toucher l'assise ; Yam posée dessus, ombre du sol retirée */
+#cuiPage .cui-dessus .cui-siege{position:absolute;box-sizing:border-box;border:0;padding:0;background:none;border-radius:14px;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.cui-slot.assise::before{display:none}

@@ -85,6 +85,7 @@ var STATIC_ASSETS = [
   '/yam-app/assets/cuisine/bocal-farine.webp',
   '/yam-app/assets/cuisine/pouf-creme.webp',
   '/yam-app/assets/cuisine/fauteuil-rose.webp',
+  '/yam-app/assets/cuisine/fauteuil-bois.webp',
   '/yam-app/assets/cuisine/pouf-bois.webp',
   '/yam-app/assets/cuisine/affiche.webp',
   '/yam-app/assets/cuisine/aromates.webp',
