@@ -61,7 +61,7 @@
     'lampe-corolle': { nom: 'Corolle', img: 'lampe-corolle', w: 50, h: 82, dy: -2, comme: 'lampe' },
     'lampe-globes': { nom: 'Globes', img: 'lampe-globes', w: 44, h: 74, dy: -10, comme: 'lampe' },
     plante: { nom: 'Plante', img: 'plante-suspendue', w: 35, h: 70, dy: 20 },
-    table: { nom: 'Table', img: 'table', w: 180, h: 102, pose: { x: -1, y: 17, k: 0.62 } },
+    table: { nom: 'Table', img: 'table', w: 173, h: 98, pose: { x: -1, y: 16, k: 0.6 } },
     ilot: { nom: 'Îlot', img: 'ilot', w: 215, h: 90, comme: 'table', pose: { x: 0, y: 7, k: 0.62 } },
     plan: { nom: 'Plan', img: 'plan-travail', w: 122, h: 96, pose: { x: 26, y: 14 } },
     four: { nom: 'Four', img: 'plan-four', w: 140, h: 85, comme: 'plan', pose: { x: 28, y: 7 } },
