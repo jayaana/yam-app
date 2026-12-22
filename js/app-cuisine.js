@@ -438,8 +438,14 @@
     var pt = place === 'chaise-table' && placeRole('table');
     if (pt) { var bt = boite(pt, poses[pt]); x = PLACES[pt].cote < 0 ? bt.x + 8 : bt.x + bt.w - 8; y = bt.y + bt.h + 32; }
     if (/^sur-meuble/.test(place)) {
-      var pp = placeRole('plan'); if (pp) { var b = boite(pp, poses[pp]); var s = MEUBLES[poses[pp]].pose; var d = PLACES[pp].cote, u = place === 'sur-meuble' ? s.x : -s.x, p1 = poses['sur-meuble'];
-        if (place === 'sur-meuble-2' && p1) u = Math.max(Math.min(u, s.x - (MEUBLES[p1].w + o.w) / 2 - 3), o.w / 2 + 2 - b.w / 2);   /* 2e objet : ne touche pas le 1er */
+      var pp = placeRole('plan'); if (pp) { var b = boite(pp, poses[pp]); var s = MEUBLES[poses[pp]].pose; var d = PLACES[pp].cote, u1 = s.x, u2 = -s.x, un = place === 'sur-meuble';
+        var o2 = poses[un ? 'sur-meuble-2' : 'sur-meuble'], w1 = un ? o.w : o2 && MEUBLES[o2].w, w2 = un ? o2 && MEUBLES[o2].w : o.w;
+        if (w1 && w2) {   /* deux objets : ils ne se touchent pas (le 1er peut se décaler vers le mur) */
+          var need = (w1 + w2) / 2 + 3;
+          u2 = Math.max(Math.min(u2, u1 - need), -b.w / 2 + w2 / 2);
+          u1 = Math.min(b.w / 2 - w1 / 2, Math.max(u1, u2 + need));
+        }
+        var u = un ? u1 : u2;
         x = b.x + b.w / 2 + u * d; y = b.y + s.y; }
     }
     x = Math.max(o.w / 2 + 4, Math.min(W - o.w / 2 - 4, x));
