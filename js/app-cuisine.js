@@ -51,6 +51,11 @@
     'etagere-bocaux': { nom: 'Bocaux', img: 'etagere-bocaux', w: 105, h: 52 },
     aromates: { nom: 'Aromates', img: 'aromates', w: 105, h: 56 },
     casseroles: { nom: 'Casseroles', img: 'porte-casseroles', w: 105, h: 74 },
+    'tapis-raye': { nom: 'Rayé', img: 'tapis-raye', w: 254, h: 94 },
+    'tapis-damier': { nom: 'Damier', img: 'tapis-damier', w: 237, h: 94 },
+    'tapis-berbere': { nom: 'Berbère', img: 'tapis-berbere', w: 254, h: 94 },
+    'tapis-tresse': { nom: 'Tressé', img: 'tapis-tresse', w: 243, h: 94 },
+    'tapis-citron': { nom: 'Citron', img: 'tapis-citron', w: 256, h: 94 },
     panier: { nom: 'Panier', img: 'panier', w: 62, h: 59 },
     'panier-pommes': { nom: 'Pommes', img: 'panier-pommes', w: 62, h: 59 },
     chaise: { nom: 'Chaise', img: 'chaise-haute-3quarts', w: 68, h: 103 },
@@ -99,6 +104,7 @@
     'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },
+    'tapis': { x: 196, y: 572, ok: ['tapis-raye', 'tapis-damier', 'tapis-berbere', 'tapis-tresse', 'tapis-citron'] },   /* au sol, sous la table : dessiné avant les meubles */
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
     'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
@@ -111,6 +117,7 @@
     ['Tables', 'sol-grand-1', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20M7 9l-2 10M17 9l2 10"/></svg>', 'table'],
     ['Meubles', 'sol-grand-1', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18M5 7v13h14V7M12 7v13M9 12v2M15 12v2"/></svg>'],
     ['Sol', 'sol-petit', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12M8 8l-2 12M16 8l2 12M7 15h10"/></svg>'],
+    ['Tapis', 'tapis', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6h14l-4 11H3zM5 20h2M15 20h2"/></svg>'],
     ['Étagères', 'mur-moyen-1', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15h18M6 15v3M18 15v3M6 15V8h4v7M14 15v-5h4v5"/></svg>'],
     ['Sur le plan', 'sur-meuble', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18M8 18v-7h8v7M9 11V8h6v3M12 8V6"/></svg>'],
     ['Plafond', 'plafond', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16M12 3v8M6 18a6 6 0 0 1 12 0z"/></svg>'],
