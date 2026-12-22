@@ -97,9 +97,13 @@
     'corbeille': { nom: 'Corbeille', img: 'corbeille', w: 46, h: 34 },
     'tabouret-campagne': { nom: 'Tabouret', img: 'tabouret-campagne', w: 57, h: 62 },
     'planche': { nom: 'Planche', img: 'planche', w: 66, h: 15 },
+    'pot-ustensiles': { nom: 'Ustensiles', img: 'pot-ustensiles', w: 25, h: 46 },
+    'vase-fleurs': { nom: 'Fleurs', img: 'vase-fleurs', w: 26, h: 46 },
+    'boite-biscuits': { nom: 'Biscuits', img: 'boite-biscuits', w: 39, h: 34 },
+    'bocal-farine': { nom: 'Farine', img: 'bocal-farine', w: 24, h: 40 },
   };
   /* places : centre x, bas y (repère 393 x 852), meubles acceptés (vide : le premier donne la taille du cadre) */
-  var OBJETS_PLAN = ['miel', 'mixeur', 'miel-campagne', 'corbeille', 'planche'];
+  var OBJETS_PLAN = ['miel', 'mixeur', 'miel-campagne', 'corbeille', 'planche', 'pot-ustensiles', 'vase-fleurs', 'boite-biscuits', 'bocal-farine'];
   var PLACES = {
     'fenetre': { x: 84, y: 318, ok: ['fenetre', 'fenetre2', 'fenetre-campagne', 'fenetre-contemporain'], defaut: 'fenetre' },   /* dessinée à part (sous et sur la nuit), jamais vide */
     'mur-petit': { x: 196, y: 288, ok: ['horloge', 'affiche', 'horloge-campagne', 'horloge-blanche', 'horloge-chat', 'horloge-soleil', 'horloge-coeur', 'tableau-patate', 'tableau-paysage', 'tableau-coeurs', 'tableau-fleurs', 'tableau-gateau'] },
