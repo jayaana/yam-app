@@ -220,7 +220,7 @@
       .then(function (t) { return t ? JSON.parse(t) : null; });   /* fonction « void » (favoris) : réponse vide */
   }
   function charger() {
-    var c = cid(); if (!c) return;
+    var c = cid(), va = assisV; if (!c) return;
     var tz = null; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
     rpc('patate_etat', { p_fuseau: tz }).then(function (d) {
       var t = Date.parse(d.maintenant); decal = t - Date.now();
@@ -232,18 +232,21 @@
       return sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&select=place,meuble');
     }).then(function (rows) {
       if (Array.isArray(rows)) {
-        poses = {}; inverse = false; chaiseAncienne = false; var hautRow = null;
+        poses = {}; inverse = false; chaiseAncienne = false; var hautRow = null, av = null;
         rows.forEach(function (r) {
           var p = r.place, m = r.meuble === 'lampe-campagne' ? 'lampe' : r.meuble;
           if (p === 'inverse') { inverse = true; return; }
+          if (p === 'assis') { av = ASSISES.filter(function (x) { return m === 'assis-' + x; })[0] || null; return; }
           if (p === 'haut') { if (/^[FHL]{3}$/.test(m)) hautRow = m; return; }
           if (p === 'plafond-centre') { p = 'plafond'; hautRow = hautRow || 'FLH'; }   /* essai d'avant : lampe au centre */
           if (m === 'chaise' && p !== 'chaise-table') { p = 'chaise-table'; chaiseAncienne = true; }
           if (PLACES[p] && MEUBLES[m]) poses[p] = m;
         });
         haut = hautRow || (inverse ? 'LHF' : 'FHL');
+        if (va === assisV && !assisE) assisM = av;   /* pas si on vient de toucher une assise ici : l'enregistrement est en route */
+        if (assis && poses[assis] !== assisN) asseoir(null, true);   /* son assise a été retirée ou déplacée par l'autre */
       }
-      rendre(); menage(); monter();
+      rendre(); suivreAssise(premier); premier = false; menage(); monter();
       if (aVisiter) { aVisiter = false; visiter(); }
     }).catch(function (e) { console.warn('[cuisine]', e && e.message); if (ouverte) toast('Cuisine indisponible'); });
   }
@@ -1029,8 +1032,8 @@
     if (a === 'onglet') { premium = !!b.getAttribute('data-v'); rendreBas(); return; }
     if (a === 'menu') { menu = !menu; premium = false; bulle(''); rendreBas(); return; }
     if (a === 'favori') { var id = b.getAttribute('data-d'); ecrire('neufs', (lire('neufs') || []).filter(function (x) { return x !== id; })); basculer(platDe(id)); rendreBas(); return; }
-    if (a === 'assoir') { if (occupe || edition) return; var pa = b.getAttribute('data-p'); asseoir(assis === pa ? null : pa); return; }
-    if (a === 'edition') { if (assis) asseoir(null, true); menu = false; edition = !edition; choisi = null; ou = null; bulle(''); rendre(); return; }
+    if (a === 'assoir') { if (occupe || edition) return; var pa = b.getAttribute('data-p'); var ma = assis === pa ? null : poses[pa]; direAssise(ma); asseoir(ma ? pa : null); return; }
+    if (a === 'edition') { if (assis) asseoir(null, true); menu = false; edition = !edition; choisi = null; ou = null; bulle(''); rendre(); if (!edition) { finEdition(); suivreAssise(true); } return; }
     if (a === 'plat') {
       var d = platDe(b.getAttribute('data-d'));
       if (ferme(d)) { toast('Au niveau ' + d.niv); return; }
@@ -1045,6 +1048,20 @@
   }
   /* ---------- assise (22 déc) : toucher une assise, Yam y est posée en fondu (pas de déplacement) ; hauteur fixe pour toutes ---------- */
   var ASSISES = ['pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois'], assis = null, assiseVue = null, assisT = 0, ASSIS_BAS = 42;   /* ASSIS_BAS : ligne des pieds au-dessus du bas de l'assise */
+  /* 22 déc (demande utilisateur) : assise COMMUNE au couple, comme les meubles : ligne « assis » de patate_meubles = 'assis-' + l'assise, ou 'assis-debout'.
+     Toujours réécrite, jamais supprimée : le temps réel prévient l'autre. assisM : assise enregistrée ; assisN : celle affichée ; assisV, assisE : écritures faites, en cours. */
+  var assisM = null, assisN = null, assisV = 0, assisE = 0, premier = false;
+  function direAssise(m) {
+    assisM = m || null; assisV++; assisE++;
+    sb2Upsert('patate_meubles', { couple_id: cid(), place: 'assis', meuble: 'assis-' + (m || 'debout'), updated_at: new Date().toISOString() })
+      .then(function (ok) { if (!ok) throw new Error('refus'); assisE--; })
+      .catch(function () { assisE--; toast('Changement non enregistré'); if (ouverte && !occupe) charger(); });
+  }
+  function suivreAssise(vite) {   /* met Yam comme enregistré */
+    if (!ouverte || edition || occupe || !etat || !q('.cui-slot #p3dCanvas')) return;
+    asseoir(assisM ? placeDe(assisM) : null, vite);
+  }
+  function finEdition() { if (assisM && etat && !placeDe(assisM)) direAssise(null); }   /* assise retirée de la pièce : debout pour les deux */
   function boiteVue(pl, m) {   /* 22 déc (demande utilisateur) : l'assise occupée vient au milieu de l'écran avec Yam, et retourne à sa place quand elle se lève */
     var b = boite(pl, m); if (pl === assiseVue) b.x = YAM_X - b.w / 2;
     return b;
@@ -1059,7 +1076,7 @@
   function asseoir(pl) {   /* pl : place de l'assise, ou null pour se lever. vite : sans fondu */
     var vite = arguments[1], p3 = window.yamP3d, s = q('.cui-slot');
     if (pl === assis) return;
-    assis = pl; clearTimeout(assisT);
+    assis = pl; assisN = pl ? poses[pl] : null; clearTimeout(assisT);
     var bouge = [assiseVue, pl];   /* les assises qui changent de place : même fondu que Yam */
     function fondu(vers) { bouge.forEach(function (x) { var im = x && poses[x] && q('.cui-meubles [data-m="' + poses[x] + '"]'); if (im && im.animate) [im, im.previousElementSibling].forEach(function (e) { e.animate([{ opacity: 1 - vers }, { opacity: vers }], { duration: 220, fill: vers ? 'none' : 'forwards' }); }); }); }
     function fait() { assiseVue = pl; posteAssise(pl); if (p3 && p3.assise) p3.assise(!!pl, true); s.style.opacity = ''; rendreScene(); }
@@ -1308,13 +1325,14 @@
     var s = q('.cui-slot');
     if (secours && secours.parentNode === s) s.removeChild(secours);
     if (!(o.placer3d && o.placer3d(s))) { secours = o.secours || null; if (secours) s.appendChild(secours); }
-    rendre(); charger(); ecouter();
+    premier = true; rendre(); suivreAssise(true); charger(); ecouter();
     clearInterval(tick);
-    tick = setInterval(function () { if (ouverte && !occupe && !document.hidden) { if (etat && !etat.envie && etat.faim >= ENVIE_FAIM && faim() < ENVIE_FAIM) charger();   /* la faim vient d'arriver : le serveur choisit l'envie */ rendreScene(); if (!edition) rendreBas(); } }, 60000);
+    tick = setInterval(function () { if (ouverte && !occupe && !document.hidden) { if (etat && !etat.envie && etat.faim >= ENVIE_FAIM && faim() < ENVIE_FAIM) charger();   /* la faim vient d'arriver : le serveur choisit l'envie */ rendreScene(); suivreAssise(); if (!edition) rendreBas(); } }, 60000);
   }
   function fermer() {
     if (!ouverte) return;
-    if (assis) asseoir(null, true);
+    if (edition) finEdition();
+    if (assis) asseoir(null, true);   /* à l'écran seulement : elle sera assise au retour */
     ouverte = false; clearInterval(tick); taire(); passage(''); bulle(''); clearTimeout(penseT); penseT = 0; avantFaim = 1; envieDite = '';
     el.classList.remove('active'); affame(false);
     assortir(false);
