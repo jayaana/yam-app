@@ -529,7 +529,7 @@
     })();
     T = { THREE: THREE, renderer: renderer, scene: scene, cam: cam, mixer: mixer, clips: clips, names: names, root: root, baseY: 0 };
     S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0, ecoute: false, musE: false, eT: 0, bT: 0 };
-    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE, ASSISE: function () { return ASSISE; }, DEBOUT: function () { return DEBOUT; }, JAMBES: function () { return JAMBES; }, MAINS: function () { return MAINS; }, BRA: function () { return BRA; }, EPAL: function () { return EPAL.value; }, EPAR: function () { return EPAR.value; }, TET: function (r) { if (r) tetPrep(accObj.tet); return TETP; } };
+    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE, ASSISE: function () { return ASSISE; }, SUCC: function () { return SUCC; }, DEBOUT: function () { return DEBOUT; }, JAMBES: function () { return JAMBES; }, MAINS: function () { return MAINS; }, BRA: function () { return BRA; }, EPAL: function () { return EPAL.value; }, EPAR: function () { return EPAR.value; }, TET: function (r) { if (r) tetPrep(accObj.tet); return TETP; } };
     tetRest = {}; TET_OS.forEach(function (n) { var b = gltf.scene.getObjectByName(n); if (b) tetRest[n] = { b: b, p: b.position.clone(), q: b.quaternion.clone() }; });   /* pose d'origine du fichier (celle des réglages de la tétine) */
     aRest = ASSISE_OS.map(function (n) { var b = gltf.scene.getObjectByName(n); return b && { b: b, p: b.position.clone(), q: b.quaternion.clone(), n: n }; }).filter(Boolean);   /* os de la pose assise : pose d'origine du fichier */
     baseMaj(); mixer.update(0); avK =avancePaupiere(THREE, gltf.scene) || [];
@@ -1025,9 +1025,24 @@
     });
   }
   function parle() { return !!document.querySelector('#cuiPage.parle'); }   /* bulle de la cuisine (js/app-cuisine.js) */
+  /* SUCCION (demande utilisateur) : tétine en bouche, elle monte et descend parfois un peu, comme un bébé qui tète. Seule la tétine bouge, la main reste. Par salves : n tétées de p s, puis pause ; amp : hauteur ; e : départ et arrêt en douceur. */
+  var SUCC = { prem: [0.6, 1.2], n: [5, 7], p: 0.6, pause: [1.8, 2.8], amp: 0.006, e: 0.25 };
+  function succion(X, dt) {
+    var C = X.sc || (X.sc = { t: -1, n: 0, a: 0, f: 0 }), H = X.t === 1 && X.g > 0;
+    if (H && C.t < 0) {
+      if (!C.h) { C.h = true; C.f = rnd(SUCC.prem[0], SUCC.prem[1]); }
+      if ((C.f -= dt) <= 0 && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) { C.n = Math.round(rnd(SUCC.n[0], SUCC.n[1])); if (X.g > C.n * SUCC.p) C.t = 0; else C.f = 99; }   /* salve entière seulement */
+    }
+    if (!H) C.h = false;
+    if (C.t < 0) return;
+    C.t += dt; C.a = H ? Math.min(1, C.a + dt / SUCC.e) : Math.max(0, C.a - dt / SUCC.e);
+    if (C.t >= C.n * SUCC.p || (!H && !C.a)) { C.t = -1; C.a = 0; C.f = rnd(SUCC.pause[0], SUCC.pause[1]); return; }
+    var ob = accObj.tet, pa = ob.parent; if (!pa) return; pa.updateWorldMatrix(true, false);
+    var v = pa.localToWorld(ob.position.clone()); v.y += SUCC.amp * lisse(C.a) * Math.sin(2 * Math.PI * C.t / SUCC.p); ob.position.copy(pa.worldToLocal(v));
+  }
   function tetMaj(dt) {
     var porte = !!(TP && accObj.tet && accObj.tet.visible), X = S.tet || (S.tet = { t: 0, W: 0, n: rnd(4, 8), g: 0, on: false });
-    if (!porte) { if (X.on) { X.on = false; X.t = X.W = X.g = 0; tetDeformer(1, 1, 1, 1, 1); TET_OS.forEach(function (n) { tetRest[n].b.position.copy(tetRest[n].p); }); eRest.forEach(function (r) { if (r.c === 1) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); } }); } return; }   /* tétine enlevée : le bras droit revient au repos (aucun clip ne pilote certains de ses os) */
+    if (!porte) { if (X.on) { X.on = false; X.t = X.W = X.g = 0; X.sc = null; tetDeformer(1, 1, 1, 1, 1); TET_OS.forEach(function (n) { tetRest[n].b.position.copy(tetRest[n].p); }); eRest.forEach(function (r) { if (r.c === 1) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); } }); } return; }   /* tétine enlevée : le bras droit revient au repos (aucun clip ne pilote certains de ses os) */
     X.on = true;
     var bouche = !!S.mange || parle(), geste = false;   /* faim : la tétine continue d'aller à la bouche (demande utilisateur) ; musique : seule la main gauche tient le casque ou danse, la droite garde la tétine (demandes utilisateur) */   /* salut et fête : la main de la tétine garde sa pose (baissée ou à la bouche), seule l'autre se lève (demande utilisateur) */
     if (X.t >= 1 && X.g > 0) X.g -= dt;
@@ -1046,7 +1061,7 @@
     var k = 1 + (p0.k + (p1.k - p0.k) * u - 1) * W, k2 = 1 + (p0.k2 + (p1.k2 - p0.k2) * u - 1) * W, sm = 1 + (TETP.BAS.prise.main - 1) * W, s2 = 1 + (TETP.BAS.prise.ep[1] - 1) * W;
     os.os_avant1.position.copy(tetRest.os_avant1.p).multiplyScalar(k); os.os_main1.position.copy(tetRest.os_main1.p).multiplyScalar(k2);
     ['prise1', 'os_doigt0_1', 'os_doigt1_1', 'os_doigt2_1', 'os_pouce1'].forEach(function (n) { os[n].position.copy(tetRest[n].p).multiplyScalar(sm); });
-    tetDeformer(k, k2, s2, sm, 1);
+    tetDeformer(k, k2, s2, sm, 1); succion(X, dt);
   }
   /* 22 déc : pose ASSISE (cuisine). Face : jambes devant, pieds écartés, mains posées devant, sur les cuisses, dos visible (trop pliés = nain ; le long du corps = garde-à-vous). Os tournés APRÈS le mixer, autour d'axes du MONDE
      (comme piedsTape), jamais de déformation du corps ; clignements et humeurs continuent. Montée / descente lissées (S.aT). Pas de saut ni de course assise. */
