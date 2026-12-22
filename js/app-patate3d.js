@@ -12,7 +12,7 @@
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz', shoN: 'assets/patate3d/short-nu-h45.glb.gz', cqe: 'assets/patate3d/casque.glb.gz', bon: 'assets/patate3d/bonnet.glb.gz', bav: 'assets/patate3d/bavoir.glb.gz', tet: 'assets/patate3d/tetine.glb.gz', noe: 'assets/patate3d/noel-v1.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz', shoN: 'assets/patate3d/short-nu-h45.glb.gz', cqe: 'assets/patate3d/casque.glb.gz', bon: 'assets/patate3d/bonnet.glb.gz', bav: 'assets/patate3d/bavoir.glb.gz', tet: 'assets/patate3d/tetine.glb.gz', noe: 'assets/patate3d/noel-v1.glb.gz', gno: 'assets/patate3d/gants-noel-v1.glb.gz', bno: 'assets/patate3d/bonnet-noel-v1.glb.gz', cno: 'assets/patate3d/chaussures-noel-v1.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
@@ -41,6 +41,9 @@
     chaussures: { nom: 'Chaussures' }, bavoir: { nom: 'Bavoir' }, tetine: { nom: 'Tétine' }, combi: { nom: 'Combi', ico: '<path d="M8 3v6.5H6.2L5 21h5.6L12 14l1.4 7H19L17.8 9.5H16V3"/><path d="M8 6.5h8"/>' }
   };
   var COUL_N = { rouge: '#b3101c' };   /* ensemble de Noël (22 déc) : rouge seulement (choix utilisateur) ; blanc, noir et doré viennent du fichier */
+  /* 22 déc : accessoires de Noël (demande utilisateur : objets à part, couleur unique). Portés à la place des moufles, chaussures et bonnet (« base », accObj.gan / cha / bon), donc mêmes gestes et mêmes corrections.
+     f : fichier à lui (accV) ; sans f, celui de la base recoloré. det : couleur des petites pièces. */
+  var N_BL = '#fdfaf7', COUL_NC = { noir: '#211f21' }, COUL_NB = { rouge: '#b3101c,#fdfaf7,#8f0d17,#fdfaf7' };
   var CAT = {   /* nom, emplacements, couleur par défaut, palette, os (vêtement à os raccroché au squelette ; sinon posé sur le corps) */
     cas: { fam: 'chapeau', nom: 'Casquette', empl: ['tete'], def: 'rouge', pal: COUL, f: ACC.cas, ico: '<path d="M4 15.5C4 10.8 7.6 7 12 7s8 3.8 8 8.5z"/><path d="M12 15.5h8.6c.9 0 1.2 1 .5 1.5-1.1.8-2.9 1.5-4.9 1.5H12"/><path d="M12 7V5.2"/><path d="M12 7c-1.6 2.2-2 5.5-1.6 8.5"/>' },
     hau: { fam: 'hauts', nom: 'T-shirt', empl: ['haut'], def: 'vert', pal: COUL_H, f: ACC.hau, ico: '<path d="M9 4 4 6.5l1.5 4.5 2.5-1V20h8V10l2.5 1L20 6.5 15 4c-.5 1.6-1.6 2.5-3 2.5S9.5 5.6 9 4z"/>', os: 'haut' },
@@ -51,8 +54,13 @@
     bav: { fam: 'bavoir', nom: 'Bavoir', empl: ['cou'], exclut: ['hau', 'sho'], def: 'crème', pal: COUL_BV, f: ACC.bav, ico: '<path d="M7 4.5v6a5 5 0 0 0 10 0v-6"/><path d="M7 4.5c1 3 2.6 4.5 5 4.5s4-1.5 5-4.5"/>' },   /* 18 déc : bavoir du stade bébé (bavoir.py) ; emplacement « cou » propre, famille « bebe » absente du tiroir */
     tet: { fam: 'tetine', nom: 'Tétine', empl: ['tetine'], def: 'crème', pal: COUL_TE, f: ACC.tet, ico: '<circle cx="12" cy="7.5" r="3"/><path d="M5 13h14"/><path d="M12 13v2.5"/><circle cx="12" cy="18.5" r="2.5"/>' },   /* 18 déc : tétine du stade bébé (tetine.py v5), tenue dans la main droite, couleur choisie à part (choix utilisateur) ; posée par tetPrep, animée par tetMaj */
     cha: { fam: 'chaussures', nom: 'Chaussures', empl: ['pieds'], def: 'jaune', pal: COUL_GC, f: ACC.cha, ico: '<path d="M5 4h7.5v7.2l5.6 2.3c1.8.7 2.9 2 2.9 3.8V19.5H5z"/><path d="M5 7.2h7.5"/><path d="M5 16.8h16"/><circle cx="14.6" cy="12.6" r="1.2"/>', os: 'chaussures' },
+    gno: { fam: 'gants', nom: 'Moufles Noël', empl: ['mains'], def: 'rouge', pal: COUL_N, base: 'gan', f: ACC.gno, det: { gan_poignet: N_BL, gan_pastille: N_BL } },
+    cno: { fam: 'chaussures', nom: 'Bottes Noël', empl: ['pieds'], def: 'noir', pal: COUL_NC, base: 'cha', f: ACC.cno, det: { cha_revers: N_BL, cha_semelle: '#2c2a2c', cha_fil: '#3b393b' } },
+    bno: { fam: 'chapeau', nom: 'Bonnet Noël', empl: ['tete'], def: 'rouge', pal: COUL_NB, base: 'bon', f: ACC.bno },
     noe: { fam: 'combi', nom: 'Noël', empl: ['haut', 'bas'], exclut: ['bav'], def: 'rouge', pal: COUL_N, f: ACC.noe, ico: '<path d="M8.5 3.5 3.5 7l1.8 4L8 9.8V21h3.2l.8-3.5.8 3.5H16V9.8l2.7 1.2 1.8-4-5-3.5c-.6 1.4-1.8 2.2-3.5 2.2S9.1 4.9 8.5 3.5z"/><path d="M8 13.5h8"/><rect x="10.6" y="12.2" width="2.8" height="2.6" rx=".5"/>', os: 'noel' }   /* 22 déc : tunique à manches longues + bas court (noel.py), un seul objet */
   };
+  Object.keys(CAT).forEach(function (k) { if (CAT[k].base) CAT[k].ico = CAT[CAT[k].base].ico; });
+  function variante(t, k) { return Object.keys(CAT).filter(function (j) { return CAT[j].base === k && t[j]; })[0] || null; }   /* objet de Noël porté à la place de k */
   var OBJ = Object.keys(CAT).map(function (k) { return [k, CAT[k].nom, CAT[k].def]; });
   function palDe(k) { return (CAT[k] && CAT[k].pal) || COUL; }
   function enfiler(tn, k, c) {   /* porte k (couleur c, sinon sa dernière couleur, sinon celle par défaut) et retire ce qui occupe un de ses emplacements */
@@ -66,7 +74,7 @@
   }
   function enlever(tn, k) { if (tn[k]) { tn[k + 'C'] = tn[k]; tn[k] = null; } return tn; }
   /* 18 déc : stade BÉBÉ (niveau de la cuisine) : seuls bonnet, gants, chaussures, bavoir et tétine ; tétine imposée (couleur seule modifiable) */
-  var BEBE_OK = ['bon', 'gan', 'cha', 'bav', 'tet', 'cqe'];
+  var BEBE_OK = ['bon', 'gan', 'cha', 'bav', 'tet', 'cqe', 'bno', 'gno', 'cno'];
   function bebe() { var c = window.yamCuisine; return !!(c && c.bebe && c.bebe()); }
   function permis(k) { return !bebe() || BEBE_OK.indexOf(k) >= 0; }
   function oblig(k) { return k === 'tet' && bebe(); }
@@ -222,25 +230,29 @@
     if (shoV.sho) shoV.sho.visible = false; if (shoV.shoN) shoV.shoN.visible = false;
     accObj.sho = shoV[m]; return v;
   }
+  var accV = {};   /* moufles, bonnet et chaussures : fichier normal ou de Noël */
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
     if (!T) return; var t = stade(tenueGet());
     Object.keys(CAT).forEach(function (k) {
-      var c = t[k], q = k === 'sho' && c ? shoFichier(t) : k, o = accObj[k];   /* q : nom du fichier à charger */
+      if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : vn && CAT[vn].f ? vn : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha';   /* q : nom du fichier à charger */
       if (!c) { if (o) o.visible = false; return; }
-      if (o) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueChargee() || !!(S && S.eT); if (k === 'hau' && t.sho && !shoV.sho && !shoKO) o.visible = false; teinte(o, c, palDe(k)); if (k !== 'sho' || shoV[q]) return; }   /* casque gardé tant que les mains de la pose écoute ne sont pas redescendues */
+      if (dbl && accV[q]) { if (o) o.visible = false; o = accObj[k] = accV[q]; }   /* deux fichiers pour le même emplacement : l'ancien reste montré tant que l'autre se charge */
+      if (o && (!dbl || accV[q])) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueChargee() || !!(S && S.eT); if (k === 'hau' && t.sho && !shoV.sho && !shoKO) o.visible = false; teinte(o, c, palDe(vn || k), vn && CAT[vn]); if (k !== 'sho' || shoV[q]) return; }   /* casque gardé tant que les mains de la pose écoute ne sont pas redescendues */
       if (accLoad[q]) return; accLoad[q] = 1;
-      charger(q === 'shoN' ? CAT[k].fN : CAT[k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+      charger(q === 'shoN' ? CAT[k].fN : CAT[q === vn ? vn : k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
         .then(function (g) {
           if (k === 'tet') { g.scene.traverse(function (m) { if (m.isMesh) { m.frustumCulled = false; m.material = m.material.clone(); m.renderOrder = 2; } }); accObj[k] = g.scene; tetPrep(g.scene); majTenue(); return; }   /* tétine : matières du fichier (plastique, silicone), toujours devant le bavoir */
-          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; var mai = { bon_corps: 1, bon_revers: 2, bon_pompon: 3 }[m.material.name] || 0; if (k === 'bon') vel = mai > 0; if (k === 'bav') vel = true; if (k === 'noe') { vel = m.material.name !== 'noe_boucl'; mai = { noe_corps: 1, noe_four: 4 }[m.material.name] || 0; if (!vel) m.material.roughness = 0.42; } tissu(m.material, vel, mai === 4 ? (boucT || (boucT = bouclettes(T.THREE))) : (k === 'hau' && vel) || mai === 3 ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0, mai); if (m.material.name === 'bav_corps') { m.material.color.set('#ffffff'); m.material.map = imprimeBavoir(T.THREE); } } });
+          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; var mai = { bon_corps: 1, bon_revers: 2, bon_pompon: 3 }[m.material.name] || 0; if (k === 'bon') vel = mai > 0; if (q !== k && /^(gan_poignet|bon_revers|bon_pompon|cha_revers)$/.test(m.material.name)) { mai = 4; vel = true; m.material.roughness = 1; } if (q === 'cno' && !mai) { vel = true; m.material.userData.noel = true; } if (k === 'bav') vel = true; if (k === 'noe') { vel = m.material.name !== 'noe_boucl'; mai = { noe_corps: 1, noe_four: 4 }[m.material.name] || 0; if (!vel) m.material.roughness = 0.42; } tissu(m.material, vel, mai === 4 ? (boucT || (boucT = bouclettes(T.THREE))) : (k === 'hau' && vel) || mai === 3 ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0, mai); if (m.material.name === 'bav_corps') { m.material.color.set('#ffffff'); m.material.map = imprimeBavoir(T.THREE); } } });
           if (k === 'cqe' || k === 'gan') g.scene.traverse(function (m) { if (m.isMesh) (k === 'cqe' ? pochoirCasque : pochoirBras)(m); if (m.isMesh && k === 'gan') m.material.stencilRef = m.material.stencilWriteMask = 10; });
           if (k === 'sho') g.scene.traverse(function (o) { var m = o.material; if (!o.isMesh || m.name !== 'sho_corde') return; o.renderOrder = 1.07; m.stencilWrite = true; m.stencilRef = 8; m.stencilWriteMask = 0; m.stencilFuncMask = 8; m.stencilFunc = 517; });   /* ceinture dessinée après les gants, jamais par-dessus (bit 8 = gants) ; la manchette reste derrière le T-shirt et le short (demande utilisateur : ne pas avancer tout le gant) */
           if (CAT[k].os === 'haut') manchesDevant(g.scene); if (k === 'noe') noelPieces(g.scene);
+          if (dbl && accObj[k]) accObj[k].visible = false;
           if (CAT[k].os) {
             accObj[k] = lierOs(g.scene, CAT[k].os); if (k === 'sho') shoV[q] = accObj[k];
             if (k === 'gan') { accObj[k].traverse(manchette); var mfE = []; accObj[k].traverse(function (m) { if (m.isSkinnedMesh) mfE.push(m); if (m.isMesh) m.renderOrder = 1.06; }); formeEcoute(T.THREE, T.scene, mfE, []); }   /* moufles : dos bombé de la pose écoute ; dessinées après la manche redessinée (1.05, sans profondeur), sinon le gant rentrait dedans quand l'avant-bras se lève */
-          } else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }   /* 16 déc : le « else » s'était raccroché au test des moufles -> haut, short, chaussures impossibles à enlever ou recolorer */
+          } else { accObj[k] = g.scene; T.root.children[0].add(g.scene); }
+          if (dbl) accV[q] = accObj[k];   /* 16 déc : le « else » s'était raccroché au test des moufles -> haut, short, chaussures impossibles à enlever ou recolorer */
           majTenue();
         })
         .catch(function (e) { accLoad[q] = 0; if (q === 'sho') { shoKO = true; if (accObj.hau && tenueGet().hau) accObj.hau.visible = true; } console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); });
@@ -387,9 +399,9 @@
   function ombre(m) { var n = m.material && m.material.name; if (OMB_C.test(m.name) || OMB_C.test(n)) m.castShadow = true; if (OMB_R.test(m.name) || OMB_R.test(n)) m.receiveShadow = true; }
   function tissu(m, vel, feut, cot, mai) {   /* mai (bonnet, 18 déc) : 1 = jersey du dôme (petits V en colonnes, UV du fichier : U = tour, V = 1 - longueur d'arc depuis le bas du revers), 2 = petits V fins sur les côtes du revers, 3 = bouclettes du pompon (bruit) */   /* cot (short, 10 déc) : velours côtelé, côtes verticales autour de l'axe du corps (relief dessiné, pas de sommets en plus) */   /* feut (haut, 10 déc) : grain de feutrine (teinte et léger relief), sur le vêtement seulement, la peau reste lisse */   /* vel (gant, 9 déc) : tricot mat, léger reflet velouté sur les bords. 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
     var C = T.THREE.ShaderChunk.lights_fragment_begin, B = 'vec3(1.0,0.913,0.855)', L = 'vec3(0.2126,0.7152,0.0722)';
-    var hab = /^(hau_|sho_|bon_|bav_|noe_)/.test(m.name);   /* 11 déc : haut et short sans couleur brute (36 %) ni lueur des bords (elles faisaient « ballon de baudruche ») ; grain de feutrine en marbrures visibles, côtes plus marquées ; gants inchangés */
+    var hab = /^(hau_|sho_|bon_|bav_|noe_)/.test(m.name) || !!m.userData.noel;   /* 11 déc : haut et short sans couleur brute (36 %) ni lueur des bords (elles faisaient « ballon de baudruche ») ; grain de feutrine en marbrures visibles, côtes plus marquées ; gants inchangés */
     var env = /^sho_(corps|revers)$/.test(m.name);
-    var noe = /^noe_/.test(m.name), blanc = /^noe_(four|floc)$/.test(m.name);   /* Noël : maille plus douce que le bonnet ; blancs éclairés sans le jaune du tricot */
+    var noe = /^noe_/.test(m.name) || mai === 4 || !!m.userData.noel, blanc = /^noe_(four|floc)$/.test(m.name) || mai === 4;   /* Noël : maille plus douce que le bonnet ; blancs éclairés sans le jaune du tricot */
     var gc = m.name === 'hau_col';   /* 11 déc : col blanc moins granuleux (avis utilisateur) : grain de feutrine à 40 % (teinte et relief) */   /* 11 déc : short éclairé « enveloppant » (forme de bol tournée vers le bas, la lumière venue d'en haut à gauche le laissait sombre) ; crème rapproché du beige pêche du modèle (mesuré) */
     m.onBeforeCompile = function (sh) {
       if (env) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + 0.6 ) / 1.6 );'));
@@ -447,7 +459,15 @@
     var t = new TH.DataTexture(D, N, N); t.wrapS = t.wrapT = TH.RepeatWrapping; t.magFilter = TH.LinearFilter; t.minFilter = TH.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
   var DETAIL = /^(hau_col|gan_poignet|gan_pastille|cha_semelle|cha_revers)$/;   /* 19 déc : détails crème du fichier, beige plus marqué sur l'objet blanc */
-  function teinte(o, c, pal) {
+  function habitNoel(o, V) {   /* objet de Noël (V) : petites pièces recolorées ; sinon couleurs du fichier */
+    o.traverse(function (m) {
+      if (!m.isMesh) return; var u = m.userData, n = m.material.name;
+      if (MAT_K[n] !== undefined || DETAIL.test(n)) { if (V && V.det && V.det[n]) m.material.color.set(V.det[n]); return; }
+      if (u.cN === undefined) { if (!V || !V.det || !V.det[n]) return; u.cN = m.material.color.getHex(); }
+      m.material.color.set(V && V.det && V.det[n] ? V.det[n] : u.cN);
+    });
+  }
+  function teinte(o, c, pal, V) {
     pal = pal || COUL; var v = (pal[c] || pal[Object.keys(pal)[0]]).split(',');
     o.traverse(function (m) {
       if (!m.isMesh) return; var n = m.material.name;
@@ -455,6 +475,7 @@
       if (n === 'bav_corps') m.material.color.set(c === 'beige' ? '#efdcb6' : '#ffffff');   /* bavette imprimée : teintée en beige */
     });
     o.traverse(function (m) { if (m.isMesh && MAT_K[m.material.name] !== undefined) m.material.color.set(v[MAT_K[m.material.name]]); if (m.isMesh && m.material.name === 'bav_corps' && v[4] && T) { var tx = imprBav[v[4]] || (imprBav[v[4]] = imprimeBavoir(T.THREE, v[4])); if (m.material.map !== tx) { m.material.map = tx; m.material.needsUpdate = true; } } });
+    habitNoel(o, V);
   }
   var imprBav = {};   /* 19 déc : bavette imprimée par couleur de couture */
   function mo(x) { return (x / 1048576).toFixed(1) + ' Mo'; }
@@ -533,7 +554,7 @@
       if (m.name === 'peau' && /^bras[01]$/.test(o.name)) { m = o.material = m.clone(); pochoirBras(o); }   /* 16 déc : bras dessinés par-dessus le casque (voir pochoirBras) */
       if (m.name === 'peau' && /^jambe[01]$/.test(o.name)) { m = o.material = m.clone(); m.userData.jam = 1; }   /* ombre entre les jambes, assise */
       if (m.name === 'paupiere_joie') normalesFormes(THREE, o, gltf.scene);
-      if (m.name === 'peau' || m.name === 'paupiere' || m.name === 'paupiere_joie') { m.side = THREE.FrontSide; feutre(m, noise, grainU, o === corps ? skinU : null); if (/^bras[01]$/.test(o.name)) epaule(m, o); if (/^(bras|jambe)[01]$/.test(o.name)) cachePeau(m, o.name); }
+      if (m.name === 'peau' || m.name === 'paupiere' || m.name === 'paupiere_joie') { m.side = THREE.FrontSide; feutre(m, noise, grainU, o === corps ? skinU : null); if (/^bras[01]$/.test(o.name)) epaule(m, o); if (/^(bras|jambe)[01]$/.test(o.name)) cachePeau(m, o.name); if (o === corps) cachePousse(m); }
     });
     if (corps) paupieresPeau(THREE, gltf.scene, corps);
     var yeuxM = []; gltf.scene.traverse(function (o) { if (o.isMesh && /^oeil/.test(o.name)) yeuxM.push(o); });
@@ -798,8 +819,13 @@
   var EPAR = { value: [0.2798, 1.2, 0.003] };
   var EPAD = { d: [0.151, -0.861, 0.485], a: 0.906, b: 0.985, x: [0.17, 0.23], av: [-0.07, -0.542, 0.837], pli: [0.84, 0.95] };   /* direction épaule -> coude au repos assis : fondu du repos plein à moins de 10°, nul au-delà de 25° ; bosse rentrée tant que le bras ne s'écarte pas (x) : repos et mains sur le ventre */
   /* 22 déc (demandes utilisateur) : peau cachée DANS l'habit. Manche : bras plié, le haut du bras ressortait en pointe devant la manche (coupé juste au-dessus de l'ourlet, ligne y + pente * x de la pose du fichier) ; chaussure : le gros orteil la traversait (pied coupé sous le revers). */
-  var CACHE = { man: { value: 0 }, cha: { value: 0 }, manL: [{ value: [0.182, 0.42, 0.23, 0.008] }, { value: [0.182, 0.42, 0.23, 0.008] }], m: [0.008, 1], b: [], chaY: { value: -0.418 }, mz: [{ value: 0 }, { value: 0 }], man2: [], nz: [{ value: [0, 0, 0] }, { value: [0, 0, 0] }], nr: 20000, gn: 6, leveN: -0.03, reposN: -0.08, poN: [0.01, 0.014], poS: [{ value: 0 }, { value: 0 }], jaN: { value: 1 }, omG: { value: { x: 0.2, y: 0.75, z: 0.75, w: 0 } }, ecN: 0.3, nzL: { value: [0.1, 0.14, 0.15, 0.2] }, manN: [0.213, 0, 0, 0], manH: [0.182, 0.42, 0.23, 0.008], ga: { value: [0, 0] }, gr: 0.5, bz: [{ value: 0 }, { value: 0 }], zb: 3000, vz: [{ value: 0 }, { value: 0 }], vzL: { value: [0.2, 0.25] }, zv: 5000,   /* vz : main sur le ventre avec le short ou le haut, la main passe devant la ceinture et le col (ils la traversaient) */
+  var CACHE = { pou: { value: 0 }, man: { value: 0 }, cha: { value: 0 }, manL: [{ value: [0.182, 0.42, 0.23, 0.008] }, { value: [0.182, 0.42, 0.23, 0.008] }], m: [0.008, 1], b: [], chaY: { value: -0.418 }, mz: [{ value: 0 }, { value: 0 }], man2: [], nz: [{ value: [0, 0, 0] }, { value: [0, 0, 0] }], nr: 20000, gn: 6, leveN: -0.03, reposN: -0.08, poN: [0.01, 0.014], poS: [{ value: 0 }, { value: 0 }], jaN: { value: 1 }, omG: { value: { x: 0.2, y: 0.75, z: 0.75, w: 0 } }, ecN: 0.3, nzL: { value: [0.1, 0.14, 0.15, 0.2] }, manN: [0.213, 0, 0, 0], manH: [0.182, 0.42, 0.23, 0.008], ga: { value: [0, 0] }, gr: 0.5, bz: [{ value: 0 }, { value: 0 }], zb: 3000, vz: [{ value: 0 }, { value: 0 }], vzL: { value: [0.2, 0.25] }, zv: 5000,   /* vz : main sur le ventre avec le short ou le haut, la main passe devant la ceinture et le col (ils la traversaient) */
     mzL: { value: [-0.1, 0, 0.04, 0.06] }, z: 24000, fv: [{ value: 0 }, { value: 0 }], fvL: { value: [0.14, 0.24] }, fvN: [0.14, 0.24], fvS: [0.1, 0.19] };   /* fv (faim, mains sur le ventre) : le haut du bras se fond dans le corps au lieu d'y faire une marque sombre ; fvS : avec le short, fondu plus court (la corde se voyait à travers le bras) */
+  function cachePousse(m) {   /* 22 déc (demande utilisateur) : bonnet de Noël porté = pousse et feuilles cachées (tout ce qui dépasse du haut de la tête, 0.324, est dans le bonnet ou au-dessus) */
+    var f = m.onBeforeCompile, k = m.customProgramCacheKey;
+    m.onBeforeCompile = function (sh) { f.call(this, sh); sh.uniforms.uPou = CACHE.pou; sh.fragmentShader = 'uniform float uPou;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uPou>0.5&&vOP.y>0.322)discard;'); };
+    m.customProgramCacheKey = function () { return k.call(this) + '|pousse'; };
+  }
   function cachePeau(m, nom) {
     var f = m.onBeforeCompile, k = m.customProgramCacheKey.bind(m), br = /^bras/.test(nom);
     m.onBeforeCompile = function (sh) { f(sh); sh.uniforms.uCa = br ? CACHE.man : CACHE.cha; sh.uniforms.uCaL = br ? CACHE.manL[+nom.slice(-1)] : CACHE.chaY;
@@ -816,7 +842,7 @@
       sh.vertexShader = 'uniform vec4 uGaB;uniform vec2 uGaE;\n' + sh.vertexShader.replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n' + ['x', 'y', 'z', 'w'].map(function (c) { var M = 'boneMat' + c.toUpperCase(), i = 'skinIndex.' + c; return 'if(abs(' + i + '-uGaB.x)<0.5)' + M + '+=(getBoneMatrix(uGaB.y)-' + M + ')*uGaE.x' + pa + ';else if(abs(' + i + '-uGaB.z)<0.5)' + M + '+=(getBoneMatrix(uGaB.w)-' + M + ')*uGaE.y' + pa + ';'; }).join('\n')); };
     m.customProgramCacheKey = function () { return k.call(this) + '|manchette' + pa; }; m.needsUpdate = true;
   }
-  function cacheMaj() { if (accObj.noe) noelPochoir(); var v = function (k) { return accObj[k] && accObj[k].visible ? 1 : 0; }; var no = v('noe'); CACHE.man.value = v('hau') || no; CACHE.cha.value = v('cha'); CACHE.fvL.value = v('sho') ? CACHE.fvS : CACHE.fvN;
+  function cacheMaj() { if (accObj.noe) noelPochoir(); var v = function (k) { return accObj[k] && accObj[k].visible ? 1 : 0; }; var no = v('noe'); CACHE.man.value = v('hau') || no; CACHE.cha.value = v('cha'); CACHE.pou.value = v('bon') && accObj.bon === accV.bno ? 1 : 0; CACHE.fvL.value = v('sho') ? CACHE.fvS : CACHE.fvN;
     if (!CACHE.b.length) CACHE.b = [T.root.getObjectByName('bras0'), T.root.getObjectByName('bras1')];
     CACHE.manL.forEach(function (u, c) { var b = CACHE.b[c], re = b && S.aT ? lisse(S.aT) * (b.userData.rm || 0) : 0; if (no) { u.value = CACHE.manN; CACHE.manN[0] = v('gan') ? 0.24 : 0.213; } else { if (u.value === CACHE.manN) u.value = CACHE.manH.slice(); u.value[3] = CACHE.m[0] + (CACHE.m[1] - CACHE.m[0]) * lisseE(0.6, 1, re); } CACHE.mz[c].value = CACHE.z * 1.2e-7 * Math.min(1, re * 3); CACHE.bz[c].value = CACHE.man.value * CACHE.zb * 1.2e-7 * re; CACHE.ga.value[c] = Math.max(S.vE ? (no ? Math.min(1, S.vE[c] * CACHE.gn) : S.vE[c]) : 0, CACHE.gr * re); CACHE.vz[c].value = S.vE && (v('sho') || CACHE.man.value) ? CACHE.zv * 1.2e-7 * S.vE[c] : 0; CACHE.poS[c].value = no ? CACHE.poN[v('gan')] * Math.min(1, re * 1.5) : 0; CACHE.nz[c].value = no ? [CACHE.bz[c].value, CACHE.vz[c].value, CACHE.nr * 1.2e-7 * (S.vE ? S.vE[c] : 0)] : [0, 0, 0]; CACHE.man2.forEach(function (x) { if (x[0] === c) x[1].visible = re > 0; });
       var f = CACHE.fv[c].value = S.vE && !CACHE.man.value ? S.vE[c] : 0, m = b && b.material; if (m) { m.blending = f ? 5 : 1; m.blendSrcAlpha = 201; m.blendDstAlpha = 205; } }); }   /* 5 = mélange réglé à la main : fondu sans changer l'ordre du dessin ; m : bras qui bouge ou debout, puis bras au repos assis (coupe à l'ourlet) */
