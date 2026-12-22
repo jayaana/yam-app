@@ -104,7 +104,7 @@
     'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },
-    'tapis': { x: 196, y: 572, ok: ['tapis-raye', 'tapis-damier', 'tapis-berbere', 'tapis-tresse', 'tapis-citron'] },   /* au sol, sous la table : dessiné avant les meubles */
+    'tapis': { x: 196, y: 600, ok: ['tapis-raye', 'tapis-damier', 'tapis-berbere', 'tapis-tresse', 'tapis-citron'] },   /* au sol, sous la table : dessiné avant les meubles */
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
     'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
