@@ -39,11 +39,11 @@
   /* meubles : image, largeur et hauteur à l'écran ; comme : meuble dont il tient le rôle (table, plan, lampe) ;
      pose : où l'objet ou l'assiette repose (x depuis le centre, côté mur pour un plan ; y depuis le haut ; k taille de l'assiette) */
   var MEUBLES = {
-    fenetre: { nom: 'Fenêtre', img: 'fenetre-jour', nuit: 'fenetre-nuit', w: 112, h: 118, fixe: true },
+    fenetre: { nom: 'Fenêtre', img: 'fenetre-jour', nuit: 'fenetre-nuit', w: 112, h: 107, fixe: true },
     fenetre2: { nom: 'Moderne', img: 'fenetre-moderne-jour', nuit: 'fenetre-moderne-nuit', w: 118, h: 118, fixe: true },
     horloge: { nom: 'Horloge', img: 'horloge', w: 50, h: 50 },
     affiche: { nom: 'Affiche', img: 'affiche', w: 64, h: 64 },
-    tabouret: { nom: 'Tabouret', img: 'tabouret', w: 56, h: 62 },
+    tabouret: { nom: 'Tabouret', img: 'tabouret', w: 56, h: 61 },
     robot: { nom: 'Robot', img: 'robot-aspirateur', w: 54, h: 37 },
     miel: { nom: 'Miel', img: 'pot-miel', w: 27, h: 37 },
     mixeur: { nom: 'Mixeur', img: 'mixeur', w: 27, h: 47 },
@@ -53,12 +53,12 @@
     panier: { nom: 'Panier', img: 'panier', w: 62, h: 59 },
     chaise: { nom: 'Chaise', img: 'chaise-haute-3quarts', w: 68, h: 103 },
     'chaise-bois': { nom: 'Chaise', img: 'chaise-haute-bois', w: 63, h: 103, comme: 'chaise' },
-    lampe: { nom: 'Lampe', img: 'lampe', w: 46, h: 85 },
+    lampe: { nom: 'Lampe', img: 'lampe', w: 46, h: 84 },
     boules: { nom: 'Boules', img: 'lampe-boules', w: 31, h: 90, comme: 'lampe' },
     plante: { nom: 'Plante', img: 'plante-suspendue', w: 35, h: 70, dy: 20 },
-    table: { nom: 'Table', img: 'table', w: 215, h: 102, pose: { x: -1, y: 17, k: 0.62 } },
+    table: { nom: 'Table', img: 'table', w: 180, h: 102, pose: { x: -1, y: 17, k: 0.62 } },
     ilot: { nom: 'Îlot', img: 'ilot', w: 215, h: 90, comme: 'table', pose: { x: 0, y: 7, k: 0.62 } },
-    plan: { nom: 'Plan', img: 'plan-travail', w: 130, h: 93, pose: { x: 28, y: 15 } },
+    plan: { nom: 'Plan', img: 'plan-travail', w: 130, h: 102, pose: { x: 28, y: 15 } },
     four: { nom: 'Four', img: 'plan-four', w: 140, h: 85, comme: 'plan', pose: { x: 28, y: 7 } },
     /* séries « campagne » et « contemporain » (17 déc) */
     'fenetre-campagne': { nom: 'Fenêtre', img: 'fenetre-campagne-jour', nuit: 'fenetre-campagne-nuit', w: 118, h: 121, fixe: true },
