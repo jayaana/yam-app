@@ -137,9 +137,9 @@
     ['Plafond', 'plafond', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16M12 3v8M6 18a6 6 0 0 1 12 0z"/></svg>'],
     ['Mur', 'mur-petit', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM7 16l4-5 3 3 2-2 2 4"/></svg>'],
     ['Fenêtre', 'fenetre', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v17H5zM12 3v17M5 11h14M3 20h18"/></svg>']];
-  var W = 393, YAM_X = 185, YAM_PIEDS = 616;
+  var W = 393, YAM_X = 196.5, YAM_PIEDS = 616;
   /* ménage : centres des taches au sol (repère 393 x 852), à côté de Yam et hors des meubles */
-  var TACHES = [[98, 570], [266, 568], [128, 634]];
+  var TACHES = [[98, 570], [266, 568], [128, 634]], TACHES_DEVANT = [[54, 636], [274, 637], [130, 637]];   /* DEVANT : ligne libre devant les meubles, si la place habituelle est prise */
   var TACHE = '<svg viewBox="0 0 48 24" aria-hidden="true"><path d="M8 13c-2-4 3-7 9-6 4-4 13-4 15 0 7-1 12 2 10 6 3 4-3 8-9 6-4 4-14 4-17 0-6 1-11-2-8-6z" fill="#8a4f32" opacity=".6"/>' +
     '<circle cx="4" cy="19" r="2.2" fill="#c98a4b"/><circle cx="44" cy="6" r="2" fill="#c98a4b"/><circle cx="20" cy="12" r="2.6" fill="#e0a862"/><circle cx="31" cy="15" r="1.8" fill="#e0a862"/></svg>';
   var TOILE = '<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M0 0L70 6M0 0L60 34M0 0L34 60M0 0L6 70' +
@@ -269,15 +269,27 @@
     rpc('patate_menage').then(function (l) { if (Array.isArray(l)) { saletes = l; rendreSaletes(); } })
       .catch(function (e) { console.warn('[cuisine] ménage', e && e.message); });
   }
+  function caseTache(n) {   /* 22 déc : jamais sur un meuble du sol, ni sur le milieu où vient l'assise occupée (compté même vide : la tache ne bouge pas quand Yam s'assoit) */
+    var t = TACHES[n], pris = [];
+    ['sol-petit', 'sol-moyen', 'chaise-table'].forEach(function (pl) {
+      var m = poses[pl]; if (!m || !possible(pl)) return;
+      var b = boite(pl, m); pris.push(b);
+      if (ASSISES.indexOf(m) >= 0) pris.push({ x: YAM_X - b.w / 2, y: b.y, w: b.w, h: b.h });
+    });
+    return pris.some(function (b) { return t[0] + 27 > b.x && t[0] - 27 < b.x + b.w && t[1] + 13 > b.y && t[1] - 13 < b.y + b.h; }) ? TACHES_DEVANT[n] : t;
+  }
+  function placerTaches() {
+    [].forEach.call(q('.cui-sol').children, function (e) { var c = caseTache(+e.getAttribute('data-t')); e.style.left = (c[0] - 28) + 'px'; e.style.top = (c[1] - 22) + 'px'; });
+  }
   function rendreSaletes() {
     if (!el) return;
     var sol = '', coins = '';
     saletes.forEach(function (s) {
       var debut = '<button type="button" data-a="net" data-id="' + (+s.id) + '" aria-label="Nettoyer" class="';
-      if (s.type === 'tache' && TACHES[s.place]) sol += debut + 'cui-tache" style="left:' + (TACHES[s.place][0] - 28) + 'px;top:' + (TACHES[s.place][1] - 22) + 'px">' + TACHE + '</button>';
+      if (s.type === 'tache' && TACHES[s.place]) sol += debut + 'cui-tache" data-t="' + (+s.place) + '">' + TACHE + '</button>';
       else if (s.type === 'toile') coins += debut + 'cui-toile t' + (s.place ? 1 : 0) + '">' + TOILE + ARAIGNEE + '</button>';
     });
-    q('.cui-sol').innerHTML = sol;
+    q('.cui-sol').innerHTML = sol; placerTaches();
     q('.cui-coins').innerHTML = coins;
   }
   function eclats(b) {   /* petit « pouf » : un anneau et des étoiles qui partent du point nettoyé */
@@ -683,11 +695,11 @@
     var ordre = Object.keys(PLACES);
     ordre.forEach(function (pl) {
       var me = poses[pl]; if (!me || !etat || pl === 'fenetre' || !possible(pl)) return;
-      var b = boite(pl, me);
+      var b = boiteVue(pl, me);
       if (/^sol|^chaise/.test(pl)) html += '<i class="cui-ombre" style="left:' + b.x + 'px;top:' + (b.y + b.h - 8) + 'px;width:' + b.w + 'px"></i>';
       html += '<img class="cui-m' + (edition && !choisi && pl === ou ? ' sel' : '') + '" data-m="' + me + '" alt="' + MEUBLES[me].nom + '" src="' + IMG + MEUBLES[me].img + '.webp" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px' + miroir(pl) + '">';
     });
-    m.innerHTML = html;
+    m.innerHTML = html; placerTaches();
     /* le plat choisi attend sur la table (par terre devant Yam si elle est rangée) */
     var img = q('.cui-plat'), d = PLATS.filter(function (x) { return x.id === plat; })[0];
     if (d && d.img && !occupe) {
@@ -728,7 +740,7 @@
     }
     if (!edition && !choisi) ordre.forEach(function (pl) {   /* hors édition : toucher une assise y fait asseoir Yam (re-toucher : elle se relève) */
       var me = poses[pl]; if (!me || ASSISES.indexOf(me) < 0 || !possible(pl)) return;
-      html += '<button type="button" class="cui-siege" data-a="assoir" data-p="' + pl + '" aria-label="' + (assis === pl ? 'Se lever' : 'S\'asseoir') + '" style="' + rect(boite(pl, me), 0) + '"></button>';
+      html += '<button type="button" class="cui-siege" data-a="assoir" data-p="' + pl + '" aria-label="' + (assis === pl ? 'Se lever' : 'S\'asseoir') + '" style="' + rect(boiteVue(pl, me), 0) + '"></button>';
     });
     dessus.innerHTML = html;
     rendrePense();
@@ -1003,9 +1015,13 @@
     if (a === 'retirer') { if (ou && poses[ou]) retirer(poses[ou]); rendre(); }
   }
   /* ---------- assise (22 déc) : toucher une assise, Yam y est posée en fondu (pas de déplacement) ; hauteur fixe pour toutes ---------- */
-  var ASSISES = ['pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois'], assis = null, assisT = 0, ASSIS_BAS = 42;   /* ASSIS_BAS : ligne des pieds au-dessus du bas de l'assise */
+  var ASSISES = ['pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois'], assis = null, assiseVue = null, assisT = 0, ASSIS_BAS = 42;   /* ASSIS_BAS : ligne des pieds au-dessus du bas de l'assise */
+  function boiteVue(pl, m) {   /* 22 déc (demande utilisateur) : l'assise occupée vient au milieu de l'écran avec Yam, et retourne à sa place quand elle se lève */
+    var b = boite(pl, m); if (pl === assiseVue) b.x = YAM_X - b.w / 2;
+    return b;
+  }
   function posteAssise(pl) {
-    var s = q('.cui-slot'), b = pl && poses[pl] ? boite(pl, poses[pl]) : null;
+    var s = q('.cui-slot'), b = pl && poses[pl] ? boiteVue(pl, poses[pl]) : null;
     s.classList.toggle('assise', !!b); s.style.left = s.style.top = '';
     var x0 = s.offsetLeft, y0 = s.offsetTop;
     s.style.left = b ? (b.x + b.w / 2) + 'px' : ''; s.style.top = b ? (b.y + b.h - ASSIS_BAS - 199 + 0.5) + 'px' : '';
@@ -1015,13 +1031,15 @@
     var vite = arguments[1], p3 = window.yamP3d, s = q('.cui-slot');
     if (pl === assis) return;
     assis = pl; clearTimeout(assisT);
-    function fait() { posteAssise(pl); if (p3 && p3.assise) p3.assise(!!pl, true); s.style.opacity = ''; rendreScene(); }
+    var bouge = [assiseVue, pl];   /* les assises qui changent de place : même fondu que Yam */
+    function fondu(vers) { bouge.forEach(function (x) { var im = x && poses[x] && q('.cui-meubles [data-m="' + poses[x] + '"]'); if (im && im.animate) [im, im.previousElementSibling].forEach(function (e) { e.animate([{ opacity: 1 - vers }, { opacity: vers }], { duration: 220, fill: vers ? 'none' : 'forwards' }); }); }); }
+    function fait() { assiseVue = pl; posteAssise(pl); if (p3 && p3.assise) p3.assise(!!pl, true); s.style.opacity = ''; rendreScene(); }
     if (vite || !s) { s.style.transition = ''; fait(); return; }
-    s.style.transition = 'opacity .22s'; s.style.opacity = '0';
-    assisT = setTimeout(function () { fait(); s.style.opacity = '0'; void s.offsetWidth; s.style.opacity = '1'; assisT = setTimeout(function () { s.style.transition = ''; s.style.opacity = ''; }, 260); }, 240);
+    s.style.transition = 'opacity .22s'; s.style.opacity = '0'; fondu(0);
+    assisT = setTimeout(function () { fait(); s.style.opacity = '0'; void s.offsetWidth; s.style.opacity = '1'; fondu(1); assisT = setTimeout(function () { s.style.transition = ''; s.style.opacity = ''; }, 260); }, 240);
   }
   function nourrir() {
-    if (assis) asseoir(null, true);   /* elle se lève pour manger */
+    if (assis !== assiseVue) { setTimeout(nourrir, 260); return; }   /* elle s'assoit ou se lève : attendre la fin du fondu ; assise, elle mange assise */
     var d = platDe(plat);
     if (occupe || !etat || !d || ferme(d)) return;
     if (repu()) { bulle(phraseRepas('plein'), 2500); return; }
@@ -1050,7 +1068,7 @@
   }
   function manger(img, fin) {   /* le plat va à la bouche, trois bouchées */
     if (!img.animate || img.hidden) { fin(); return; }
-    var dx = YAM_X - 27 - parseFloat(img.style.left), dy = YAM_PIEDS - 52 - parseFloat(img.style.top);
+    var dx = YAM_X - 27 - parseFloat(img.style.left), dy = YAM_PIEDS - 52 + bulleDy - parseFloat(img.style.top);   /* bulleDy : assise, la bouche est plus haut */
     var pos = function (s, o) { return { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ')', opacity: o }; };
     img.classList.add('devant');
     var a = img.animate([

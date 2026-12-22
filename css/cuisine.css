@@ -40,11 +40,14 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 .cui-scene .cui-plat.devant{z-index:3}
 .cui-scene .cui-plat[hidden]{display:none}
 /* Yam : pieds à y = 616 ; --yk règle sa taille */
-.cui-slot{position:absolute;left:185px;top:417.5px;width:0;height:199px;--yk:.9}
+.cui-slot{position:absolute;left:196.5px;top:417.5px;width:0;height:199px;--yk:.9}
 .cui-slot::before{content:'';position:absolute;left:-44px;top:192px;width:88px;height:14px;border-radius:50%;background:rgba(120,60,30,.22);filter:blur(3px)}
 .cui-slot #p3dCanvas{left:0;top:0;margin:0 0 0 -110px;transform:scale(var(--yk));transform-origin:50% 198.5px}
 .cui-slot .mzl-patwrap{position:absolute;left:-65px;bottom:0;width:130px;height:150px}
 .cui-slot.mache #p3dCanvas{animation:cui-mache .3s ease-in-out .5s 3}
+/* assise : le bas du corps reste posé sur l'assise */
+.cui-slot.assise.mache #p3dCanvas{animation-name:cui-mache-assise}
+@keyframes cui-mache-assise{0%,100%{transform:translateY(0) scale(var(--yk))}50%{transform:translateY(-1.4px) scale(calc(var(--yk) * 1.05),calc(var(--yk) * .93))}}
 @keyframes cui-mache{50%{transform:scale(calc(var(--yk) * 1.05),calc(var(--yk) * .93))}}
 /* faim : toutes les 5 s, Yam tremble un peu et le ventre gargouille */
 .cui-faim{display:none;position:absolute;left:0;top:166px;width:0;height:0;z-index:5}
@@ -101,7 +104,7 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 #cuiPage.nuit .cui-pense,#cuiPage.nuit .cui-pense::before,#cuiPage.nuit .cui-pense::after{border-color:#ffb3c6}
 
 /* ménage : taches au sol, toiles dans les coins, éclats au toucher (cachés pendant l'édition) */
-#cuiPage .cui-tache{position:absolute;width:56px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#cuiPage .cui-tache{position:absolute;z-index:5;width:56px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 /* de temps en temps (toutes les 6 s), deux lueurs douces pour la repérer */
 .cui-tache svg{width:48px;height:24px;overflow:visible;animation:cui-repere 6s ease-in-out infinite}
 .cui-tache:nth-child(2) svg{animation-delay:.5s}
