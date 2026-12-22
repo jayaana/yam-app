@@ -620,6 +620,7 @@
     else{setOnline('homeMoodLuiStatus','homeMoodLuiOnline',selfOnline);setOnline('homeMoodElleStatus','homeMoodElleOnline',otherOnline);}
     function syncAvatar(imgId,role){ var img=document.getElementById(imgId);if(!img)return; var realAv=window._yamRealAvatars&&window._yamRealAvatars[role]; img.src=realAv||('assets/images/profil_'+role+'.png'); }
     syncAvatar('homeMoodElleAvatar','girl'); syncAvatar('homeMoodLuiAvatar','boy');
+    if(window.yamHumeur) window.yamHumeur.maj();   /* fiche animée et « vu » (js/app-humeur.js) */
   }
 
   function homeSyncSpam(){

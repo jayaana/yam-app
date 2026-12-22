@@ -2896,13 +2896,15 @@ window.addEventListener('load', function(){
     if (!coupleId) return;
     var msg = (typeof message === 'string') ? message.trim().slice(0, 120) : '';
     var u3 = yamGetUser ? yamGetUser() : null;
+    var corps = { role: sender, emoji: emoji, mood_date: today, couple_id: coupleId, user_id: u3 ? u3.id : null, message: msg || null };
+    if(window._myMoodVu) corps.vu_le = window._myMoodVu;   // même humeur et même mot réenregistrés : elle reste « vue »
     fetch(SB_URL + '/rest/v1/' + MOOD_TABLE + '?couple_id=eq.' + coupleId + '&role=eq.' + sender + '&mood_date=eq.' + today, {
       method: 'DELETE', headers: sb2Headers()
     }).then(function(){
       fetch(SB_URL + '/rest/v1/' + MOOD_TABLE, {
         method: 'POST',
         headers: sb2Headers({'Prefer':'return=minimal'}),
-        body: JSON.stringify({ role: sender, emoji: emoji, mood_date: today, couple_id: coupleId, user_id: u3 ? u3.id : null, message: msg || null })
+        body: JSON.stringify(corps)
       }).then(function(){
         if(typeof window.yamFlameActivity==='function') window.yamFlameActivity('mood_change');
       }).catch(function(){});
@@ -2913,6 +2915,8 @@ window.addEventListener('load', function(){
   var _moodFirstLoad = true; // premier chargement → pas de notif
   window._myMoodMessage = ''; // message perso associé à l'humeur
   window._otherMoodMessage = ''; // message perso du partenaire
+  window._otherMoodRow = null;   // ligne complète de l'humeur de l'autre (js/app-humeur.js)
+  window._myMoodVu = null;       // date à laquelle l'autre a vu mon humeur
 
   function notifyMoodChange(emoji){
     // Scroll haut uniquement si on est sur la page principale (pas mode caché)
@@ -2948,11 +2952,13 @@ window.addEventListener('load', function(){
           updateMoodBadge('self', row.emoji);
           window._myMood = row.emoji;
           window._myMoodMessage = row.message || '';
+          window._myMoodVu = row.vu_le || null;
           var ppIcon = document.getElementById('ppMoodIcon');
           if(ppIcon) ppIcon.textContent = row.emoji;
         } else if(otherProfile && row.role === otherProfile){
           otherFound = true;
           window._otherMoodMessage = row.message || '';
+          window._otherMoodRow = row;
           updateMoodBadge('other', row.emoji);
           // Détecter le changement d'humeur de l'autre
           if(row.emoji !== _lastOtherMood){
@@ -2962,15 +2968,18 @@ window.addEventListener('load', function(){
         }
       });
       if(!selfFound){
+        window._myMoodVu = null;
         window._myMood = null;
         window._myMoodMessage = '';
         updateMoodBadge('self', null);
       }
       if(!otherFound){
+        window._otherMoodRow = null;
         updateMoodBadge('other', null);
         _lastOtherMood = null;
         window._otherMoodMessage = '';
       }
+      if(window._homeSyncMood) window._homeSyncMood();   // fiches et « vu » à jour tout de suite
     })
     .catch(function(){});
   }
@@ -3151,6 +3160,7 @@ window.addEventListener('load', function(){
         var p = get();
         if(!p) return;
         deleteMood(p);
+        window._myMoodVu = null;
         window._myMood = null;
         window._myMoodMessage = '';
         updateMoodBadge('self', null);
@@ -3168,6 +3178,7 @@ window.addEventListener('load', function(){
       var p = get();
       if(!p || !chosen) return;
       var msg = textarea.value.trim().slice(0, 120);
+      if(chosen !== window._myMood || msg !== (window._myMoodMessage || '')) window._myMoodVu = null;
       window._myMood = chosen;
       window._myMoodMessage = msg;
       saveMood(p, chosen, msg);
@@ -3189,7 +3200,9 @@ window.addEventListener('load', function(){
   function _placeMoodPicker(picker){
     var c1 = document.getElementById('homeMoodElle'), c2 = document.getElementById('homeMoodLui');
     if(!c1 || !c2 || !c1.offsetParent){ picker.classList.remove('gh-mp'); return; }
+    c1.style.animation = c2.style.animation = 'none';   // fiche animée (humeur pas vue) : mesurée à sa vraie taille
     var a = c1.getBoundingClientRect(), b = c2.getBoundingClientRect();
+    c1.style.animation = c2.style.animation = '';
     var left = Math.min(a.left, b.left), right = Math.max(a.right, b.right);
     picker.style.top = Math.min(a.top, b.top) + 'px'; picker.style.left = left + 'px';
     picker.style.right = 'auto'; picker.style.width = (right - left) + 'px'; picker.style.height = Math.max(a.height, b.height) + 'px';
@@ -3269,6 +3282,7 @@ window.addEventListener('load', function(){
       var profile = get();
       if(!profile) return;
       var msg = textarea.value.trim().slice(0, 120);
+      if(emoji !== window._myMood || msg !== (window._myMoodMessage || '')) window._myMoodVu = null;
       window._myMood = emoji;
       window._myMoodMessage = msg;
       saveMood(profile, emoji, msg);
@@ -3478,6 +3492,7 @@ window.addEventListener('load', function(){
 
   // ── Réinitialisation à minuit ──
   function resetMoodsUI(){
+    window._myMoodVu = window._otherMoodRow = null;
     window._myMood = null;
     window._myMoodMessage = '';
     window._otherMoodMessage = '';

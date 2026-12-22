@@ -712,7 +712,7 @@
     }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
-    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, manger: manger, faim: faim, assise: assise };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
+    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
     (function boucle(now) {
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
@@ -1919,6 +1919,21 @@
     if (!S || S.dead || !T || (S.hum !== 'repos' && S.hum !== 'content') || S.acts.bras_haut) return;
     if (S.saut === -1 && !S.assis) S.saut = 0;   /* assise : le visage seulement */
     if (S.hum === 'repos') visageJoie();
+  }
+  /* L'autre va mal (js/app-humeur.js), après le visage triste : sourire tenu et bras ouverts une fois (geste 3 de MAINS). Fondu direct triste -> sourire :
+     les bras ne s'ouvrent jamais sur un visage triste ; ils attendent la fin d'un geste en cours (sinon saut de pose). Faim, musique, repas et fête passent avant ; tétine en bouche : elle redescend d'abord. */
+  var CONSOLE = { duree: 4000, essais: 20 };
+  function consoler(e) {   /* e : essais pendant que la tétine redescend */
+    if (!S || S.dead || !T || !T.clips.expr_sourire || S.hum !== 'repos' || S.faim || S.fB > 0 || S.mange || enEcoute() || S.acts.bras_haut) return;
+    if (S.tet && S.tet.t > 0) { S.tet.g = 0; if ((e || 0) < CONSOLE.essais) setTimeout(function () { consoler((e || 0) + 1); }, 150); return; }
+    var s = S, n = 0;
+    S.tenir = 'expr_sourire'; jouer('expr_sourire'); if (S.tet) S.tet.n = Math.max(S.tet.n, CONSOLE.duree / 1000);
+    (function bras() {
+      if (S !== s || s.dead || s.tenir !== 'expr_sourire' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
+      if (!s.mb || s.mb.k || (s.jb && s.jb.k) || s.aG || s.acts.salut || !gestePret()) { if (++n < CONSOLE.essais) setTimeout(bras, 150); return; }
+      s.mb.k = 3; s.mb.t = 0; s.mb.d = !s.assis; s.mb.c = 0;
+    })();
+    setTimeout(function () { if (s.tenir === 'expr_sourire') s.tenir = null; }, CONSOLE.duree);
   }
   var SAUTS = 4, SAUT_PAUSE = 0.12, BRAS_T = 1.02;   /* fête : 4 sauts (3,1 s ; la fête dure 5 s), 0,12 s au sol entre deux ; pose des bras prise dans le salut à 1,02 s */
   function fete() {   /* jauge au maximum (fête de js/app-mascotte.js) : 4 sauts de joie enchaînés, les deux bras levés ; le visage de joie est tenu par l'humeur « content » */

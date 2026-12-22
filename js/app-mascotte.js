@@ -154,7 +154,7 @@
   function moodNow() {
     if (Date.now() < feteUntil || Date.now() < rappelUntil) return 'content';
     if (isPlaying()) return 'ecoute';
-    return niveau() < SEUIL_TRISTE ? 'triste' : 'repos';
+    return niveau() < SEUIL_TRISTE || (window.yamHumeur && window.yamHumeur.triste()) ? 'triste' : 'repos';   /* yamHumeur : l'autre va mal (js/app-humeur.js) */
   }
 
   function sync() {
@@ -171,6 +171,7 @@
       else if (now >= rappelNext && !playing && now >= feteUntil) { rappelUntil = now + 3000; rappelNext = now + 20000 + Math.random() * 20000; }
     }
     if (vis) { listen(); pull(false); paintRing(); }
+    if (vis && window.yamHumeur && moodNow() === 'repos') window.yamHumeur.tour();
     if (window.yamP3d) window.yamP3d.humeur(moodNow());   /* Accueil : patate 3D (js/app-patate3d.js), plus de photos */
     if (stage && pageOpen()) stage.humeur(showCasque ? 'ecoute' : 'repos');
   }

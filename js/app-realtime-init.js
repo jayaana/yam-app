@@ -96,7 +96,7 @@ window.yamRTWatch = function (key, tables, onChange, pollMs) {
         var txt = r.message_type === 'photo' ? '📷 Photo' : r.message_type === 'video' ? '🎬 Vidéo' : (r.text || '');
         window.yamNotif('💬', other(), txt.slice(0, 80), 'navMessages');
       } else if (t === 'moods') {
-        if (!fromOther(r.role) || !r.emoji || onTab('navHome')) return;
+        if (!fromOther(r.role) || !r.emoji || r.vu_le || onTab('navHome')) return;   /* vu_le : juste marquée « vue », pas une nouvelle humeur */
         window.yamNotif(r.emoji, other(), 'a changé d’humeur' + (r.message ? ' : ' + String(r.message).slice(0, 60) : ''), 'navHome');
       } else if (t === 'petits_mots') {
         if (!fromOther(r.author)) return;
