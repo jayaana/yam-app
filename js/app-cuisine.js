@@ -50,7 +50,7 @@
     etagere: { nom: 'Étagère', img: 'etagere', w: 105, h: 51 },
     'etagere-bocaux': { nom: 'Bocaux', img: 'etagere-bocaux', w: 105, h: 52 },
     aromates: { nom: 'Aromates', img: 'aromates', w: 105, h: 56 },
-    casseroles: { nom: 'Casseroles', img: 'porte-casseroles', w: 105, h: 74 },
+    casseroles: { nom: 'Casseroles', img: 'porte-casseroles', w: 82, h: 58, dy: 4 },
     'tapis-raye': { nom: 'Rayé', img: 'tapis-raye', w: 254, h: 94 },
     'tapis-damier': { nom: 'Damier', img: 'tapis-damier', w: 237, h: 94 },
     'tapis-berbere': { nom: 'Berbère', img: 'tapis-berbere', w: 254, h: 94 },
