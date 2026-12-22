@@ -63,7 +63,7 @@
     plante: { nom: 'Plante', img: 'plante-suspendue', w: 35, h: 70, dy: 20 },
     table: { nom: 'Table', img: 'table', w: 180, h: 102, pose: { x: -1, y: 17, k: 0.62 } },
     ilot: { nom: 'Îlot', img: 'ilot', w: 215, h: 90, comme: 'table', pose: { x: 0, y: 7, k: 0.62 } },
-    plan: { nom: 'Plan', img: 'plan-travail', w: 130, h: 102, pose: { x: 28, y: 15 } },
+    plan: { nom: 'Plan', img: 'plan-travail', w: 122, h: 96, pose: { x: 26, y: 14 } },
     four: { nom: 'Four', img: 'plan-four', w: 140, h: 85, comme: 'plan', pose: { x: 28, y: 7 } },
     /* séries « campagne » et « contemporain » (17 déc) */
     'fenetre-campagne': { nom: 'Fenêtre', img: 'fenetre-campagne-jour', nuit: 'fenetre-campagne-nuit', w: 118, h: 121, fixe: true },
