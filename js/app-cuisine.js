@@ -47,7 +47,7 @@
     fenetre2: { nom: 'Moderne', img: 'fenetre-moderne-jour', nuit: 'fenetre-moderne-nuit', w: 118, h: 118, fixe: true },
     horloge: { nom: 'Horloge', img: 'horloge', w: 50, h: 50 },
     affiche: { nom: 'Affiche', img: 'affiche', w: 64, h: 64 },
-    tabouret: { nom: 'Tabouret', img: 'tabouret', w: 56, h: 61 },
+    tabouret: { nom: 'Tabouret', img: 'tabouret', w: 66, h: 72, assise: 38 },
     robot: { nom: 'Robot', img: 'robot-aspirateur', w: 54, h: 37 },
     miel: { nom: 'Miel', img: 'pot-miel', w: 27, h: 37 },
     mixeur: { nom: 'Mixeur', img: 'mixeur', w: 27, h: 47 },
@@ -99,7 +99,7 @@
     'tableau-fleurs': { nom: 'Tableau', img: 'tableau-fleurs', w: 48, h: 60 },
     'tableau-gateau': { nom: 'Tableau', img: 'tableau-gateau', w: 56, h: 56 },
     'corbeille': { nom: 'Corbeille', img: 'corbeille', w: 46, h: 34 },
-    'tabouret-campagne': { nom: 'Tabouret', img: 'tabouret-campagne', w: 57, h: 62 },
+    'tabouret-campagne': { nom: 'Tabouret', img: 'tabouret-campagne', w: 66, h: 72, assise: 41 },
     'etagere-grande': { nom: 'Grande étagère', img: 'etagere-grande', w: 230, h: 55, dy: 12 },   /* centrale : occupe les 2 places mur-moyen, rangée à mur-moyen-1 */
     'etagere-grande-moderne': { nom: 'Grande moderne', img: 'etagere-grande-moderne', w: 230, h: 61, dy: 18 },
     'planche': { nom: 'Planche', img: 'planche', w: 66, h: 15 },
@@ -1047,7 +1047,7 @@
     if (a === 'retirer') { if (ou && poses[ou]) retirer(poses[ou]); rendre(); }
   }
   /* ---------- assise (22 déc) : toucher une assise, Yam y est posée en fondu (pas de déplacement) ; hauteur fixe pour toutes ---------- */
-  var ASSISES = ['pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois'], assis = null, assiseVue = null, assisT = 0, ASSIS_BAS = 42;   /* ASSIS_BAS : ligne des pieds au-dessus du bas de l'assise */
+  var ASSISES = ['pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois', 'tabouret', 'tabouret-campagne'], assis = null, assiseVue = null, assisT = 0, ASSIS_BAS = 42;   /* ASSIS_BAS : ligne des pieds au-dessus du bas de l'assise ; « assise » dans MEUBLES = la sienne (tabourets, plus hauts) */
   /* 22 déc (demande utilisateur) : assise COMMUNE au couple, comme les meubles : ligne « assis » de patate_meubles = 'assis-' + l'assise, ou 'assis-debout'.
      Toujours réécrite, jamais supprimée : le temps réel prévient l'autre. assisM : assise enregistrée ; assisN : celle affichée ; assisV, assisE : écritures faites, en cours. */
   var assisM = null, assisN = null, assisV = 0, assisE = 0, premier = false;
@@ -1070,7 +1070,7 @@
     var s = q('.cui-slot'), b = pl && poses[pl] ? boiteVue(pl, poses[pl]) : null;
     s.classList.toggle('assise', !!b); s.style.left = s.style.top = '';
     var x0 = s.offsetLeft, y0 = s.offsetTop;
-    s.style.left = b ? (b.x + b.w / 2) + 'px' : ''; s.style.top = b ? (b.y + b.h - ASSIS_BAS - 199 + 0.5) + 'px' : '';
+    s.style.left = b ? (b.x + b.w / 2) + 'px' : ''; s.style.top = b ? (b.y + b.h - (MEUBLES[poses[pl]].assise || ASSIS_BAS) - 199 + 0.5) + 'px' : '';
     bulleDx = b ? s.offsetLeft - x0 : 0; bulleDy = b ? s.offsetTop - y0 : 0; placerBulle();
   }
   function asseoir(pl) {   /* pl : place de l'assise, ou null pour se lever. vite : sans fondu */
