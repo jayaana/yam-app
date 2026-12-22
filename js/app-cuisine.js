@@ -97,6 +97,7 @@
     'corbeille': { nom: 'Corbeille', img: 'corbeille', w: 46, h: 34 },
     'tabouret-campagne': { nom: 'Tabouret', img: 'tabouret-campagne', w: 57, h: 62 },
     'etagere-grande': { nom: 'Grande étagère', img: 'etagere-grande', w: 230, h: 47 },   /* centrale : occupe les 2 places mur-moyen, rangée à mur-moyen-1 */
+    'etagere-grande-moderne': { nom: 'Grande moderne', img: 'etagere-grande-moderne', w: 230, h: 47, dy: 6 },
     'planche': { nom: 'Planche', img: 'planche', w: 66, h: 15 },
     'pot-ustensiles': { nom: 'Ustensiles', img: 'pot-ustensiles', w: 25, h: 46 },
     'vase-fleurs': { nom: 'Fleurs', img: 'vase-fleurs', w: 26, h: 46 },
@@ -108,8 +109,8 @@
   var PLACES = {
     'fenetre': { x: 84, y: 318, ok: ['fenetre', 'fenetre2', 'fenetre-campagne', 'fenetre-contemporain'], defaut: 'fenetre' },   /* dessinée à part (sous et sur la nuit), jamais vide */
     'mur-petit': { x: 196, y: 288, ok: ['horloge', 'affiche', 'horloge-campagne', 'horloge-blanche', 'horloge-chat', 'horloge-soleil', 'horloge-coeur', 'tableau-patate', 'tableau-paysage', 'tableau-coeurs', 'tableau-fleurs', 'tableau-gateau'] },
-    'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux', 'etagere-grande'] },
-    'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux', 'etagere-grande'] },
+    'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux', 'etagere-grande', 'etagere-grande-moderne'] },
+    'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux', 'etagere-grande', 'etagere-grande-moderne'] },
     'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },
     'tapis': { x: 196, y: 600, ok: ['tapis-raye', 'tapis-damier', 'tapis-berbere', 'tapis-tresse', 'tapis-citron'] },   /* au sol, sous la table : dessiné avant les meubles */
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
@@ -422,7 +423,7 @@
   function px(place) { var l = LETTRE[place]; return l ? CASES[haut.indexOf(l)] : PLACES[place].x; }
   function liee(place) { return /^sur-meuble/.test(place) ? 'plan' : place === 'chaise-table' ? 'table' : null; }   /* place qui n'existe qu'avec ce meuble */
   function possible(place) {
-    if (place === 'mur-moyen-2' && poses['mur-moyen-1'] === 'etagere-grande') return false;   /* la grande étagère prend les deux places */
+    if (place === 'mur-moyen-2' && /^etagere-grande/.test(poses['mur-moyen-1'])) return false;   /* la grande étagère prend les deux places */
     var r = liee(place); return !r || !!placeRole(r);
   }
   function echanger(a, b) {   /* deux des trois (fenêtre, horloge, lampe) échangent leur case */
@@ -435,7 +436,7 @@
     return Object.keys(PLACES).filter(function (p) { return PLACES[p].ok.indexOf(m) >= 0 && possible(p); });
   }
   function boite(place, m) {   /* rectangle du meuble posé à cette place, gardé dans l'écran */
-    var o = MEUBLES[m], x = m === 'etagere-grande' ? 196 : px(place), y = PLACES[place].y + (o.dy || 0);
+    var o = MEUBLES[m], x = /^etagere-grande/.test(m) ? 196 : px(place), y = PLACES[place].y + (o.dy || 0);
     var cote = PLACES[place].cote; if (cote && role(m) === 'table') x = cote < 0 ? 8 + o.w / 2 : W - 8 - o.w / 2;
     var pt = place === 'chaise-table' && placeRole('table');
     if (pt) { var bt = boite(pt, poses[pt]); x = PLACES[pt].cote < 0 ? bt.x + 8 : bt.x + bt.w - 8; y = bt.y + bt.h + 32; }
@@ -481,7 +482,7 @@
     suite.catch(function () { toast('Changement non enregistré'); charger(); });
   }
   function poser(place, m) {
-    if (m === 'etagere-grande') place = 'mur-moyen-1';   /* toujours rangée à gauche, dessinée au centre */
+    if (/^etagere-grande/.test(m)) place = 'mur-moyen-1';   /* toujours rangée à gauche, dessinée au centre */
     var avant = placeDe(m), dessous = poses[place], retires = [m], ajouts = [{ place: place, meuble: m }];
     if (avant === place) return;
     var echange = avant && dessous && PLACES[avant].ok.indexOf(dessous) >= 0;   /* m déjà posé : les deux échangent leur place */
