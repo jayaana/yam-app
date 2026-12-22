@@ -96,7 +96,7 @@
     'tableau-gateau': { nom: 'Tableau', img: 'tableau-gateau', w: 56, h: 56 },
     'corbeille': { nom: 'Corbeille', img: 'corbeille', w: 46, h: 34 },
     'tabouret-campagne': { nom: 'Tabouret', img: 'tabouret-campagne', w: 57, h: 62 },
-    'planche': { nom: 'Planche', img: 'planche', w: 62, h: 19 },
+    'planche': { nom: 'Planche', img: 'planche', w: 66, h: 15 },
   };
   /* places : centre x, bas y (repère 393 x 852), meubles acceptés (vide : le premier donne la taille du cadre) */
   var OBJETS_PLAN = ['miel', 'mixeur', 'miel-campagne', 'corbeille', 'planche'];
