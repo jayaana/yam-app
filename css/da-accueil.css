@@ -78,7 +78,7 @@ html #yamHomeTab.active, html body.light #yamHomeTab.active { background: transp
 .gh-zone { position: relative; z-index: 3; flex: none; display: flex; flex-direction: column; align-items: center; margin-top: 4px; }
 .gh-bubble { position: relative; z-index: 6; width: 292px; max-width: calc(100% - 48px); background: var(--gu-bubble-bg); border-radius: 14px; padding: 7px 13px 8px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.95); filter: drop-shadow(0 3px 0 rgba(150,30,80,.34)) drop-shadow(0 6px 8px rgba(150,30,80,.2)); }
 html[data-theme="dark"] .gh-bubble { filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
-.gh-bubble::after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -14px; width: 26px; height: 14px; background: var(--gu-bubble-tail); clip-path: polygon(0 0, 100% 0, 30% 100%); }
+.gh-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -14px; width: 26px; height: 11px; background: var(--gu-bubble-tail); clip-path: polygon(0 0, 100% 0, 30% 100%); }
 .home-msg-label-row { display: none; }
 .home-msg-text { font-family: var(--gu-font-soft); font-weight: 500; font-size: 13px; line-height: 1.25; letter-spacing: .2px; color: #4a0f2e; text-align: center; min-height: 38px; display: flex; align-items: center; justify-content: center; }
 #homeMsgInner { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -88,10 +88,10 @@ html[data-theme="dark"] .gh-bubble { filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)
 .home-msg-dot:nth-child(3) { animation-delay: .4s; }
 @keyframes ghDot { 0%,100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
 
-.gh-stage { position: relative; width: 100%; height: 264px; margin-top: 0; }
-.gh-halo { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,.08) 62%, transparent 72%); border: 3px solid var(--gu-halo-border); box-shadow: 0 0 34px 2px rgba(255,255,255,.32); display: flex; align-items: center; justify-content: center; }
-html[data-theme="dark"] .gh-halo { box-shadow: 0 0 34px 2px rgba(255,255,255,.22); }
-.gh-arc { position: absolute; left: -3px; top: -3px; width: 200px; height: 200px; pointer-events: none; overflow: visible; }
+.gh-stage { position: relative; width: 100%; height: 278px; margin-top: 0; }
+.gh-halo { position: absolute; left: 50%; top: 19px; transform: translateX(-50%); width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.6), rgba(255,255,255,.16) 58%, rgba(255,255,255,0) 70%); display: flex; align-items: center; justify-content: center; }
+.gh-arc { position: absolute; left: 0; top: 0; width: 200px; height: 200px; pointer-events: none; overflow: visible; }
+#arDevant { z-index: 4; }
 .gh-mascot { position: relative; display: block; width: 180px; height: 180px; object-fit: contain; }
 
 /* Neige autour de la patate en tenue de Noël (posée par app-patate3d.js) : une couche derrière le halo, une devant la patate */
@@ -124,7 +124,7 @@ html.neige-stop .gh-neige { display: none; }   /* Accueil caché ou recouvert (n
 .gh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Spam de cœurs */
-.home-spam-block { position: absolute; left: 50%; top: 182px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.home-spam-block { position: absolute; z-index: 5; left: 50%; top: 203px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 #homeSpamHeart { position: relative; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9db2, #e8457a); border: var(--gu-sticker-width) solid var(--gu-sticker-border); box-shadow: var(--gu-sticker-shadow); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
 #homeSpamHeart svg.home-spam-heart-emoji { width: calc(30px * var(--hs, 1)); height: calc(30px * var(--hs, 1)); overflow: visible; transition: width .35s, height .35s; animation: ghBeat 1.5s ease-in-out infinite; }
 @keyframes ghBeat { 0%,100% { transform: scale(1); } 14% { transform: scale(1.13); } 28% { transform: scale(1); } 42% { transform: scale(1.13); } 70% { transform: scale(1); } }
@@ -133,7 +133,7 @@ html.neige-stop .gh-neige { display: none; }   /* Accueil caché ou recouvert (n
 .home-spam-count { font-family: var(--gu-font-display); font-size: 15px; color: #fff; -webkit-text-stroke: 0; text-shadow: -1px 0 0 #8a1f55, 1px 0 0 #8a1f55, 0 -1px 0 #8a1f55, 0 1px 0 #8a1f55, -1px -1px 0 #8a1f55, 1px 1px 0 #8a1f55, -1px 1px 0 #8a1f55, 1px -1px 0 #8a1f55; letter-spacing: .3px; margin-top: 2px; line-height: 1; }
 
 /* ── Feuille ────────────────────────────────────────────────────── */
-.gh-sheet { position: relative; z-index: 2; flex: 1 1 auto; margin-top: -1px; padding: 12px 0 calc(64px + max(env(safe-area-inset-bottom, 0px), 32px) + 16px); background: var(--gu-sheet); border-radius: var(--gu-r-sheet) var(--gu-r-sheet) 0 0; box-shadow: var(--gu-sheet-shadow); }
+.gh-sheet { position: relative; z-index: 2; flex: 1 1 auto; margin-top: -1px; padding: 12px 0 calc(64px + max(env(safe-area-inset-bottom, 0px), 32px) + 6px); background: var(--gu-sheet); border-radius: var(--gu-r-sheet) var(--gu-r-sheet) 0 0; box-shadow: var(--gu-sheet-shadow); }
 
 /* Cartes humeur */
 .gh-moods { display: flex; gap: 12px; padding: 0 16px; }
@@ -197,7 +197,6 @@ html .bottom-nav .nav-item.nav-active > svg:first-of-type { box-sizing: content-
 
 /* Ordre de la maquette : Accueil, Musique, Jeux, Messages, Nous */
 html .bottom-nav-inner #navHome { order: 1; } html .bottom-nav-inner #navMusique { order: 2; } html .bottom-nav-inner #navJeux { order: 3; } html .bottom-nav-inner #navMessages { order: 4; } html .bottom-nav-inner #navNous { order: 5; }
-#ghArc, #ghArcGlow, #ghArcDot { transition: none !important; }
 
 /* Fenêtres ouvertes depuis l'Accueil : jamais sur la barre de nav (64 px + zone sûre bas ≥ 32 px) */
 #moodPicker { max-height: calc(100dvh - var(--safe-top) - 56px - max(env(safe-area-inset-bottom, 0px), 32px) - 64px - 12px); }
@@ -294,21 +293,23 @@ html[data-yam-tab="home"] #yamStickyHeader { display: none !important; }
 /* Thème sombre : plus de halo rose pulsant en haut à droite des en-têtes (déjà absent en clair) : sa limite basse formait une ligne sous la zone sûre */
 html body header::before { display: none !important; }
 
-/* Bague d'humeur autour du cœur (jauge) : 4 niveaux, maquette accueil-game-ui-FINAL-CLAIR */
+/* Cœur du bouton : 4 niveaux d'humeur */
 #homeSpamHeart { --hs: 1; --g1: #ff7aa6; --g2: #e8346f; }
-#homeSpamHeart .home-spam-ring { position: absolute; left: 50%; top: 50%; width: 123px; height: 123px; margin: -61.5px 0 0 -61.5px; pointer-events: none; overflow: visible; animation: none; }
-#homeSpamHeart .seg { stroke: rgba(120, 25, 70, .26); transition: stroke .3s; }
-#homeSpamHeart.lv1 .s3 { stroke: #f2545b; animation: ghRp 2.8s ease-in-out infinite; }
-#homeSpamHeart.lv2 .s3, #homeSpamHeart.lv2 .s4 { stroke: #fff; }
-#homeSpamHeart.lv3 .s3, #homeSpamHeart.lv3 .s4, #homeSpamHeart.lv3 .s1 { stroke: #ff3d8b; }
-#homeSpamHeart.lv4 .seg { stroke: #ffd21a; filter: drop-shadow(0 1.5px 0 rgba(150, 30, 80, .5)); }
-#homeSpamHeart .spk { display: none; fill: #ffd21a; stroke: #fff; stroke-width: .7; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; animation: ghTw 1.8s ease-in-out infinite; }
-#homeSpamHeart.lv4 .spk { display: block; }
-@keyframes ghRp { 0%, 100% { stroke-opacity: .5; } 50% { stroke-opacity: 1; } }
-@keyframes ghTw { 0%, 100% { transform: scale(.55); opacity: .55; } 50% { transform: scale(1.05); opacity: 1; } }
 #homeSpamHeart.lv1 { --hs: .62; --g1: #ffb3c2; --g2: #f27a98; }
 #homeSpamHeart.lv2 { --hs: .82; --g1: #ffa9bd; --g2: #f06a8d; }
 #homeSpamHeart.lv4 { --hs: 1.18; --g1: #ff6a9a; --g2: #e0225f; }
 #homeSpamHeart.lv1 svg.home-spam-heart-emoji, #homeSpamHeart.lv2 svg.home-spam-heart-emoji { animation: none; }
 #homeSpamHeart.lv4 svg.home-spam-heart-emoji { animation-duration: 1.2s; }
-@media (prefers-reduced-motion: reduce) { #homeSpamHeart.lv1 .s3, #homeSpamHeart .spk, #homeSpamHeart svg.home-spam-heart-emoji { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #homeSpamHeart svg.home-spam-heart-emoji { animation: none; } }
+
+/* Jauge à deux (js/app-coeurs.js) : cœur doré vivant pendant l'heure de bonus */
+#arOr { opacity: 0; transform: scale(.6); transform-origin: 0 0; transition: opacity .25s, transform .5s cubic-bezier(.3,1.8,.5,1); }
+#arOr.on { opacity: 1; transform: none; }
+.ar-reflet { transform: translateX(-60px); }
+#arOr.on .ar-bat { animation: arBat 2.4s ease-in-out 1.6s infinite; transform-origin: 0 0; }
+#arOr.on .ar-lueur { animation: arLueur 2.4s ease-in-out 1.6s infinite; transform-origin: 0 0; }
+#arOr.on .ar-reflet { animation: arReflet 4.8s ease-in-out 1.4s infinite; }
+@keyframes arBat { 0%,40%,100% { transform: scale(1); } 10% { transform: scale(1.11); } 20% { transform: scale(1); } 28% { transform: scale(1.07); } }
+@keyframes arLueur { 0%,100% { transform: scale(1); } 15% { transform: scale(1.22); } }
+@keyframes arReflet { 0% { transform: translateX(-60px); } 22%,100% { transform: translateX(75px); } }
+@media (prefers-reduced-motion: reduce) { #arOr.on .ar-bat, #arOr.on .ar-lueur, #arOr.on .ar-reflet { animation: none; } }

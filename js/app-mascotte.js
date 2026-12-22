@@ -44,25 +44,19 @@
     /* copie locale rangée par couple : si un autre couple se connecte sur le même appareil, on oublie la tenue/casque/jauge de l'ancien */
     try {
       var lc = localStorage.getItem('yam_mascotte_couple');
-      if (lc && lc !== cid) { localStorage.removeItem(KEY_TENUE); localStorage.removeItem(KEY_CASQUE); localStorage.removeItem(KEY_JAUGE); localStorage.removeItem('yam_patate3d_tenue'); if (window.yamP3dTenue) window.yamP3dTenue({}, true); shared.tenue = null; shared.casque = null; shared.jauge = null; shared.jmaj = 0; lastFetch = 0; force = true; }
+      if (lc && lc !== cid) { localStorage.removeItem(KEY_TENUE); localStorage.removeItem(KEY_CASQUE); localStorage.removeItem('yam_patate3d_tenue'); if (window.yamP3dTenue) window.yamP3dTenue({}, true); shared.tenue = null; shared.casque = null; }
       if (lc !== cid) localStorage.setItem('yam_mascotte_couple', cid);
     } catch (e) {}
     if (!force && Date.now() - lastFetch < 30000) return;
     lastFetch = Date.now();
     var q = 'couple_id=eq.' + encodeURIComponent(cid) + '&select=tenue,casque';
-    sb2Fetch('patate', q + ',jauge,jauge_maj,tenue3d').then(function (rows) {
-      /* colonne tenue3d (patate-5-tenue3d.sql) ou colonnes de la jauge absentes : on relit sans elles */
-      return Array.isArray(rows) ? rows : sb2Fetch('patate', q + ',jauge,jauge_maj');
-    }).then(function (rows) {
+    if (window.yamCoeurs) window.yamCoeurs.lire(force);   /* jauge à deux (js/app-coeurs.js) */
+    sb2Fetch('patate', q + ',tenue3d').then(function (rows) {
+      /* colonne tenue3d (patate-5-tenue3d.sql) absente : on relit sans elle */
       return Array.isArray(rows) ? rows : sb2Fetch('patate', q);
     }).then(function (rows) {
       var r = Array.isArray(rows) && rows[0];
       if (!r) return;
-      if (typeof r.jauge === 'number' && r.jauge_maj) {
-        var t = Date.parse(r.jauge_maj);
-        /* on garde la valeur locale si elle est plus récente (clic pas encore envoyé) */
-        if (t && (!shared.jmaj || t > shared.jmaj)) { shared.jauge = r.jauge; shared.jmaj = t; saveJauge(); }
-      }
       shared.tenue = r.tenue; shared.casque = r.casque;
       if ('tenue3d' in r && window.yamP3dTenue) window.yamP3dTenue(r.tenue3d);   /* patate 3D : tenue commune (casquette...) */
       /* mode photos : la tenue de l'autre/du serveur est appliquée à chaud (images repointées, patate floue le temps du chargement) */
@@ -82,29 +76,15 @@
     if (!cid || typeof sb2Upsert !== 'function') return;
     sb2Upsert('patate', { couple_id: cid, tenue3d: t || {}, updated_at: new Date().toISOString() });
   };
-  /* ---- JAUGE DE CŒURS (commune au couple : colonnes jauge / jauge_maj de la table patate) ----
-     Niveau en % au moment jauge_maj ; il se vide de 100 → 0 en 12 h. Chaque cœur ajoute 5 %.
-     Humeur : fête 5 s (max atteint, ou palier du compteur jauge pleine) > musique (casque) > triste (< 15 %) > repos. */
-  var KEY_JAUGE = 'yam_mascotte_jauge';
-  var DUREE = 12 * 3600 * 1000, SEUIL_TRISTE = 15, PAS = 5, FETE_MS = 5000;
+  /* ---- JAUGE DE CŒURS : deux moitiés, une par personne (js/app-coeurs.js). Ici, seulement ses effets sur la patate :
+     fête 5 s (les deux moitiés réunies) > musique (casque) > triste (< 15 %) > repos. */
+  var SEUIL_TRISTE = 15, FETE_MS = 5000;
   var rappelUntil = 0, rappelNext = 0;   /* zone Rayonnante : petit « content » de 3 s de temps en temps, sans cœurs */
-  var pushT = null, feteUntil = 0, feteTimer = null, armed = true;
-  shared.jauge = null; shared.jmaj = null;
-  try { var lj = JSON.parse(localStorage.getItem(KEY_JAUGE) || 'null'); if (lj && typeof lj.v === 'number' && lj.t) { shared.jauge = lj.v; shared.jmaj = lj.t; } } catch (e) {}
-  function saveJauge() { try { localStorage.setItem(KEY_JAUGE, JSON.stringify({ v: shared.jauge, t: shared.jmaj })); } catch (e) {} }
-  function niveau() {
-    if (shared.jauge === null) return 50;
-    return Math.max(0, Math.min(100, shared.jauge - (Date.now() - shared.jmaj) / DUREE * 100));
-  }
+  var feteUntil = 0, feteTimer = null;
+  function niveau() { return window.yamCoeurs ? window.yamCoeurs.niveau() : 50; }
   window.mascotteNiveau = niveau;   /* lu par la fenêtre FPS (js/app-fps.js) */
-  function pushJauge() {
-    var cid = coupleId();
-    if (!cid || typeof sb2Upsert !== 'function') return;
-    sb2Upsert('patate', { couple_id: cid, jauge: Math.round(shared.jauge * 10) / 10, jauge_maj: new Date(shared.jmaj).toISOString() });
-  }
-  function fete(manuel) {   /* manuel : bouton « fête » du panneau 3D (ne touche pas au déclenchement par la jauge) */
+  function fete() {
     if (!homeVisible() || Date.now() < feteUntil) return;   /* fête en cours : ni coupée ni relancée par les cœurs suivants */
-    if (!manuel) armed = false;
     feteUntil = Date.now() + FETE_MS;
     if (home) home.calme();   /* la fête prend la place d'un saut en cours */
     sync();
@@ -126,25 +106,20 @@
     }, 350);
     setTimeout(sync, FETE_MS + 50);
   }
-  /* Bague d'humeur autour du cœur (maquette validée) : 1 Triste < 15 % · 2 Calme · 3 Contente ≥ 50 % · 4 Rayonnante ≥ 85 % */
+  /* Cœur du bouton : taille et couleur selon l'humeur. 1 Triste < 15 % · 2 Calme · 3 Contente ≥ 50 % · 4 Rayonnante ≥ 85 % */
   function paintRing() {
+    if (window.yamCoeurs) window.yamCoeurs.rendre();
     var b = document.getElementById('homeSpamHeart');
     if (!b) return;
     var n = niveau(), l = n < SEUIL_TRISTE ? 1 : n < 50 ? 2 : n < 85 ? 3 : 4, c = 'lv' + l;
-    if (window._ghSpamArc) window._ghSpamArc(n);   /* l'arc jaune du halo = le même niveau que la bague */
     if (!b.classList.contains(c)) { b.classList.remove('lv1', 'lv2', 'lv3', 'lv4'); b.classList.add(c); }
   }
-  /* Appelée à chaque cœur envoyé (spawnHeart, app-nous.js) ; daily = compteur du jour après ce cœur */
-  window.mascotteJaugeTap = function (daily) {
-    var lvl = niveau(), nv = Math.min(100, lvl + PAS);
-    if (lvl < 80) armed = true;
-    shared.jauge = nv; shared.jmaj = Date.now(); saveJauge();
-    clearTimeout(pushT); pushT = setTimeout(function () { pushT = null; pushJauge(); }, 1500);
-    var ms = (typeof _heartMilestones !== 'undefined') ? _heartMilestones : [], palier = false;
-    for (var i = 0; i < ms.length; i++) if (daily - 1 < ms[i] && daily >= ms[i]) palier = true;
-    paintRing();
-    if (nv >= 85 && (armed || palier)) fete(); else sync();   /* la fête se lance dès la zone dorée (≥ 85 %) */
+  /* Appelée à chaque cœur envoyé (spawnHeart, app-nous.js) */
+  window.mascotteJaugeTap = function () {
+    if (window.yamCoeurs) window.yamCoeurs.toucher();
+    sync();
   };
+  window.mascotteReunis = function () { fete(); };   /* les deux morceaux de cœur viennent de se réunir */
 
   var rtDone = false;
   function listen() {
@@ -154,6 +129,10 @@
     try {
       window._yamRT.channel('patate_' + cid)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'patate', filter: 'couple_id=eq.' + cid }, function () { pull(true); })
+        .subscribe();
+      /* canal à part : une table absente ne doit pas couper la tenue en direct */
+      window._yamRT.channel('patate_coeurs_' + cid)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'patate_coeurs', filter: 'couple_id=eq.' + cid }, function () { if (window.yamCoeurs) window.yamCoeurs.lire(true); })
         .subscribe();
     } catch (e) { rtDone = false; }
   }
@@ -196,7 +175,7 @@
     if (stage && pageOpen()) stage.humeur(showCasque ? 'ecoute' : 'repos');
   }
   window.mascotteSync = sync;
-  window.mascotteFete = function () { fete(true); };
+  window.mascotteFete = fete;
 
   /* Joie au clic sur le cœur : saut + chewing-gum + yeux souriants (pose repos seulement) */
   function joie() {
