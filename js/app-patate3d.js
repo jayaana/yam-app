@@ -12,7 +12,7 @@
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz', shoN: 'assets/patate3d/short-nu-h45.glb.gz', cqe: 'assets/patate3d/casque.glb.gz', bon: 'assets/patate3d/bonnet.glb.gz', bav: 'assets/patate3d/bavoir.glb.gz', tet: 'assets/patate3d/tetine.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz', shoN: 'assets/patate3d/short-nu-h45.glb.gz', cqe: 'assets/patate3d/casque.glb.gz', bon: 'assets/patate3d/bonnet.glb.gz', bav: 'assets/patate3d/bavoir.glb.gz', tet: 'assets/patate3d/tetine.glb.gz', noe: 'assets/patate3d/noel-v1.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
@@ -40,6 +40,7 @@
     poignet: { nom: 'Poignet', ico: '<rect x="8" y="7.5" width="8" height="9" rx="2.5"/><path d="M9.6 7.5 10.2 3h3.6l.6 4.5M9.6 16.5l.6 4.5h3.6l.6-4.5M12 10v2.4l1.5 1"/>' },
     chaussures: { nom: 'Chaussures' }, bavoir: { nom: 'Bavoir' }, tetine: { nom: 'Tétine' }, combi: { nom: 'Combi', ico: '<path d="M8 3v6.5H6.2L5 21h5.6L12 14l1.4 7H19L17.8 9.5H16V3"/><path d="M8 6.5h8"/>' }
   };
+  var COUL_N = { rouge: '#b3101c' };   /* ensemble de Noël (22 déc) : rouge seulement (choix utilisateur) ; blanc, noir et doré viennent du fichier */
   var CAT = {   /* nom, emplacements, couleur par défaut, palette, os (vêtement à os raccroché au squelette ; sinon posé sur le corps) */
     cas: { fam: 'chapeau', nom: 'Casquette', empl: ['tete'], def: 'rouge', pal: COUL, f: ACC.cas, ico: '<path d="M4 15.5C4 10.8 7.6 7 12 7s8 3.8 8 8.5z"/><path d="M12 15.5h8.6c.9 0 1.2 1 .5 1.5-1.1.8-2.9 1.5-4.9 1.5H12"/><path d="M12 7V5.2"/><path d="M12 7c-1.6 2.2-2 5.5-1.6 8.5"/>' },
     hau: { fam: 'hauts', nom: 'T-shirt', empl: ['haut'], def: 'vert', pal: COUL_H, f: ACC.hau, ico: '<path d="M9 4 4 6.5l1.5 4.5 2.5-1V20h8V10l2.5 1L20 6.5 15 4c-.5 1.6-1.6 2.5-3 2.5S9.5 5.6 9 4z"/>', os: 'haut' },
@@ -49,7 +50,8 @@
     bon: { fam: 'chapeau', nom: 'Bonnet', empl: ['tete'], def: 'crème', pal: COUL_BO, f: ACC.bon, ico: '<path d="M5 16.5c0-5 3.1-8.5 7-8.5s7 3.5 7 8.5z"/><rect x="4" y="16.5" width="16" height="3.5" rx="1.2"/><circle cx="12" cy="5.5" r="2.2"/>' },   /* 18 déc : bonnet du stade bébé (bonnet.py v5) ; famille « bebe » absente des onglets : pas dans le tiroir, porté par la tenue imposée du stade bébé */
     bav: { fam: 'bavoir', nom: 'Bavoir', empl: ['cou'], exclut: ['hau', 'sho'], def: 'crème', pal: COUL_BV, f: ACC.bav, ico: '<path d="M7 4.5v6a5 5 0 0 0 10 0v-6"/><path d="M7 4.5c1 3 2.6 4.5 5 4.5s4-1.5 5-4.5"/>' },   /* 18 déc : bavoir du stade bébé (bavoir.py) ; emplacement « cou » propre, famille « bebe » absente du tiroir */
     tet: { fam: 'tetine', nom: 'Tétine', empl: ['tetine'], def: 'crème', pal: COUL_TE, f: ACC.tet, ico: '<circle cx="12" cy="7.5" r="3"/><path d="M5 13h14"/><path d="M12 13v2.5"/><circle cx="12" cy="18.5" r="2.5"/>' },   /* 18 déc : tétine du stade bébé (tetine.py v5), tenue dans la main droite, couleur choisie à part (choix utilisateur) ; posée par tetPrep, animée par tetMaj */
-    cha: { fam: 'chaussures', nom: 'Chaussures', empl: ['pieds'], def: 'jaune', pal: COUL_GC, f: ACC.cha, ico: '<path d="M5 4h7.5v7.2l5.6 2.3c1.8.7 2.9 2 2.9 3.8V19.5H5z"/><path d="M5 7.2h7.5"/><path d="M5 16.8h16"/><circle cx="14.6" cy="12.6" r="1.2"/>', os: 'chaussures' }
+    cha: { fam: 'chaussures', nom: 'Chaussures', empl: ['pieds'], def: 'jaune', pal: COUL_GC, f: ACC.cha, ico: '<path d="M5 4h7.5v7.2l5.6 2.3c1.8.7 2.9 2 2.9 3.8V19.5H5z"/><path d="M5 7.2h7.5"/><path d="M5 16.8h16"/><circle cx="14.6" cy="12.6" r="1.2"/>', os: 'chaussures' },
+    noe: { fam: 'combi', nom: 'Noël', empl: ['haut', 'bas'], exclut: ['bav'], def: 'rouge', pal: COUL_N, f: ACC.noe, ico: '<path d="M8.5 3.5 3.5 7l1.8 4L8 9.8V21h3.2l.8-3.5.8 3.5H16V9.8l2.7 1.2 1.8-4-5-3.5c-.6 1.4-1.8 2.2-3.5 2.2S9.1 4.9 8.5 3.5z"/><path d="M8 13.5h8"/><rect x="10.6" y="12.2" width="2.8" height="2.6" rx=".5"/>', os: 'noel' }   /* 22 déc : tunique à manches longues + bas court (noel.py), un seul objet */
   };
   var OBJ = Object.keys(CAT).map(function (k) { return [k, CAT[k].nom, CAT[k].def]; });
   function palDe(k) { return (CAT[k] && CAT[k].pal) || COUL; }
@@ -73,7 +75,7 @@
   window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever, permis: permis, oblig: oblig, niv: function () { return (window.yamCuisine && window.yamCuisine.enfant) || 3; },
     lire: function () { return stade(tenueGet()); },
     ecrire: function (t) { tenueSet(t); majTenue(); if (panelOpen) renderPanel(); } };   /* menu de la Maison (js/app-mascotte.js) */
-  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1, cqe_coque: 0, cqe_coussin: 1, bon_corps: 0, bon_revers: 1, bon_dessous: 2, bon_pompon: 3, bav_bord: 1, bav_lien: 2, bav_piq: 3, tet_corps: 0, tet_bouton: 1, tet_anneau: 2 };   /* bavoir (18 déc) : bavette crème et imprimé fixes, seuls biais et sangle prennent la couleur */   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
+  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1, cqe_coque: 0, cqe_coussin: 1, bon_corps: 0, bon_revers: 1, bon_dessous: 2, bon_pompon: 3, bav_bord: 1, bav_lien: 2, bav_piq: 3, tet_corps: 0, tet_bouton: 1, tet_anneau: 2, noe_corps: 0 };   /* bavoir (18 déc) : bavette crème et imprimé fixes, seuls biais et sangle prennent la couleur */   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
   /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
      Par défaut la patate est nue. */
   var tenueLoc = 0;
@@ -231,10 +233,10 @@
         .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
         .then(function (g) {
           if (k === 'tet') { g.scene.traverse(function (m) { if (m.isMesh) { m.frustumCulled = false; m.material = m.material.clone(); m.renderOrder = 2; } }); accObj[k] = g.scene; tetPrep(g.scene); majTenue(); return; }   /* tétine : matières du fichier (plastique, silicone), toujours devant le bavoir */
-          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; var mai = { bon_corps: 1, bon_revers: 2, bon_pompon: 3 }[m.material.name] || 0; if (k === 'bon') vel = mai > 0; if (k === 'bav') vel = true; tissu(m.material, vel, (k === 'hau' && vel) || mai === 3 ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0, mai); if (m.material.name === 'bav_corps') { m.material.color.set('#ffffff'); m.material.map = imprimeBavoir(T.THREE); } } });
+          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; var mai = { bon_corps: 1, bon_revers: 2, bon_pompon: 3 }[m.material.name] || 0; if (k === 'bon') vel = mai > 0; if (k === 'bav') vel = true; if (k === 'noe') { vel = m.material.name !== 'noe_boucl'; mai = { noe_corps: 1, noe_four: 4 }[m.material.name] || 0; if (!vel) m.material.roughness = 0.42; } tissu(m.material, vel, mai === 4 ? (boucT || (boucT = bouclettes(T.THREE))) : (k === 'hau' && vel) || mai === 3 ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0, mai); if (m.material.name === 'bav_corps') { m.material.color.set('#ffffff'); m.material.map = imprimeBavoir(T.THREE); } } });
           if (k === 'cqe' || k === 'gan') g.scene.traverse(function (m) { if (m.isMesh) (k === 'cqe' ? pochoirCasque : pochoirBras)(m); if (m.isMesh && k === 'gan') m.material.stencilRef = m.material.stencilWriteMask = 10; });
           if (k === 'sho') g.scene.traverse(function (o) { var m = o.material; if (!o.isMesh || m.name !== 'sho_corde') return; o.renderOrder = 1.07; m.stencilWrite = true; m.stencilRef = 8; m.stencilWriteMask = 0; m.stencilFuncMask = 8; m.stencilFunc = 517; });   /* ceinture dessinée après les gants, jamais par-dessus (bit 8 = gants) ; la manchette reste derrière le T-shirt et le short (demande utilisateur : ne pas avancer tout le gant) */
-          if (CAT[k].os === 'haut') manchesDevant(g.scene);
+          if (CAT[k].os === 'haut') manchesDevant(g.scene); if (k === 'noe') noelPieces(g.scene);
           if (CAT[k].os) {
             accObj[k] = lierOs(g.scene, CAT[k].os); if (k === 'sho') shoV[q] = accObj[k];
             if (k === 'gan') { accObj[k].traverse(manchette); var mfE = []; accObj[k].traverse(function (m) { if (m.isSkinnedMesh) mfE.push(m); if (m.isMesh) m.renderOrder = 1.06; }); formeEcoute(T.THREE, T.scene, mfE, []); }   /* moufles : dos bombé de la pose écoute ; dessinées après la manche redessinée (1.05, sans profondeur), sinon le gant rentrait dedans quand l'avant-bras se lève */
@@ -243,6 +245,7 @@
         })
         .catch(function (e) { accLoad[q] = 0; if (q === 'sho') { shoKO = true; if (accObj.hau && tenueGet().hau) accObj.hau.visible = true; } console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); });
     });
+    if (accObj.gan) accObj.gan.traverse(function (m) { if (m.isMesh && m.material.name === 'gan_poignet') m.visible = !(accObj.noe && accObj.noe.visible); });   /* Noël : la fourrure du poignet remplace la manchette du gant */
     ordreBavoir(); if (TP) TP.geos = null;   /* nouvel habit chargé : les manches et moufles suivent aussi l'allongement du bras de la tétine */
   }
   function ordreBavoir() {   /* 18 déc (demande utilisateur) : tétine portée = TOUJOURS devant le bavoir : bavoir dessiné après le corps sans écrire sa profondeur, puis la tétine */
@@ -296,12 +299,97 @@
       });
     });
   }
+  /* 22 déc : ensemble de Noël (noe). Découpé par os : tunique (fixe), manches (dessinées avec les bras, avancées comme la main : CACHE.nz).
+     Manche longue : la peau du bras est cachée jusqu'au milieu de la fourrure du poignet (cacheMaj) ; cette fourrure prend la place de la manchette des gants (gan_poignet cachée) et suit la main comme elle (uGaE). */
+  var noeP = { tun: [], man: [], jam: [], ent: [] };
+  function noelPieces(sc) {
+    var TH = T.THREE, L = []; noeP = { tun: [], man: [], jam: [], ent: [] }; sc.traverse(function (m) { if (m.isSkinnedMesh) L.push(m); });
+    L.forEach(function (m) {
+      var g = m.geometry, ix = g.index, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, P = g.attributes.position, i, j, q = [[], [], [], [], []];   /* tunique, manche 0, manche 1, jambes, entrejambe */
+      var B = m.skeleton.bones.map(function (b) { return /^os_(bras|avant|main)/.test(b.name) ? 1 : /^os_(cuisse|jambe|pied)/.test(b.name) ? 2 : 0; }), a = [new Float32Array(si.count), new Float32Array(si.count), new Float32Array(si.count)];
+      for (i = 0; i < si.count; i++) for (j = 0; j < 4; j++) a[B[si.getComponent(i, j)]][i] += sw.getComponent(i, j);
+      for (i = 0; i < ix.count; i += 3) { var x = ix.getX(i), y = ix.getX(i + 1), z = ix.getX(i + 2), s = function (k) { return a[k][x] + a[k][y] + a[k][z] > 1.5; }; q[s(1) ? (P.getX(x) < 0.0055 ? 1 : 2) : s(2) ? 3 : 0].push(x, y, z); }
+      if (q[3].length && m.material.name === 'noe_corps') {   /* entrejambe : le reste du morceau relié aux jambes (il a le même os que la tunique) */
+        var li = new Uint8Array(P.count), en = true, t0 = q[0]; q[3].forEach(function (v) { li[v] = 1; });
+        while (en) { en = false; for (i = 0; i < t0.length; i += 3) { var nb = li[t0[i]] + li[t0[i + 1]] + li[t0[i + 2]]; if (nb && nb < 3) { li[t0[i]] = li[t0[i + 1]] = li[t0[i + 2]] = 1; en = true; } } }
+        q[0] = []; for (i = 0; i < t0.length; i += 3) q[li[t0[i]] ? 4 : 0].push(t0[i], t0[i + 1], t0[i + 2]);
+      }
+      g.setIndex(q[0]); noeP.tun.push(m);
+      q.forEach(function (t, n) {
+        if (!n || !t.length) return;
+        var g2 = new TH.BufferGeometry(); Object.keys(g.attributes).forEach(function (k) { g2.setAttribute(k, g.attributes[k]); }); g2.setIndex(t);
+        var m2 = m.material.clone(), o; m2.onBeforeCompile = m.material.onBeforeCompile; m2.customProgramCacheKey = m.material.customProgramCacheKey;
+        o = new TH.SkinnedMesh(g2, m2); o.name = 'noel_' + n + m.material.name; o.frustumCulled = false; o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); o.bind(m.skeleton, m.bindMatrix); m.parent.add(o);
+        if (n === 4) { noeP.ent.push(o); return; }
+        if (n === 3) {
+          noeP.jam.push(o);
+          if (m2.name === 'noe_corps') {   /* genou assis : ombre dans le pli où il touche le pull (rouge sur rouge, on ne le voyait pas) */
+            var f3 = m2.onBeforeCompile, k3 = m2.customProgramCacheKey;
+            m2.onBeforeCompile = function (sh) { f3.call(this, sh); sh.uniforms.uOmG = CACHE.omG; sh.fragmentShader = 'uniform vec4 uOmG;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight*=1.0-uOmG.w*uOmG.z*(1.0-smoothstep(uOmG.x,uOmG.y,abs(dot(normalize(vNormal),normalize(vViewPosition)))));\n#include <opaque_fragment>'); };
+            m2.customProgramCacheKey = function () { return k3.call(this) + '|genou'; };
+            var g3 = new TH.BufferGeometry(), m3 = m2.clone(), o3; Object.keys(g2.attributes).forEach(function (k) { g3.setAttribute(k, g2.attributes[k]); }); g3.setIndex(t); m3.onBeforeCompile = m2.onBeforeCompile; m3.customProgramCacheKey = m2.customProgramCacheKey;
+            o3 = new TH.SkinnedMesh(g3, m3); o3.name = 'noel_3cote'; o3.userData.cote = true; o3.visible = false; o3.frustumCulled = false; o3.position.copy(m.position); o3.quaternion.copy(m.quaternion); o3.scale.copy(m.scale); o3.bind(m.skeleton, m.bindMatrix); m.parent.add(o3); noeP.jam.push(o3);   /* tissu ajouté du côté extérieur (couvre le coin blanc du pull) : lui seul passe sous la ceinture, le genou reste devant (demande utilisateur) */
+          }
+          return;
+        }
+        pochoirBras(o); if (m2.name !== 'noe_four') { m2.stencilFuncMask = 16; o.userData.d = n - 1; noeP.man.push(o); }   /* la manche ne passe jamais sur le col (bit 16) : elle le mordait, mains sur le ventre */
+        manchette(o, m2.name === 'noe_four' ? '' : 'smoothstep(0.15,0.195,-position.y)');
+        var f = m2.onBeforeCompile, k = m2.customProgramCacheKey;
+        m2.onBeforeCompile = function (sh) { f.call(this, sh); sh.uniforms.uNz = CACHE.nz[n - 1]; sh.uniforms.uNzL = CACHE.nzL; sh.vertexShader = 'uniform vec3 uNz;uniform vec4 uNzL;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z-=(uNz.x*smoothstep(uNzL.x,uNzL.y,-position.y)+uNz.y*smoothstep(uNzL.z,uNzL.w,-position.y)-uNz.z*(1.0-smoothstep(0.1,uNzL.w,-position.y)))*gl_Position.w;'); };
+        if (m2.name === 'noe_four') {   /* assise, au repos : la fourrure du poignet descend sur la main (poN : main nue, gant), sinon le rouge se voit entre les deux */
+          var f4 = m2.onBeforeCompile;
+          m2.onBeforeCompile = function (sh) { f4.call(this, sh); sh.uniforms.uPoS = CACHE.poS[n - 1]; sh.vertexShader = 'uniform float uPoS;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y-=uPoS;'); };
+        }
+        else if (m2.name === 'noe_corps') {   /* doublure : l'intérieur et le bout de la manche sont blancs, comme la fourrure (le rouge dépassait entre elle et la main) */
+          var f5 = m2.onBeforeCompile;
+          m2.onBeforeCompile = function (sh) { f5.call(this, sh); sh.vertexShader = 'varying float vDoY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDoY=position.y;'); sh.fragmentShader = 'varying float vDoY;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'if(vDoY<-0.212||(!gl_FrontFacing&&vDoY<-0.12))outgoingLight=vec3(0.62,0.58,0.56);\n#include <opaque_fragment>'); };
+        }
+        m2.customProgramCacheKey = function () { return k.call(this) + '|noel' + (m2.name === 'noe_four' ? 'p' : ''); };
+      });
+    });
+    noelAssise();
+  }
+  /* Noël ASSISE (demande utilisateur : le bord blanc s'enroule autour de la jambe) : forme « assise » du bas. Le bord blanc s'incline vers nous (r), descend le long de la jambe (dy), un peu plus serré (rx) et plus épais (ep) ; le genou reste bombé devant le pull (g), aplati dessus (gz) pour ne pas couvrir la ceinture, plus haut et plus large du côté extérieur (gzo, ext) pour couvrir le coin blanc du bas du pull, le tissu se resserre dessous et derrière (s) pour ne pas dépasser. Debout : forme d'origine. */
+  var NOE_AS = { r: 0.6, dy: -0.03, rx: 0.95, ep: 1.25, s: 0.6, h: 0.03, g: 1.05, gz: 0.62, gzo: 1.8, ext: 1.08, e0: 0.5, e1: 1, gh: 0.03, a0: -0.3, a1: 0.3 };
+  function noelAssise() {
+    var TH = T.THREE, N = NOE_AS, R = noeP.jam.find(function (o) { return o.material.name === 'noe_four'; }); if (!R) return;
+    var som = function (o) { return Array.from(new Set(o.geometry.index.array)); }, p = R.geometry.attributes.position, U = som(R), cx = 0; U.forEach(function (i) { cx += p.getX(i) / U.length; });
+    var J = [0, 1].map(function () { return { x0: 9, x1: -9, z0: 9, z1: -9, y: 0, n: 0, sec: {} }; });
+    U.forEach(function (i) { var a = J[p.getX(i) > cx ? 1 : 0], x = p.getX(i), z = p.getZ(i); a.x0 = Math.min(a.x0, x); a.x1 = Math.max(a.x1, x); a.z0 = Math.min(a.z0, z); a.z1 = Math.max(a.z1, z); a.y += p.getY(i); a.n++; });
+    J.forEach(function (a) { a.x = (a.x0 + a.x1) / 2; a.z = (a.z0 + a.z1) / 2; a.y /= a.n; });
+    var sect = function (x, z) { return Math.round((Math.atan2(z, x) + Math.PI) / (2 * Math.PI) * 48) % 48; };   /* rayon moyen du boudin, par secteur */
+    U.forEach(function (i) { var a = J[p.getX(i) > cx ? 1 : 0], x = p.getX(i) - a.x, z = p.getZ(i) - a.z, k = sect(x, z), e = a.sec[k] || (a.sec[k] = [9, 0]), d = Math.hypot(x, z); e[0] = Math.min(e[0], d); e[1] = Math.max(e[1], d); });
+    noeP.jam.forEach(function (o) {
+      var g = o.geometry, q = g.attributes.position, nr = g.attributes.normal, D = new Float32Array(q.count * 3), E = new Float32Array(q.count * 3), f = o === R, ct = !!o.userData.cote;
+      som(o).forEach(function (i) {
+        var x = q.getX(i), y = q.getY(i), z = q.getZ(i), a = J[x > cx ? 1 : 0], dx = x - a.x, dy = y - a.y, dz = z - a.z, k = 1;
+        if (f) { var e = a.sec[sect(dx, dz)], d = Math.hypot(dx, dz), m = (e[0] + e[1]) / 2, h = (m + (d - m) * N.ep) / d; dx *= h * N.rx; dz *= h; dy *= N.ep; }
+        else { k = 1 - lisseE(0, N.h, dy); var dd = Math.hypot(dx, dz) || 1, av = lisseE(N.a0, N.a1, dz / dd), c0 = 1 + (N.s + (N.g - N.s) * av - 1) * lisseE(0, 0.05, 0.15 - dy); var ex = lisseE(N.e0, N.e1, (x > cx ? dx : -dx) / dd); dx *= c0 * (1 + (ct ? N.ext - 1 : 0) * ex * lisseE(0, 0.03, dy)); dz *= c0 * (dz > 0 ? 1 - (1 - N.gz - (ct ? N.gzo - N.gz : 0) * ex) * lisseE(0, N.gh, dy) : 1); }
+        var c = Math.cos(N.r * k), n = Math.sin(N.r * k), ny = nr.getY(i), nz = nr.getZ(i);
+        D[i * 3] = a.x + dx - x; D[i * 3 + 1] = a.y + dy * c + dz * n + N.dy * k - y; D[i * 3 + 2] = a.z - dy * n + dz * c - z;
+        E[i * 3 + 1] = ny * c + nz * n - ny; E[i * 3 + 2] = nz * c - ny * n - nz;
+      });
+      g.morphAttributes.position = [new TH.BufferAttribute(D, 3)]; g.morphAttributes.normal = [new TH.BufferAttribute(E, 3)]; g.morphTargetsRelative = true; o.updateMorphTargets(); o.morphTargetInfluences[0] = 0;
+    });
+  }
+  function noelPochoir() {   /* bit 16 = col et visage. Bras LEVÉ (coude à hauteur d'épaule : coucou, fête, musique) ou main sur le ventre : la manche passe derrière les deux ; sinon (marionnettes, une main tapote) toute la manche passe devant, comme sa fourrure. Le reste de la tunique efface la marque du corps. */
+    var V3 = T.THREE.Vector3, a = noeP.a || (noeP.a = new V3()), b = noeP.b || (noeP.b = new V3()), der = [0, 1].map(function (d) { var h = T.root.getObjectByName('os_bras' + d), e = T.root.getObjectByName('os_avant' + d); if (!h || !e) return false; a.setFromMatrixPosition(h.matrixWorld); b.setFromMatrixPosition(e.matrixWorld); var h2 = b.y - a.y, avant = noeP.der && noeP.der[d]; return h2 > (avant ? CACHE.reposN : CACHE.leveN) || (!d && !!(S.aG > 0 || S.acts.salut)) || !!(S.vE && S.vE[d] > 0); }); noeP.der = der;   /* une fois derrière, elle y reste jusqu'au bras revenu au repos : à la fin du coucou, elle repassait devant le col */
+    noeP.man.forEach(function (o) { o.material.stencilFunc = der[o.userData.d] ? 514 : 519; });
+    var no = !!(accObj.noe && accObj.noe.visible), ve = no && (der[0] || der[1]), c = noeP.corps || (noeP.corps = T.root.getObjectByName('patate'));
+    noeP.tun.forEach(function (o) { var m = o.material; m.stencilWrite = true; m.stencilRef = (m.name === 'noe_four' ? 16 : 0) + (/^noe_(cein|boucl)$/.test(m.name) ? 4 : 0);   /* bit 4 = ceinture : elle passe devant le tissu ajouté à côté du genou (noel_3cote) */
+      m.stencilWriteMask = 20; m.stencilFunc = 519; m.stencilZPass = 7681; });
+    noeP.jam.forEach(function (o) { var m = o.material; if (m.name === 'noe_four') { m.polygonOffset = !!(S.assis && accObj.cha && accObj.cha.visible); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -3500; return; } o.renderOrder = S.assis ? 1.5 : 0; m.stencilWrite = !!S.assis; m.stencilRef = 4; m.stencilWriteMask = 0; m.stencilFuncMask = 4; m.stencilFunc = o.userData.cote ? 517 : 519; if (o.userData.cote) o.visible = S.aT > 0; });
+    CACHE.omG.value.w = lisse(S.aT || 0); noeP.jam.forEach(function (o) { if (o.morphTargetInfluences) o.morphTargetInfluences[0] = lisse(S.aT || 0); }); noeP.ent.forEach(function (o) { o.visible = !(S.aT > 0.5); });   /* entrejambe : assise, il faisait un triangle rouge entre les jambes */
+    CACHE.jaN.value = no ? -0.362 : 1;
+    if (c && c.material && noeP.ve !== ve) { noeP.ve = ve; var m = c.material; m.stencilWrite = ve; m.stencilRef = m.stencilWriteMask = 16; m.stencilFunc = 519; m.stencilZPass = 7681; }
+  }
   function pochoirCasque(o) { var m = o.material; m.stencilWrite = true; m.stencilRef = 2; m.stencilWriteMask = 0; m.stencilFuncMask = 2; m.stencilFunc = 517; o.renderOrder = 2; }   /* 517 = NotEqual */
   function ombre(m) { var n = m.material && m.material.name; if (OMB_C.test(m.name) || OMB_C.test(n)) m.castShadow = true; if (OMB_R.test(m.name) || OMB_R.test(n)) m.receiveShadow = true; }
   function tissu(m, vel, feut, cot, mai) {   /* mai (bonnet, 18 déc) : 1 = jersey du dôme (petits V en colonnes, UV du fichier : U = tour, V = 1 - longueur d'arc depuis le bas du revers), 2 = petits V fins sur les côtes du revers, 3 = bouclettes du pompon (bruit) */   /* cot (short, 10 déc) : velours côtelé, côtes verticales autour de l'axe du corps (relief dessiné, pas de sommets en plus) */   /* feut (haut, 10 déc) : grain de feutrine (teinte et léger relief), sur le vêtement seulement, la peau reste lisse */   /* vel (gant, 9 déc) : tricot mat, léger reflet velouté sur les bords. 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
     var C = T.THREE.ShaderChunk.lights_fragment_begin, B = 'vec3(1.0,0.913,0.855)', L = 'vec3(0.2126,0.7152,0.0722)';
-    var hab = /^(hau_|sho_|bon_|bav_)/.test(m.name);   /* 11 déc : haut et short sans couleur brute (36 %) ni lueur des bords (elles faisaient « ballon de baudruche ») ; grain de feutrine en marbrures visibles, côtes plus marquées ; gants inchangés */
+    var hab = /^(hau_|sho_|bon_|bav_|noe_)/.test(m.name);   /* 11 déc : haut et short sans couleur brute (36 %) ni lueur des bords (elles faisaient « ballon de baudruche ») ; grain de feutrine en marbrures visibles, côtes plus marquées ; gants inchangés */
     var env = /^sho_(corps|revers)$/.test(m.name);
+    var noe = /^noe_/.test(m.name), blanc = /^noe_(four|floc)$/.test(m.name);   /* Noël : maille plus douce que le bonnet ; blancs éclairés sans le jaune du tricot */
     var gc = m.name === 'hau_col';   /* 11 déc : col blanc moins granuleux (avis utilisateur) : grain de feutrine à 40 % (teinte et relief) */   /* 11 déc : short éclairé « enveloppant » (forme de bol tournée vers le bas, la lumière venue d'en haut à gauche le laissait sombre) ; crème rapproché du beige pêche du modèle (mesuré) */
     m.onBeforeCompile = function (sh) {
       if (env) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + 0.6 ) / 1.6 );'));
@@ -312,7 +400,7 @@
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*dCo*(gCo.x*r1+gCo.y*r2);normal=normalize(abs(dt)*normal-gr*0.0022);}');
       }
       if (mai === 1 || mai === 2) {
-        var NC = mai === 1 ? '24.0' : '40.0', RH = mai === 1 ? '0.024' : '0.006', KM = mai === 1 ? '0.004' : '0.00015', AO = mai === 1 ? '0.12' : '0.015', BR = mai === 1 ? '0.55' : '0.3';
+        var NC = mai === 1 ? '24.0' : '40.0', RH = mai === 1 ? '0.024' : '0.006', KM = noe ? '0.0019' : mai === 1 ? '0.004' : '0.00015', AO = noe ? '0.2' : mai === 1 ? '0.12' : '0.015', BR = mai === 1 ? '0.55' : '0.3';
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vUm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvUm = uv;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUm;float hMa;vec2 gMa;float maiH(float a,float y){float x=abs(fract(a+0.5)-0.5),yr=fract(y);float dl=(x-0.08-0.2*yr)/0.19;float q=max(0.0,1.0-dl*dl);return q*q*(1.0-' + BR + '*(1.0-pow(max(sin(3.14159*yr),0.0),0.5)));}float maiL(float a,float y,float l0,float t){return mix(maiH(a*exp2(-l0),y*exp2(-l0)),maiH(a*exp2(-l0-1.0),y*exp2(-l0-1.0)),t);}')
           .replace('#include <color_fragment>', '#include <color_fragment>\n{float a=vUm.x*' + NC + ',y=(1.0-vUm.y)/' + RH + ';float fc=length(vec2(dFdx(a),dFdy(a))),fr=length(vec2(dFdx(y),dFdy(y)));float L=' + (mai === 1 ? 'clamp(log2(max(max(fc,fr),1e-4)/0.12),0.0,3.0)' : '0.0') + ',l0=floor(L),t=L-l0;vec2 ax=vec2(dFdx(a),dFdy(a))*0.25,ay=vec2(dFdx(y),dFdy(y))*0.25;float h1=maiL(a-ax.x-ax.y,y-ay.x-ay.y,l0,t),h2=maiL(a+ax.x-ax.y,y+ay.x-ay.y,l0,t),h3=maiL(a-ax.x+ax.y,y-ay.x+ay.y,l0,t),h4=maiL(a+ax.x+ax.y,y+ay.x+ay.y,l0,t);float h=0.25*(h1+h2+h3+h4);float fa=1.0-smoothstep(0.3,0.6,(fc+fr)*exp2(-L));hMa=h*fa;gMa=vec2(h2+h4-h1-h3,h3+h4-h1-h2)*fa;diffuseColor.rgb*=1.0-' + AO + '*(1.0-h)*fa;}')   /* jambes du V en colonnes ; creux plus sombres ; « diminutions » : quand les colonnes se serrent (vers le sommet, sur les côtés), mailles deux, quatre puis huit fois plus grandes (colonnes et rangées) au lieu d'effacer le relief ; motif moyenné sur 4 points par pixel (sinon grain) (zones lisses refusées le 18 déc) */
@@ -324,6 +412,13 @@
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPp;varying vec3 vONp;uniform sampler2D uGrainP;float gPo;')
           .replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 w=pow(abs(normalize(vONp)),vec3(4.0));w/=w.x+w.y+w.z;vec3 q=vOPp*2.0;float g=texture2D(uGrainP,q.yz).r*w.x+texture2D(uGrainP,q.xz).r*w.y+texture2D(uGrainP,q.xy).r*w.z-0.5;vec3 q2=vOPp*4.5;float g2=texture2D(uGrainP,q2.yz+0.37).r*w.x+texture2D(uGrainP,q2.xz+0.61).r*w.y+texture2D(uGrainP,q2.xy+0.13).r*w.z-0.5;gPo=g*1.4+g2*0.8;diffuseColor.rgb*=1.0+min(gPo,0.25)*0.35;}')   /* bouclettes de laine : bosses ~4 mm, creux sombres */
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(gPo)*r1+dFdy(gPo)*r2);normal=normalize(abs(dt)*normal-gr*0.004);}');
+      }
+      if (mai === 4) {   /* fourrure de Noël : petites boucles rondes (texture : hauteur + pente), posées sur les trois axes */
+        sh.uniforms.uBouc = { value: feut };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPp;varying vec3 vONp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOPp = position;vONp = normal;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPp;varying vec3 vONp;uniform sampler2D uBouc;vec3 gBo;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 w=pow(abs(normalize(vONp)),vec3(4.0));w/=w.x+w.y+w.z;vec3 q=vOPp*16.0;vec3 a=texture2D(uBouc,q.yz).rgb,b=texture2D(uBouc,q.xz+0.37).rgb,c=texture2D(uBouc,q.xy+0.71).rgb;float h=a.r*w.x+b.r*w.y+c.r*w.z;a=a*2.0-1.0;b=b*2.0-1.0;c=c*2.0-1.0;gBo=vec3(0.0,a.g,a.b)*w.x+vec3(b.g,0.0,b.b)*w.y+vec3(c.g,c.b,0.0)*w.z;diffuseColor.rgb*=mix(vec3(0.80,0.775,0.76),vec3(1.04),smoothstep(0.1,0.75,h));}')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dot(gBo,dFdx(vOPp))*r1+dot(gBo,dFdy(vOPp))*r2);normal=normalize(abs(dt)*normal-gr*1.1);}');
       }
       if (feut && !mai) {
         sh.uniforms.uGrainH = { value: feut };
@@ -337,9 +432,19 @@
         .replace('irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', '{ vec3 hI = getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ); irradiance += ' + B + ' * dot( hI, ' + L + ' ) / dot( ' + B + ', ' + L + ' ); }'));
       if (vel) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
         /* tricot : pas de reflet blanc (il ternissait le jaune), ombres adoucies par une lumière diffuse dans la laine (les petites ondulations ne font plus de taches), bords veloutés */
-        'outgoingLight = mix( totalDiffuse * vec3( 1.06, 1.0, 0.86 ) + totalEmissiveRadiance, diffuseColor.rgb, ' + (hab ? '0.08' : '0.36') + ' ) + diffuseColor.rgb * ' + (hab ? '0.0' : '0.15') + ' * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.2 );\n#include <opaque_fragment>');
+        'outgoingLight = mix( totalDiffuse * vec3( ' + (blanc ? '1.0, 1.03, 1.04' : '1.06, 1.0, 0.86') + ' ) + totalEmissiveRadiance, diffuseColor.rgb, ' + (blanc ? '0.36' : hab ? '0.08' : '0.36') + ' ) + diffuseColor.rgb * ' + (hab ? '0.0' : '0.15') + ' * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.2 );\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = function () { return (vel ? 'tissu-vel' : 'tissu') + (hab ? '-hab' : '') + (env ? '-env' : '') + (feut ? '-feutre' + (gc ? '-col' : '') : '') + (cot ? '-cotes' + cot : '') + (mai ? '-mailles' + mai : ''); };
+    m.customProgramCacheKey = function () { return (vel ? 'tissu-vel' : 'tissu') + (hab ? '-hab' : '') + (env ? '-env' : '') + (feut ? '-feutre' + (gc ? '-col' : '') : '') + (cot ? '-cotes' + cot : '') + (mai ? '-mailles' + mai : '') + (noe ? '-noe' + (blanc ? 'b' : '') : ''); };
+  }
+  var boucT = null;
+  function bouclettes(TH) {   /* texture qui se répète : boules serrées, chacune avec un petit creux au milieu (boucle de laine) ; R = hauteur, V et B = pente */
+    var N = 256, H = new Float32Array(N * N), D = new Uint8Array(N * N * 4), g = 7, x, y, i, j; function al() { g = (g * 16807) % 2147483647; return g / 2147483647; }
+    for (var n = 0; n < 620; n++) {
+      var cx = al() * N, cy = al() * N, R = 9 + al() * 5, z = al() * 0.25;
+      for (y = -14; y <= 14; y++) for (x = -14; x <= 14; x++) { var px = Math.floor(cx) + x, py = Math.floor(cy) + y, d = Math.hypot(px - cx, py - cy) / R; if (d >= 1) continue; var h = Math.sqrt(1 - d * d) * (1 - 0.35 * Math.exp(-d * d * 14)) * 0.8 + z - 0.05; i = ((py % N + N) % N) * N + (px % N + N) % N; if (h > H[i]) H[i] = h; }
+    }
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) { i = y * N + x; j = i * 4; D[j] = Math.min(1, H[i]) * 255; D[j + 1] = 127.5 + 127.5 * Math.max(-1, Math.min(1, (H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N]) * 3)); D[j + 2] = 127.5 + 127.5 * Math.max(-1, Math.min(1, (H[(y + 1) % N * N + x] - H[(y + N - 1) % N * N + x]) * 3)); D[j + 3] = 255; }
+    var t = new TH.DataTexture(D, N, N); t.wrapS = t.wrapT = TH.RepeatWrapping; t.magFilter = TH.LinearFilter; t.minFilter = TH.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
   var DETAIL = /^(hau_col|gan_poignet|gan_pastille|cha_semelle|cha_revers)$/;   /* 19 déc : détails crème du fichier, beige plus marqué sur l'objet blanc */
   function teinte(o, c, pal) {
@@ -693,26 +798,27 @@
   var EPAR = { value: [0.2798, 1.2, 0.003] };
   var EPAD = { d: [0.151, -0.861, 0.485], a: 0.906, b: 0.985, x: [0.17, 0.23], av: [-0.07, -0.542, 0.837], pli: [0.84, 0.95] };   /* direction épaule -> coude au repos assis : fondu du repos plein à moins de 10°, nul au-delà de 25° ; bosse rentrée tant que le bras ne s'écarte pas (x) : repos et mains sur le ventre */
   /* 22 déc (demandes utilisateur) : peau cachée DANS l'habit. Manche : bras plié, le haut du bras ressortait en pointe devant la manche (coupé juste au-dessus de l'ourlet, ligne y + pente * x de la pose du fichier) ; chaussure : le gros orteil la traversait (pied coupé sous le revers). */
-  var CACHE = { man: { value: 0 }, cha: { value: 0 }, manL: [{ value: [0.182, 0.42, 0.23, 0.008] }, { value: [0.182, 0.42, 0.23, 0.008] }], m: [0.008, 1], b: [], chaY: { value: -0.418 }, mz: [{ value: 0 }, { value: 0 }], man2: [], ga: { value: [0, 0] }, gr: 0.5, bz: [{ value: 0 }, { value: 0 }], zb: 3000, vz: [{ value: 0 }, { value: 0 }], vzL: { value: [0.2, 0.25] }, zv: 5000,   /* vz : main sur le ventre avec le short ou le haut, la main passe devant la ceinture et le col (ils la traversaient) */
+  var CACHE = { man: { value: 0 }, cha: { value: 0 }, manL: [{ value: [0.182, 0.42, 0.23, 0.008] }, { value: [0.182, 0.42, 0.23, 0.008] }], m: [0.008, 1], b: [], chaY: { value: -0.418 }, mz: [{ value: 0 }, { value: 0 }], man2: [], nz: [{ value: [0, 0, 0] }, { value: [0, 0, 0] }], nr: 20000, gn: 6, leveN: -0.03, reposN: -0.08, poN: [0.01, 0.014], poS: [{ value: 0 }, { value: 0 }], jaN: { value: 1 }, omG: { value: { x: 0.2, y: 0.75, z: 0.75, w: 0 } }, ecN: 0.3, nzL: { value: [0.1, 0.14, 0.15, 0.2] }, manN: [0.213, 0, 0, 0], manH: [0.182, 0.42, 0.23, 0.008], ga: { value: [0, 0] }, gr: 0.5, bz: [{ value: 0 }, { value: 0 }], zb: 3000, vz: [{ value: 0 }, { value: 0 }], vzL: { value: [0.2, 0.25] }, zv: 5000,   /* vz : main sur le ventre avec le short ou le haut, la main passe devant la ceinture et le col (ils la traversaient) */
     mzL: { value: [-0.1, 0, 0.04, 0.06] }, z: 24000, fv: [{ value: 0 }, { value: 0 }], fvL: { value: [0.14, 0.24] }, fvN: [0.14, 0.24], fvS: [0.1, 0.19] };   /* fv (faim, mains sur le ventre) : le haut du bras se fond dans le corps au lieu d'y faire une marque sombre ; fvS : avec le short, fondu plus court (la corde se voyait à travers le bras) */
   function cachePeau(m, nom) {
     var f = m.onBeforeCompile, k = m.customProgramCacheKey.bind(m), br = /^bras/.test(nom);
     m.onBeforeCompile = function (sh) { f(sh); sh.uniforms.uCa = br ? CACHE.man : CACHE.cha; sh.uniforms.uCaL = br ? CACHE.manL[+nom.slice(-1)] : CACHE.chaY;
-      sh.fragmentShader = 'uniform float uCa;uniform ' + (br ? 'vec4' : 'float') + ' uCaL;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uCa>0.5&&' + (br ? 'vOP.y+uCaL.x-uCaL.y*(abs(vOP.x-0.0055)-uCaL.z)>uCaL.w' : 'vOP.y<uCaL') + ')discard;');
+      sh.fragmentShader = 'uniform float uCa;uniform ' + (br ? 'vec4' : 'float') + ' uCaL;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uCa>0.5&&' + (br ? 'vOP.y+uCaL.x-uCaL.y*(abs(vOP.x-0.0055)-uCaL.z)>uCaL.w' : 'vOP.y<uCaL') + ')discard;' + (br ? '' : 'if(vOP.y>uJaN)discard;'));
+      if (!br) { sh.uniforms.uJaN = CACHE.jaN; sh.fragmentShader = 'uniform float uJaN;\n' + sh.fragmentShader; }   /* Noël : haut de la jambe caché dans le bas */
       if (br) { sh.uniforms.uBz = CACHE.bz[+nom.slice(-1)]; sh.uniforms.uVz = CACHE.vz[+nom.slice(-1)]; sh.uniforms.uVzL = CACHE.vzL; sh.vertexShader = 'uniform float uBz;uniform float uVz;uniform vec2 uVzL;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z-=(uBz+uVz*smoothstep(uVzL.x,uVzL.y,-position.y))*gl_Position.w;'); sh.uniforms.uFv = CACHE.fv[+nom.slice(-1)]; sh.uniforms.uFvL = CACHE.fvL; sh.fragmentShader = 'uniform float uFv;uniform vec2 uFvL;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a*=mix(1.0,smoothstep(uFvL.x,uFvL.y,-vOP.y),uFv);'); } };
     m.customProgramCacheKey = function () { return k() + '|cache' + (br ? 'B' : 'J'); };
   }
   /* 22 déc (demande utilisateur) : main sur le ventre, l'avant-bras et la main s'allongent (FAIM.av / ma) et la manchette du gant s'étirait entre les deux : le temps du geste, elle suit seulement la main ; au repos assis, à moitié (gr), sinon elle s'écrase au poignet plié */
-  function manchette(o) {
+  function manchette(o, part) {   /* part : bout de l'habit qui suit (manches de Noël), sinon tout */
     if (!o.isSkinnedMesh) return; var m = o.material, f = m.onBeforeCompile, k = m.customProgramCacheKey, B = o.skeleton.bones, n = function (x) { return B.findIndex(function (b) { return b.name === x; }); };
-    var L = { value: new T.THREE.Vector4(n('os_avant0'), n('os_main0'), n('os_avant1'), n('os_main1')) };
+    var pa = part ? '*' + part : '', L = { value: new T.THREE.Vector4(n('os_avant0'), n('os_main0'), n('os_avant1'), n('os_main1')) };
     m.onBeforeCompile = function (sh) { f.call(this, sh); sh.uniforms.uGaB = L; sh.uniforms.uGaE = CACHE.ga;
-      sh.vertexShader = 'uniform vec4 uGaB;uniform vec2 uGaE;\n' + sh.vertexShader.replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n' + ['x', 'y', 'z', 'w'].map(function (c) { var M = 'boneMat' + c.toUpperCase(), i = 'skinIndex.' + c; return 'if(abs(' + i + '-uGaB.x)<0.5)' + M + '+=(getBoneMatrix(uGaB.y)-' + M + ')*uGaE.x;else if(abs(' + i + '-uGaB.z)<0.5)' + M + '+=(getBoneMatrix(uGaB.w)-' + M + ')*uGaE.y;'; }).join('\n')); };
-    m.customProgramCacheKey = function () { return k.call(this) + '|manchette'; }; m.needsUpdate = true;
+      sh.vertexShader = 'uniform vec4 uGaB;uniform vec2 uGaE;\n' + sh.vertexShader.replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n' + ['x', 'y', 'z', 'w'].map(function (c) { var M = 'boneMat' + c.toUpperCase(), i = 'skinIndex.' + c; return 'if(abs(' + i + '-uGaB.x)<0.5)' + M + '+=(getBoneMatrix(uGaB.y)-' + M + ')*uGaE.x' + pa + ';else if(abs(' + i + '-uGaB.z)<0.5)' + M + '+=(getBoneMatrix(uGaB.w)-' + M + ')*uGaE.y' + pa + ';'; }).join('\n')); };
+    m.customProgramCacheKey = function () { return k.call(this) + '|manchette' + pa; }; m.needsUpdate = true;
   }
-  function cacheMaj() { var v = function (k) { return accObj[k] && accObj[k].visible ? 1 : 0; }; CACHE.man.value = v('hau'); CACHE.cha.value = v('cha'); CACHE.fvL.value = v('sho') ? CACHE.fvS : CACHE.fvN;
+  function cacheMaj() { if (accObj.noe) noelPochoir(); var v = function (k) { return accObj[k] && accObj[k].visible ? 1 : 0; }; var no = v('noe'); CACHE.man.value = v('hau') || no; CACHE.cha.value = v('cha'); CACHE.fvL.value = v('sho') ? CACHE.fvS : CACHE.fvN;
     if (!CACHE.b.length) CACHE.b = [T.root.getObjectByName('bras0'), T.root.getObjectByName('bras1')];
-    CACHE.manL.forEach(function (u, c) { var b = CACHE.b[c], re = b && S.aT ? lisse(S.aT) * (b.userData.rm || 0) : 0; u.value[3] = CACHE.m[0] + (CACHE.m[1] - CACHE.m[0]) * lisseE(0.6, 1, re); CACHE.mz[c].value = CACHE.z * 1.2e-7 * Math.min(1, re * 3); CACHE.bz[c].value = CACHE.man.value * CACHE.zb * 1.2e-7 * re; CACHE.ga.value[c] = Math.max(S.vE ? S.vE[c] : 0, CACHE.gr * re); CACHE.vz[c].value = S.vE && (v('sho') || v('hau')) ? CACHE.zv * 1.2e-7 * S.vE[c] : 0; CACHE.man2.forEach(function (x) { if (x[0] === c) x[1].visible = re > 0; });
+    CACHE.manL.forEach(function (u, c) { var b = CACHE.b[c], re = b && S.aT ? lisse(S.aT) * (b.userData.rm || 0) : 0; if (no) { u.value = CACHE.manN; CACHE.manN[0] = v('gan') ? 0.24 : 0.213; } else { if (u.value === CACHE.manN) u.value = CACHE.manH.slice(); u.value[3] = CACHE.m[0] + (CACHE.m[1] - CACHE.m[0]) * lisseE(0.6, 1, re); } CACHE.mz[c].value = CACHE.z * 1.2e-7 * Math.min(1, re * 3); CACHE.bz[c].value = CACHE.man.value * CACHE.zb * 1.2e-7 * re; CACHE.ga.value[c] = Math.max(S.vE ? (no ? Math.min(1, S.vE[c] * CACHE.gn) : S.vE[c]) : 0, CACHE.gr * re); CACHE.vz[c].value = S.vE && (v('sho') || CACHE.man.value) ? CACHE.zv * 1.2e-7 * S.vE[c] : 0; CACHE.poS[c].value = no ? CACHE.poN[v('gan')] * Math.min(1, re * 1.5) : 0; CACHE.nz[c].value = no ? [CACHE.bz[c].value, CACHE.vz[c].value, CACHE.nr * 1.2e-7 * (S.vE ? S.vE[c] : 0)] : [0, 0, 0]; CACHE.man2.forEach(function (x) { if (x[0] === c) x[1].visible = re > 0; });
       var f = CACHE.fv[c].value = S.vE && !CACHE.man.value ? S.vE[c] : 0, m = b && b.material; if (m) { m.blending = f ? 5 : 1; m.blendSrcAlpha = 201; m.blendDstAlpha = 205; } }); }   /* 5 = mélange réglé à la main : fondu sans changer l'ordre du dessin ; m : bras qui bouge ou debout, puis bras au repos assis (coupe à l'ourlet) */
   function epaule(m, o) {
     var f = m.onBeforeCompile, d = +o.name.slice(-1), re = { value: 0 }, sg = d ? 1 : -1, A, B, C;
@@ -730,7 +836,7 @@
     m.customProgramCacheKey = function () { return 'epaule' + d; };
   }
   function brasMaj() {
-    var vis = function (k) { return !!(accObj[k] && accObj[k].visible); }, TH = T.THREE, tet = vis('tet'), h = tet && S.tet ? lisse((S.tet.t - 0.5) / 0.5) : 0, on = !!S.aT; EPAU.value = h;
+    var vis = function (k) { return !!(accObj[k] && accObj[k].visible); }, hab = vis('hau') || vis('noe'), TH = T.THREE, tet = vis('tet'), h = tet && S.tet ? lisse((S.tet.t - 0.5) / 0.5) : 0, on = !!S.aT; EPAU.value = h;
     if ((on || h) && !braD.length) { var L = []; T.root.traverse(function (o) { if (o.isSkinnedMesh && /^bras[01]$/.test(o.name)) L.push(o); }); L.forEach(function (o) {
       var a = o.material, m = a.clone(), d, u = { value: 0 }, ub = { value: [BRA.u0, BRA.u1] }, ua = { value: [BRA.u0, BRA.u1] }, uz = { value: 0 }; m.transparent = true;
       m.onBeforeCompile = function (sh) { a.onBeforeCompile(sh); sh.uniforms.uBra = u; sh.uniforms.uBrU = ub; sh.uniforms.uBrA = ua; sh.uniforms.uBrZ = uz; sh.vertexShader = 'uniform vec2 uBrU;uniform float uBrZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z-=uBrZ*smoothstep(uBrU.x,uBrU.y,-position.y)*gl_Position.w;'); sh.fragmentShader = 'uniform float uBra;uniform vec2 uBrA;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=uBra*opacity*smoothstep(uBrA.x,uBrA.y,-vOP.y);if(gl_FragColor.a<0.004)discard;'); };
@@ -739,8 +845,8 @@
     }); }
     braD.forEach(function (b) { var t = tet && b.o.name === 'bras1', g = b.o.name === 'bras0' ? 1 - (S.aG || 0) : 1; b.d.material.opacity = g; b.u.value = t ? 1 : OMBRE_A.value; b.uz.value = (t ? h * BRA.zTet : BRA.z) * 1.2e-7; var re = t ? 1 : b.o.userData.re || 0; b.ub.value = [BRA.uTet[0] - 0.05 * (1 - re), BRA.uTet[1] * re]; b.ua.value = [BRA.u0 + (BRA.aTet[0] - BRA.u0) * re, BRA.u1 + (BRA.aTet[1] - BRA.u1) * re];   /* re : 1 = au repos ou tétine, 0 = bras qui bouge (ancien fondu) */
         /* coucou assis : bras levé, copie effacée */
-      b.d.visible = (t ? h > 0.01 : on) && g > 0.01 && b.o.visible && !vis('hau'); });
-    var zg = h > 0.01 && !vis('hau') ? BRA.zTet : on ? (vis('hau') ? CACHE.zb : BRA.z) : 0; if (S.vE) { var av = function (c) { return CACHE.vz[c].value + (vis('hau') ? CACHE.bz[c].value : 0); }; av = Math.ceil(Math.max(av(0), av(1)) / 1.2e-7); zg = vis('hau') ? Math.max(zg, av) : zg + av; }   /* les gants avancent autant que la main (avances du repos ET du ventre ajoutées), sinon elle les traverse */
+      b.d.visible = (t ? h > 0.01 : on) && g > 0.01 && b.o.visible && !hab; });
+    var zg = h > 0.01 && !hab ? BRA.zTet : on ? (hab ? CACHE.zb : BRA.z) : 0; if (S.vE) { var av = function (c) { return CACHE.vz[c].value + (hab ? CACHE.bz[c].value : 0); }; av = Math.ceil(Math.max(av(0), av(1)) / 1.2e-7); zg = hab ? Math.max(zg, av) : zg + av; }   /* les gants avancent autant que la main (avances du repos ET du ventre ajoutées), sinon elle les traverse */
     if (accObj.gan && (accObj.gan.userData.dev || 0) !== zg) { accObj.gan.userData.dev = zg; accObj.gan.traverse(function (o) { if (!o.isMesh) return; var m = o.material; m.polygonOffset = zg > 0; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -zg; }); }
   }
   function piedsMaj() {   /* assise et sans chaussures : pied formé */
@@ -903,7 +1009,7 @@
      Les bras sont trop courts pour le ventre : avant-bras et main s'allongent un peu (av, ma), seulement pendant ce geste.
      Bouche « ondule » : la bouche triste redessinée le long d'une vague (bas, bosse, creux, bosse, bas), chaque section posée
      perpendiculaire à la courbe (même épaisseur partout) ; forme ABSOLUE qui remplace les autres formes de bouche pendant le geste. */
-  var FAIM = { q: [[-0.9012, -0.0416, -0.0234, -0.4307], [0.0788, 0.2151, -0.3921, 0.8909], [0.2194, -0.2273, -0.1232, 0.9407]], av: 1.6, ma: 1.6, mont: 0.4, onde: 0.0085, tours: 0.85, fin: 0.8, dy: 0, large: 1.35, pont: 0.32, leve: 0.22 }, mOnde = null;
+  var FAIM = { q: [[-0.9012, -0.0416, -0.0234, -0.4307], [0.0788, 0.2151, -0.3921, 0.8909], [0.2194, -0.2273, -0.1232, 0.9407]], av: 1.6, ma: 1.6, mont: 0.4, onde: 0.0085, tours: 0.85, fin: 0.8, dy: 0, large: 1.35, pont: 0.32, leve: 0.22, pontN: 0.1, leveN: 0 }, mOnde = null;
   function faimPrep(scene) {
     var TH = T.THREE, m = scene.getObjectByName('bouche'); if (!m || !m.morphTargetDictionary) return;
     var g = m.geometry, p = g.attributes.position, nr = g.attributes.normal, n = p.count, it = m.morphTargetDictionary.bouche_triste, i, j, k;
@@ -946,7 +1052,7 @@
     if (S.aT) eRest.forEach(function (r) {   /* 22 déc (demande utilisateur) : assise, la main passait à travers la cuisse : le bras se lève par-dessus (pont, au milieu du geste) et tient le ventre plus haut (leve) */
       if (r.b.name.slice(0, -1) !== 'os_bras' || !r.b.parent) return;
       var pq = r.b.parent.getWorldQuaternion(new TH.Quaternion()).invert(), s = r.c ? -1 : 1, E = Es[r.c];
-      [[new TH.Vector3(1, 0, 0), -FAIM.pont * Math.sin(Math.PI * E)], [new TH.Vector3(0, 0, 1), s * (FAIM.leve + W[2]) * E]].forEach(function (x) { r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(x[0].applyQuaternion(pq), x[1] * S.aT)); });
+      [[new TH.Vector3(1, 0, 0), -(CACHE.jaN.value < 0 ? FAIM.pontN : FAIM.pont) * Math.sin(Math.PI * E)], [new TH.Vector3(0, 0, 1), s * ((CACHE.jaN.value < 0 ? FAIM.leveN : FAIM.leve) + W[2]) * E]].forEach(function (x) { r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(x[0].applyQuaternion(pq), x[1] * S.aT)); });
     });
     /* bouche : jamais un fondu avec une autre bouche. La vague ne se forme qu'une fois la bouche triste du clip tenue (à son plateau),
        et redevient la bouche triste avant que le clip ne la relâche (tenir() la garde tant que fB > 0) : triste ↔ vague, deux traits fins. */
@@ -1028,7 +1134,7 @@
       var bp = function (k) { return new T.THREE.Vector3().setFromMatrixPosition(sk.boneInverses[k].clone().invert()).applyMatrix4(m.bindMatrixInverse); };   /* repère de la géométrie (habits : bindMatrix propre) */
       var S0 = iS >= 0 ? bp(iS) : bp(iE), E = bp(iE), W = bp(iW), poids = tetPoids.get(pos) || { w: m.geometry.attributes.skinWeight.array.slice(), i: m.geometry.attributes.skinIndex.array.slice() }, role = sk.bones.map(function (b) { return b.name === 'os_bras1' ? 1 : b.name === 'os_avant1' ? 2 : /^(os_main1|os_doigt\d_1|os_pouce1)$/.test(b.name) ? 3 : 0; });
       tetPoids.set(pos, poids);   /* attaches d'origine gardées UNE fois aussi (sinon la moufle droite restait collée à la main après avoir enlevé la tétine) */
-      L.push({ m: m, S: S0, E: E, W: W, L2: W.distanceTo(E), gant: /^gan_/.test(m.material.name), iW: iW, sw0: poids.w, si0: poids.i, L1: E.distanceTo(S0), d1: E.clone().sub(S0).normalize(), d2: W.clone().sub(E).normalize(), role: role, piv: sk.bones.map(function (b, k) { return bp(k); }), orig: tetOrig.get(pos) || (tetOrig.set(pos, pos.array.slice()), tetOrig.get(pos)) });   /* forme d'origine gardée UNE fois (sinon l'allongement se cumulait à chaque rechargement de la tenue) */
+      L.push({ m: m, S: S0, E: E, W: W, L2: W.distanceTo(E), gant: /^(gan_|noe_four$)/.test(m.material.name), manN: /^noe_(corps|floc)$/.test(m.material.name), iW: iW, sw0: poids.w, si0: poids.i, L1: E.distanceTo(S0), d1: E.clone().sub(S0).normalize(), d2: W.clone().sub(E).normalize(), role: role, piv: sk.bones.map(function (b, k) { return bp(k); }), orig: tetOrig.get(pos) || (tetOrig.set(pos, pos.array.slice()), tetOrig.get(pos)) });   /* forme d'origine gardée UNE fois (sinon l'allongement se cumulait à chaque rechargement de la tenue) */
     });
     return L;
   }
@@ -1041,6 +1147,11 @@
       if (g.gant) {   /* 19 déc : moufle DROITE entière (sommets liés au bras droit ; la gauche est dans le même maillage, intouchée) solidaire de la main pendant le geste : ni étirée ni tordue au poignet (demande utilisateur) */
         sw.array.set(g.sw0); sk.array.set(g.si0);
         if (!id) for (var v = 0; v < pos.count; v++) { var w2 = 0, jW = -1, j2 = -1, dr = false; for (var q = 0; q < 4; q++) if (sw.getComponent(v, q) && g.role[sk.getComponent(v, q)]) dr = true; if (!dr) continue; for (var q = 0; q < 4; q++) { var bq = sk.getComponent(v, q), wq2 = sw.getComponent(v, q); if (bq === g.iW && wq2) jW = q; if (wq2 && g.role[bq] !== 3) { w2 += wq2; sw.setComponent(v, q, 0); j2 = q; } } if (w2) { if (jW < 0) { jW = j2; sk.setComponent(v, jW, g.iW); } sw.setComponent(v, jW, sw.getComponent(v, jW) + w2); } }
+        sw.needsUpdate = sk.needsUpdate = true;
+      }
+      if (g.manN) {   /* Noël : le bout de la manche passe peu à peu sur la main, comme la fourrure du poignet (sinon un jour entre les deux) */
+        sw.array.set(g.sw0); sk.array.set(g.si0);
+        if (!id) for (var v3 = 0; v3 < pos.count; v3++) { var rp = lisseE(0.15, 0.195, -orig[v3 * 3 + 1]), dt = 0, lib = -1; if (!rp) continue; for (var q3 = 0; q3 < 4; q3++) { var w3 = sw.getComponent(v3, q3); if (w3 && g.role[sk.getComponent(v3, q3)] === 2) { dt += w3 * rp; sw.setComponent(v3, q3, w3 * (1 - rp)); if (rp === 1) lib = q3; } else if (!w3) lib = q3; } if (dt && lib >= 0) { sk.setComponent(v3, lib, g.iW); sw.setComponent(v3, lib, dt); } }
         sw.needsUpdate = sk.needsUpdate = true;
       }
       if (id) { pos.array.set(orig); pos.needsUpdate = true; return; }
@@ -1151,7 +1262,7 @@
   function mainsPose(c) {
     var J = S.mb, o = J && MAINS[J.k]; if (!o || o.ventre || J.d || (o.une && c !== J.c)) return [0, 0, 0, 0, 0, 0];
     var u = mainsU(J, o), b = Math.sin(2 * Math.PI * J.t / o.f);
-    return o.pose.map(function (x, i) { return u * (x + o.osc[i] * b); });
+    return o.pose.map(function (x, i) { return u * (x + o.osc[i] * b + (i === 1 && J.k === 2 && CACHE.jaN.value < 0 ? CACHE.ecN : 0)); });
   }
   /* DEBOUT (demande utilisateur : les gestes de la pose assise aussi debout) : mêmes tirages, mêmes pauses, mêmes règles ; ventre = faimMaj. Angles depuis la pose debout [bras X, bras Z, avant-bras X, avant-bras Z, main X, main Y].
      Jambes : 1 = petit coup de pied devant (une jambe puis l'autre), 2 = un pied tapote, 3 = sur la pointe des pieds (haut : montée du corps). S'effacent (dW) si un saut, une fête, un repas, l'écoute ou la faim commence, et en s'asseyant. */
@@ -1188,7 +1299,7 @@
         if (J.k === 3) { tourne('os_pied' + c, X, D.pointe * u); S.dH = D.haut * u; }
       }
       if (!m || (m.une && c !== M.c) || (c && tet)) return;
-      var U = mainsU(M, m) * W * (c ? 1 : 1 - lisse(S.aG)), b = Math.sin(2 * Math.PI * M.t / m.f), a = D[M.k].pose.map(function (x, i) { return U * (x + D[M.k].osc[i] * b); });
+      var U = mainsU(M, m) * W * (c ? 1 : 1 - lisse(S.aG)), b = Math.sin(2 * Math.PI * M.t / m.f), a = D[M.k].pose.map(function (x, i) { return U * (x + D[M.k].osc[i] * b + (i === 1 && M.k === 2 && CACHE.jaN.value < 0 ? CACHE.ecN : 0)); });
       tourne('os_bras' + c, X, a[0]); tourne('os_bras' + c, Z, s * a[1]); tourne('os_avant' + c, X, a[2]); tourne('os_avant' + c, Z, s * a[3]); tourne('os_main' + c, X, a[4]); tourne('os_main' + c, Y, s * a[5]);
     });
   }
@@ -1209,7 +1320,7 @@
       if (tet && /^os_(bras|avant|main)1$/.test(r.n)) return;
       r.b.position.lerp(r.p, part(r.n)); r.b.quaternion.slerp(r.q, part(r.n));
     });
-    var ha = accObj.sho && accObj.sho.visible ? 0 : 1;   /* short porté : le haut des jambes reste avec lui (sinon la peau le traverse) */
+    var ha = (accObj.sho && accObj.sho.visible) || (accObj.noe && accObj.noe.visible) ? 0 : 1;   /* short porté : le haut des jambes reste avec lui (sinon la peau le traverse) */
     jambesMaj(dt); mainsMaj(dt); if (A < 1) { deboutPose((1 - A) * lisse(S.dW == null ? 1 : S.dW)); }   /* on s'assoit en plein geste debout : il s'efface */
     [0, 1].forEach(function (c) {
       var s = c ? 1 : -1, j = jambesPose(c), m = mainsPose(c);
