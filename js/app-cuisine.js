@@ -903,7 +903,14 @@
     el.style.setProperty('--hy', Math.round(y + 380 * k) + 'px');
     el.style.setProperty('--hr', Math.round(360 * k) + 'px');
     q('.cui-bas').style.top = (edition ? h - sb - 162 : haut) + 'px';
-    q('.cui-bulle').style.top = Math.round(y + 448 * k) + 'px';
+    placerBulle();
+  }
+  /* 22 déc (demande utilisateur) : la bulle suit Yam assise (même décalage que son emplacement), sans sortir de l'écran ; la queue reste au-dessus de sa tête */
+  var bulleDx = 0, bulleDy = 0;
+  function placerBulle() {
+    var b = q('.cui-bulle'), w = el.clientWidth, but = w / 2 + bulleDx * vue.k, m = b.offsetWidth / 2 + 8, x = Math.max(m, Math.min(w - m, but));
+    b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(vue.y + (448 + bulleDy) * vue.k) + 'px';
+    b.style.setProperty('--queue', Math.round(but - x) + 'px');
   }
 
   /* ---------- glisser-déposer (édition) : un meuble de la pièce ou de la liste, lâché sur une place ---------- */
@@ -999,8 +1006,10 @@
   var ASSISES = ['pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois'], assis = null, assisT = 0, ASSIS_BAS = 42;   /* ASSIS_BAS : ligne des pieds au-dessus du bas de l'assise */
   function posteAssise(pl) {
     var s = q('.cui-slot'), b = pl && poses[pl] ? boite(pl, poses[pl]) : null;
-    s.classList.toggle('assise', !!b);
+    s.classList.toggle('assise', !!b); s.style.left = s.style.top = '';
+    var x0 = s.offsetLeft, y0 = s.offsetTop;
     s.style.left = b ? (b.x + b.w / 2) + 'px' : ''; s.style.top = b ? (b.y + b.h - ASSIS_BAS - 199 + 0.5) + 'px' : '';
+    bulleDx = b ? s.offsetLeft - x0 : 0; bulleDy = b ? s.offsetTop - y0 : 0; placerBulle();
   }
   function asseoir(pl) {   /* pl : place de l'assise, ou null pour se lever. vite : sans fondu */
     var vite = arguments[1], p3 = window.yamP3d, s = q('.cui-slot');
@@ -1105,7 +1114,7 @@
     if (!el) return;
     if (t && !fete) { if (fetePrevue()) return; if (panneau2()) { enAttente = [t, duree]; veiller2(); return; } }
     var b = q('.cui-bulle'); clearTimeout(bulleT);
-    b.textContent = t; b.hidden = !t; el.classList.toggle('parle', !!t);   /* la pensée s'efface tant que Yam parle */
+    b.textContent = t; b.hidden = !t; if (t) placerBulle(); el.classList.toggle('parle', !!t);   /* la pensée s'efface tant que Yam parle */
     if (t) bulleT = setTimeout(function () { b.hidden = true; el.classList.remove('parle'); }, duree || 5000);
   }
   /* XP : une grosse étoile « +n XP » surgit, file en arc avec une traînée, éclate sur la bulle dont la barre s'allonge et se remplit */
