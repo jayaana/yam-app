@@ -648,6 +648,16 @@
     [].forEach.call(fen, function (im) {
       im.src = IMG + MEUBLES[f][sombre ? 'nuit' : 'img'] + '.webp';
       im.style.cssText = rect(bf, 0);
+      var gr = /^etagere-grande/.test(poses['mur-moyen-1']) ? boite('mur-moyen-1', poses['mur-moyen-1']) : null;
+      if (gr) {   /* la grande étagère passe devant la fenêtre (même de nuit, où la fenêtre est dessinée au-dessus) : la fenêtre est découpée selon sa forme */
+        var ms = 'linear-gradient(#000,#000),url(' + IMG + MEUBLES[poses['mur-moyen-1']].img + '.webp)';
+        im.style.setProperty('-webkit-mask-image', ms); im.style.setProperty('mask-image', ms);
+        im.style.setProperty('-webkit-mask-size', '100% 100%,' + gr.w + 'px ' + gr.h + 'px'); im.style.setProperty('mask-size', '100% 100%,' + gr.w + 'px ' + gr.h + 'px');
+        var mp = '0 0,' + (gr.x - bf.x) + 'px ' + (gr.y - bf.y) + 'px';
+        im.style.setProperty('-webkit-mask-position', mp); im.style.setProperty('mask-position', mp);
+        im.style.setProperty('-webkit-mask-repeat', 'no-repeat'); im.style.setProperty('mask-repeat', 'no-repeat');
+        im.style.setProperty('-webkit-mask-composite', 'xor'); im.style.setProperty('mask-composite', 'exclude');
+      }
       im.classList.toggle('moderne', f !== 'fenetre'); im.classList.toggle('sel', edition && ou === 'fenetre');
     });
     var ordre = Object.keys(PLACES);
