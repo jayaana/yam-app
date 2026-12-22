@@ -104,7 +104,7 @@
     'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },
-    'plafond-centre': { x: 196, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },   /* lampe au centre : cache l'horloge du mur (même endroit) */
+    'plafond-centre': { x: 196, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },   /* lampe au centre : l'horloge du mur passe de l'autre côté */
     'tapis': { x: 196, y: 600, ok: ['tapis-raye', 'tapis-damier', 'tapis-berbere', 'tapis-tresse', 'tapis-citron'] },   /* au sol, sous la table : dessiné avant les meubles */
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
@@ -410,7 +410,6 @@
   function px(place) { var x = PLACES[place].x; return inverse && (place === 'fenetre' || place === 'plafond') ? W - x : x; }
   function liee(place) { return place === 'sur-meuble' ? 'plan' : place === 'chaise-table' ? 'table' : null; }   /* place qui n'existe qu'avec ce meuble */
   function possible(place) {
-    if (place === 'mur-petit' && role(poses['plafond-centre']) === 'lampe') return false;   /* lampe au centre : l'horloge lui laisse la place */
     var r = liee(place); return !r || !!placeRole(r);
   }
   function inverser() {
@@ -423,6 +422,7 @@
   }
   function boite(place, m) {   /* rectangle du meuble posé à cette place, gardé dans l'écran */
     var o = MEUBLES[m], x = px(place), y = PLACES[place].y + (o.dy || 0);
+    if (place === 'mur-petit' && role(poses['plafond-centre']) === 'lampe') x = W - px('fenetre');   /* lampe au centre : l'horloge passe du côté opposé à la fenêtre */
     var cote = PLACES[place].cote; if (cote && role(m) === 'table') x = cote < 0 ? 8 + o.w / 2 : W - 8 - o.w / 2;
     var pt = place === 'chaise-table' && placeRole('table');
     if (pt) { var bt = boite(pt, poses[pt]); x = PLACES[pt].cote < 0 ? bt.x + 8 : bt.x + bt.w - 8; y = bt.y + bt.h + 32; }
