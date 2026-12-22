@@ -966,7 +966,7 @@
     if (a === 'nourrir') { nourrir(); return; }
     if (a === 'net') { nettoyer(b); return; }
     if (a === 'zone') { var z = b.getAttribute('data-p'); ou = ou === z ? null : z; rendre(); return; }
-    if (a === 'objet') { if (ou) poser(ou, b.getAttribute('data-m')); rendre(); return; }
+    if (a === 'objet') { var mo = b.getAttribute('data-m'); if (ou) poser(ou, mo); if (/^etagere-grande/.test(mo)) ou = 'mur-moyen-1'; rendre(); return; }   /* la grande étagère prend la 1re place : le menu reste ouvert sur elle */
     if (a === 'mettre') { mettre(b.getAttribute('data-m')); rendre(); return; }
     if (a === 'retirer') { if (ou && poses[ou]) retirer(poses[ou]); rendre(); }
   }
