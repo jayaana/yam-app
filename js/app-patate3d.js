@@ -705,6 +705,11 @@
       var cui = canvas.closest('#cuiPage');   /* cuisine : le décor est « au-dessus » pour le doigt, pas pour l'œil */
       return !e || !p || p.contains(e) || e.contains(canvas) || !!(cui && cui.contains(e));
     }
+    var neiOff = null;
+    function neigeVue() {   /* 22 déc (demande utilisateur, chauffe) : neige seulement quand la patate de l'Accueil est vraiment à l'écran ; sinon (onglet, page ou fenêtre par-dessus) retirée de l'affichage, plus rien ne tourne (da-accueil.css) */
+      var h = document.documentElement, off = !S.visible || !canvas.closest('.gh-stage') || h.hasAttribute('data-yam-journal') || h.hasAttribute('data-yam-maison');
+      if (off !== neiOff) { neiOff = off; h.classList.toggle('neige-stop', off); }
+    }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
     window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, manger: manger, faim: faim, assise: assise };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
@@ -712,7 +717,7 @@
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
       if (!canvas.isConnected || !btn.isConnected) rattache();
-      if (++chk >= 30 || S.pause) { chk = 0; S.visible = aLEcran(); var mu = musiqueOn() + '' + musiqueChargee(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
+      if (++chk >= 30 || S.pause) { chk = 0; S.visible = aLEcran(); neigeVue(); var mu = musiqueOn() + '' + musiqueChargee(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
       if (document.hidden || !S.visible || document.documentElement.hasAttribute('data-yam-journal')) {   /* cachée (autre onglet, page par-dessus, Journal) : pas de rendu, et la boucle ne se réveille que toutes les 0,4 s */
         S.pause = true; S.raf = setTimeout(function () { requestAnimationFrame(boucle); }, 400); return;
       }

@@ -101,6 +101,7 @@ html[data-theme="dark"] .gh-halo { box-shadow: 0 0 34px 2px rgba(255,255,255,.22
 @keyframes ghNeigeVient { from { opacity: 0; } }
 @keyframes ghNeige { 0% { translate: 0 -16px; opacity: 0; } 10% { opacity: .95; } 82% { opacity: .95; } 100% { translate: 0 322px; opacity: 0; } }
 @keyframes ghNeigeVent { from { transform: translateX(calc(var(--e) * -1)) rotate(-25deg); } to { transform: translateX(var(--e)) rotate(25deg); } }
+html.neige-stop .gh-neige { display: none; }   /* Accueil caché ou recouvert (neigeVue, app-patate3d.js) */
 @media (prefers-reduced-motion: reduce) { .gh-neige { display: none; } }
 
 /* Autocollants latéraux */
