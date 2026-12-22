@@ -710,7 +710,7 @@
     var fen = el.querySelectorAll('.cui-fen');
     var f = poses.fenetre || 'fenetre', bf = boite('fenetre', f);
     [].forEach.call(fen, function (im) {
-      im.src = IMG + MEUBLES[f][sombre ? 'nuit' : 'img'] + '.webp';
+      var fs = IMG + MEUBLES[f][sombre ? 'nuit' : 'img'] + '.webp'; if (im.getAttribute('src') !== fs) im.src = fs;
       im.style.cssText = rect(bf, 0);
       var gr = /^etagere-grande/.test(poses['mur-moyen-1']) ? boite('mur-moyen-1', poses['mur-moyen-1']) : null;
       if (gr) {   /* la grande étagère passe devant la fenêtre (même de nuit, où la fenêtre est dessinée au-dessus) : la fenêtre est découpée selon sa forme */
@@ -724,14 +724,26 @@
       }
       im.classList.toggle('moderne', f !== 'fenetre'); im.classList.toggle('sel', edition && ou === 'fenetre');
     });
-    var ordre = Object.keys(PLACES);
+    /* 22 déc (bug signalé) : les images restent en place d'un rendu à l'autre. Les recréer vidait la pièce le temps de les redessiner. */
+    var ordre = Object.keys(PLACES), avant = {}, rang = m.firstChild;
+    [].forEach.call(m.children, function (e) { var k = e.getAttribute('data-k'); if (k) avant[k] = e; });
+    function garde(k, balise) {   /* l'élément déjà là, sinon un neuf ; mis à son rang seulement s'il n'y est pas */
+      var e = avant[k]; delete avant[k];
+      if (!e) { e = document.createElement(balise); e.setAttribute('data-k', k); }
+      if (e === rang) rang = e.nextSibling; else m.insertBefore(e, rang);
+      return e;
+    }
     ordre.forEach(function (pl) {
       var me = poses[pl]; if (!me || !etat || pl === 'fenetre' || !possible(pl)) return;
       var b = boiteVue(pl, me);
-      if (/^sol|^chaise/.test(pl)) html += '<i class="cui-ombre" style="left:' + b.x + 'px;top:' + (b.y + b.h - 8) + 'px;width:' + b.w + 'px"></i>';
-      html += '<img class="cui-m' + (edition && !choisi && pl === ou ? ' sel' : '') + '" data-m="' + me + '" alt="' + MEUBLES[me].nom + '" src="' + IMG + MEUBLES[me].img + '.webp" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px' + miroir(pl) + '">';
+      if (/^sol|^chaise/.test(pl)) { var om = garde('o-' + me, 'i'); om.className = 'cui-ombre'; om.style.cssText = 'left:' + b.x + 'px;top:' + (b.y + b.h - 8) + 'px;width:' + b.w + 'px'; }
+      var im = garde('m-' + me, 'img'), src = IMG + MEUBLES[me].img + '.webp';
+      im.className = 'cui-m' + (edition && !choisi && pl === ou ? ' sel' : ''); im.setAttribute('data-m', me); im.alt = MEUBLES[me].nom;
+      if (im.getAttribute('src') !== src) im.src = src;
+      im.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px' + miroir(pl);
     });
-    m.innerHTML = html; placerTaches(); lueurs();
+    while (rang) { var suite = rang.nextSibling; m.removeChild(rang); rang = suite; }
+    placerTaches(); lueurs();
     /* le plat choisi attend sur la table (par terre devant Yam si elle est rangée) */
     var img = q('.cui-plat'), d = PLATS.filter(function (x) { return x.id === plat; })[0];
     if (d && d.img && !occupe) {
@@ -1050,7 +1062,7 @@
   var ASSISES = ['pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois', 'tabouret', 'tabouret-campagne'], assis = null, assiseVue = null, assisT = 0, ASSIS_BAS = 42;   /* ASSIS_BAS : ligne des pieds au-dessus du bas de l'assise ; « assise » dans MEUBLES = la sienne (tabourets, plus hauts) */
   /* 22 déc (demande utilisateur) : assise COMMUNE au couple, comme les meubles : ligne « assis » de patate_meubles = 'assis-' + l'assise, ou 'assis-debout'.
      Toujours réécrite, jamais supprimée : le temps réel prévient l'autre. assisM : assise enregistrée ; assisN : celle affichée ; assisV, assisE : écritures faites, en cours. */
-  var assisM = null, assisN = null, assisV = 0, assisE = 0, premier = false;
+  var assisM = null, assisN = null, assisV = 0, assisE = 0, premier = false, fondus = [];
   function direAssise(m) {
     assisM = m || null; assisV++; assisE++;
     sb2Upsert('patate_meubles', { couple_id: cid(), place: 'assis', meuble: 'assis-' + (m || 'debout'), updated_at: new Date().toISOString() })
@@ -1078,8 +1090,8 @@
     if (pl === assis) return;
     assis = pl; assisN = pl ? poses[pl] : null; clearTimeout(assisT);
     var bouge = [assiseVue, pl];   /* les assises qui changent de place : même fondu que Yam */
-    function fondu(vers) { bouge.forEach(function (x) { var im = x && poses[x] && q('.cui-meubles [data-m="' + poses[x] + '"]'); if (im && im.animate) [im, im.previousElementSibling].forEach(function (e) { e.animate([{ opacity: 1 - vers }, { opacity: vers }], { duration: 220, fill: vers ? 'none' : 'forwards' }); }); }); }
-    function fait() { assiseVue = pl; posteAssise(pl); if (p3 && p3.assise) p3.assise(!!pl, true); s.style.opacity = ''; rendreScene(); }
+    function fondu(vers) { bouge.forEach(function (x) { var im = x && poses[x] && q('.cui-meubles [data-m="' + poses[x] + '"]'); if (im && im.animate) [im, im.previousElementSibling].forEach(function (e) { fondus.push(e.animate([{ opacity: 1 - vers }, { opacity: vers }], { duration: 220, fill: vers ? 'none' : 'forwards' })); }); }); }
+    function fait() { fondus.forEach(function (a) { a.cancel(); }); fondus = []; assiseVue = pl; posteAssise(pl); if (p3 && p3.assise) p3.assise(!!pl, true); s.style.opacity = ''; rendreScene(); }
     if (vite || !s) { s.style.transition = ''; fait(); return; }
     s.style.transition = 'opacity .22s'; s.style.opacity = '0'; fondu(0);
     assisT = setTimeout(function () { fait(); s.style.opacity = '0'; void s.offsetWidth; s.style.opacity = '1'; fondu(1); assisT = setTimeout(function () { s.style.transition = ''; s.style.opacity = ''; }, 260); }, 240);
