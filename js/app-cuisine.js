@@ -438,7 +438,9 @@
     var pt = place === 'chaise-table' && placeRole('table');
     if (pt) { var bt = boite(pt, poses[pt]); x = PLACES[pt].cote < 0 ? bt.x + 8 : bt.x + bt.w - 8; y = bt.y + bt.h + 32; }
     if (/^sur-meuble/.test(place)) {
-      var pp = placeRole('plan'); if (pp) { var b = boite(pp, poses[pp]); var s = MEUBLES[poses[pp]].pose; x = b.x + b.w / 2 + s.x * PLACES[pp].cote * (place === 'sur-meuble' ? 1 : -1); y = b.y + s.y; }
+      var pp = placeRole('plan'); if (pp) { var b = boite(pp, poses[pp]); var s = MEUBLES[poses[pp]].pose; var d = PLACES[pp].cote, u = place === 'sur-meuble' ? s.x : -s.x, p1 = poses['sur-meuble'];
+        if (place === 'sur-meuble-2' && p1) u = Math.max(Math.min(u, s.x - (MEUBLES[p1].w + o.w) / 2 - 3), o.w / 2 + 2 - b.w / 2);   /* 2e objet : ne touche pas le 1er */
+        x = b.x + b.w / 2 + u * d; y = b.y + s.y; }
     }
     x = Math.max(o.w / 2 + 4, Math.min(W - o.w / 2 - 4, x));
     return { x: x - o.w / 2, y: y - o.h, w: o.w, h: o.h };
