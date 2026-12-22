@@ -74,7 +74,7 @@
     'plan-contemporain': { nom: 'Plan', img: 'plan-contemporain', w: 165, h: 90, comme: 'plan', pose: { x: 45, y: 8 } },
     'etagere-campagne': { nom: 'Étagère', img: 'etagere-campagne', w: 100, h: 57, dy: 5 },
     'etagere-contemporain': { nom: 'Étagère', img: 'etagere-contemporain', w: 100, h: 61, dy: 8 },
-    'lampe-contemporain': { nom: 'Lampe', img: 'lampe-contemporain', w: 60, h: 86, dy: 2, comme: 'lampe' },
+    'lampe-contemporain': { nom: 'Lampe', img: 'lampe-contemporain', w: 52, h: 75, dy: -9, comme: 'lampe' },
     'horloge-campagne': { nom: 'Horloge', img: 'horloge-campagne', w: 50, h: 50 },
     'miel-campagne': { nom: 'Miel', img: 'miel-campagne', w: 27, h: 31 },
     /* horloges et tableaux (19 déc) */
