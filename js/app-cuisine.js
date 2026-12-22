@@ -68,9 +68,9 @@
     /* séries « campagne » et « contemporain » (17 déc) */
     'fenetre-campagne': { nom: 'Fenêtre', img: 'fenetre-campagne-jour', nuit: 'fenetre-campagne-nuit', w: 118, h: 121, fixe: true },
     'fenetre-contemporain': { nom: 'Fenêtre', img: 'fenetre-contemporain-jour', nuit: 'fenetre-contemporain-nuit', w: 99, h: 118, fixe: true },
-    'table-campagne': { nom: 'Table', img: 'table-campagne', w: 212, h: 102, comme: 'table', pose: { x: 0, y: 20, k: 0.62 } },
-    'table-contemporain': { nom: 'Table', img: 'table-contemporain', w: 218, h: 96, comme: 'table', pose: { x: 0, y: 14, k: 0.62 } },
-    'plan-campagne': { nom: 'Plan', img: 'plan-campagne', w: 130, h: 94, comme: 'plan', pose: { x: 28, y: 12 } },
+    'table-campagne': { nom: 'Table', img: 'table-campagne', w: 198, h: 95, comme: 'table', pose: { x: 0, y: 19, k: 0.58 } },
+    'table-contemporain': { nom: 'Table', img: 'table-contemporain', w: 210, h: 92, comme: 'table', pose: { x: 0, y: 13, k: 0.60 } },
+    'plan-campagne': { nom: 'Plan', img: 'plan-campagne', w: 124, h: 90, comme: 'plan', pose: { x: 27, y: 11 } },
     'plan-contemporain': { nom: 'Plan', img: 'plan-contemporain', w: 165, h: 90, comme: 'plan', pose: { x: 45, y: 8 } },
     'etagere-campagne': { nom: 'Étagère', img: 'etagere-campagne', w: 100, h: 57, dy: 5 },
     'etagere-contemporain': { nom: 'Étagère', img: 'etagere-contemporain', w: 100, h: 61, dy: 8 },
