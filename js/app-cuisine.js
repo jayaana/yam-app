@@ -1325,5 +1325,5 @@
       etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1, xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
       if (window.yamP3dStade) window.yamP3dStade(); }).catch(function () {});
   })(0);
-  window.yamCuisine = { ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, bebe: function () { return !!etat && niveau() < ENFANT; } };
+  window.yamCuisine = { ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, niveau: niveau, bebe: function () { return !!etat && niveau() < ENFANT; } };
 })();

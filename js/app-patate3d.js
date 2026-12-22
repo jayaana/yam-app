@@ -57,7 +57,7 @@
     gno: { fam: 'gants', nom: 'Moufles Noël', empl: ['mains'], def: 'rouge', pal: COUL_N, base: 'gan', f: ACC.gno, det: { gan_poignet: N_BL, gan_pastille: N_BL } },
     cno: { fam: 'chaussures', nom: 'Bottes Noël', empl: ['pieds'], def: 'noir', pal: COUL_NC, base: 'cha', f: ACC.cno, det: { cha_revers: N_BL, cha_semelle: '#2c2a2c', cha_fil: '#3b393b' } },
     bno: { fam: 'chapeau', nom: 'Bonnet Noël', empl: ['tete'], def: 'rouge', pal: COUL_NB, base: 'bon', f: ACC.bno },
-    noe: { fam: 'combi', nom: 'Noël', empl: ['haut', 'bas'], exclut: ['bav'], def: 'rouge', pal: COUL_N, f: ACC.noe, ico: '<path d="M8.5 3.5 3.5 7l1.8 4L8 9.8V21h3.2l.8-3.5.8 3.5H16V9.8l2.7 1.2 1.8-4-5-3.5c-.6 1.4-1.8 2.2-3.5 2.2S9.1 4.9 8.5 3.5z"/><path d="M8 13.5h8"/><rect x="10.6" y="12.2" width="2.8" height="2.6" rx=".5"/>', os: 'noel' }   /* 22 déc : tunique à manches longues + bas court (noel.py), un seul objet */
+    noe: { fam: 'combi', nom: 'Noël', niv: 2, empl: ['haut', 'bas'], exclut: ['bav'], def: 'rouge', pal: COUL_N, f: ACC.noe, ico: '<path d="M8.5 3.5 3.5 7l1.8 4L8 9.8V21h3.2l.8-3.5.8 3.5H16V9.8l2.7 1.2 1.8-4-5-3.5c-.6 1.4-1.8 2.2-3.5 2.2S9.1 4.9 8.5 3.5z"/><path d="M8 13.5h8"/><rect x="10.6" y="12.2" width="2.8" height="2.6" rx=".5"/>', os: 'noel' }   /* 22 déc : tunique à manches longues + bas court (noel.py), un seul objet */
   };
   Object.keys(CAT).forEach(function (k) { if (CAT[k].base) CAT[k].ico = CAT[CAT[k].base].ico; });
   function variante(t, k) { return Object.keys(CAT).filter(function (j) { return CAT[j].base === k && t[j]; })[0] || null; }   /* objet de Noël porté à la place de k */
@@ -76,11 +76,12 @@
   /* 18 déc : stade BÉBÉ (niveau de la cuisine) : seuls bonnet, gants, chaussures, bavoir et tétine ; tétine imposée (couleur seule modifiable) */
   var BEBE_OK = ['bon', 'gan', 'cha', 'bav', 'tet', 'cqe', 'bno', 'gno', 'cno'];
   function bebe() { var c = window.yamCuisine; return !!(c && c.bebe && c.bebe()); }
-  function permis(k) { return !bebe() || BEBE_OK.indexOf(k) >= 0; }
+  /* 22 déc : CAT[k].niv = tenue débloquée à ce niveau, avant le stade enfant (ensemble de Noël : niveau 2) */
+  function permis(k) { return !bebe() || BEBE_OK.indexOf(k) >= 0 || (CAT[k].niv || 99) <= window.yamCuisine.niveau(); }
   function oblig(k) { return k === 'tet' && bebe(); }
   function stade(t) { if (!bebe()) return t; Object.keys(CAT).forEach(function (k) { if (t[k] && !permis(k)) enlever(t, k); }); if (!t.tet) enfiler(t, 'tet'); return t; }
   window.yamP3dStade = function () { majTenue(); if (panelOpen) renderPanel(); try { document.dispatchEvent(new Event('yam-stade')); } catch (e) {} };   /* niveau connu ou changé (app-cuisine.js) */
-  window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever, permis: permis, oblig: oblig, niv: function () { return (window.yamCuisine && window.yamCuisine.enfant) || 3; },
+  window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever, permis: permis, oblig: oblig, niv: function (k) { return (CAT[k] && CAT[k].niv) || (window.yamCuisine && window.yamCuisine.enfant) || 3; },
     lire: function () { return stade(tenueGet()); },
     ecrire: function (t) { tenueSet(t); majTenue(); if (panelOpen) renderPanel(); } };   /* menu de la Maison (js/app-mascotte.js) */
   var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1, cqe_coque: 0, cqe_coussin: 1, bon_corps: 0, bon_revers: 1, bon_dessous: 2, bon_pompon: 3, bav_bord: 1, bav_lien: 2, bav_piq: 3, tet_corps: 0, tet_bouton: 1, tet_anneau: 2, noe_corps: 0 };   /* bavoir (18 déc) : bavette crème et imprimé fixes, seuls biais et sangle prennent la couleur */   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */

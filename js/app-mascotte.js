@@ -280,7 +280,7 @@
       tiroirSel = null;
       o[3].forEach(function (f) {
         var ks = objsFam(K, f), porte = ks.some(function (k) { return t[k]; });
-        var fc = famClose(K, f); h += '<button type="button" class="mz-obj' + (porte ? ' on' : '') + (ks.length ? '' : ' off') + (fc ? ' ferme' : '') + '" data-fam="' + f + '"' + (ks.length ? '' : ' disabled') + '><span class="mz-tp">' + icoFam(K, f) + (fc ? CADENAS : '') + '</span><span class="mz-nm">' + escHtml((K.FAMILLES[f] || {}).nom || f) + PLUS + '</span>' + (fc ? '<span class="mz-niv">Niv. ' + K.niv() + '</span>' : '') + (porte ? CHECK : '') + '</button>';
+        var fc = famClose(K, f); h += '<button type="button" class="mz-obj' + (porte ? ' on' : '') + (ks.length ? '' : ' off') + (fc ? ' ferme' : '') + '" data-fam="' + f + '"' + (ks.length ? '' : ' disabled') + '><span class="mz-tp">' + icoFam(K, f) + (fc ? CADENAS : '') + '</span><span class="mz-nm">' + escHtml((K.FAMILLES[f] || {}).nom || f) + PLUS + '</span>' + (fc ? '<span class="mz-niv">Niv. ' + Math.min.apply(null, ks.map(K.niv)) + '</span>' : '') + (porte ? CHECK : '') + '</button>';
       });
     } else {
       var ks = objsFam(K, tiroirFam), aucun = !ks.some(function (k) { return t[k]; });
@@ -292,7 +292,7 @@
       ks.forEach(function (k) {
         var cc = couleurDe(K, k, t[k] || t[k + 'C'] || K.CAT[k].def);
         var fe = clos(K, k);
-        h += '<button type="button" class="mz-obj' + (t[k] ? ' on' : '') + (fe ? ' ferme' : '') + '" data-obj="' + k + '"' + (fe ? ' disabled' : '') + ' style="--c:' + cc + ';--i:' + encreDe(cc) + '"><span class="mz-tp">' + icoSvg(K, k) + (fe ? CADENAS : '') + '</span><span class="mz-nm">' + escHtml(K.CAT[k].nom) + '</span>' + (fe ? '<span class="mz-niv">Niv. ' + K.niv() + '</span>' : '') + (t[k] ? CHECK : '') + '</button>';
+        h += '<button type="button" class="mz-obj' + (t[k] ? ' on' : '') + (fe ? ' ferme' : '') + '" data-obj="' + k + '"' + (fe ? ' disabled' : '') + ' style="--c:' + cc + ';--i:' + encreDe(cc) + '"><span class="mz-tp">' + icoSvg(K, k) + (fe ? CADENAS : '') + '</span><span class="mz-nm">' + escHtml(K.CAT[k].nom) + '</span>' + (fe ? '<span class="mz-niv">Niv. ' + K.niv(k) + '</span>' : '') + (t[k] ? CHECK : '') + '</button>';
       });
       if (tiroirSel) { ps = K.CAT[tiroirSel].pal; actif = !!t[tiroirSel]; }
     }
@@ -305,7 +305,9 @@
         '<button type="button" class="mz-md' + (mu ? '' : ' on') + '" data-mode="0" aria-label="Toujours" title="Toujours" aria-pressed="' + !mu + '"' + dis + '>' + svgDe('<path d="M12 12c-2-2.7-3.6-4-5.4-4a4 4 0 0 0 0 8c1.8 0 3.4-1.3 5.4-4zm0 0c2 2.7 3.6 4 5.4 4a4 4 0 0 0 0-8c-1.8 0-3.4 1.3-5.4 4z"/>') + '</button>' +
         '<button type="button" class="mz-md' + (mu ? ' on' : '') + '" data-mode="1" aria-label="Avec la musique" title="Avec la musique" aria-pressed="' + mu + '"' + dis + '>' + svgDe('<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>') + '</button></div>';
     }
+    var av = d.querySelector('.mz-objs'), x = av && d.getAttribute('data-f') === (tiroirFam || '') ? av.scrollLeft : 0;   /* même famille : la ligne garde sa place après un choix */
     d.innerHTML = h + '</div>';
+    d.setAttribute('data-f', tiroirFam || ''); d.querySelector('.mz-objs').scrollLeft = x;
   }
   document.addEventListener('yam-stade', function () { if (pageOpen()) renderPage(); });   /* stade bébé / enfant connu : menu refait */
   function tiroir(ouvrir) {
@@ -352,7 +354,9 @@
         '</div></div>' +
       '<div class="mz-tenue"><div class="mz-tenue-g"><div class="mz-tenue-t">Tenue</div><div class="mz-tenue-icos" id="mzTenueIcos"></div></div><button type="button" class="mz-modif" id="mzModif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5.5a2 2 0 1 1 2 2c-.6 0-1 .5-1 1v.9"/><path d="M11 9.4 3.4 15.3c-.8.6-.4 1.7.6 1.7h16c1 0 1.4-1.1.6-1.7L13 9.4"/></svg>Modifier</button></div>' +
       '<div class="mz-tiroir" id="mzTiroir" hidden></div>';
-    d.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });   /* page Maison non défilable */
+    /* page Maison non défilable, sauf les lignes du tiroir quand elles dépassent (22 déc : 3 chapeaux) */
+    d.addEventListener('touchmove', function (e) { var r = e.target.closest && e.target.closest('.mz-objs, .mz-tabs'); if (!r || r.scrollWidth <= r.clientWidth) e.preventDefault(); }, { passive: false });
+    d.addEventListener('wheel', function (e) { var r = e.target.closest && e.target.closest('.mz-objs, .mz-tabs'); if (r && e.deltaY) { r.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });   /* souris */
     document.body.appendChild(d);
   }
   function openMaison() {
