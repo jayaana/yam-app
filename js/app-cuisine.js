@@ -56,6 +56,7 @@
     lampe: { nom: 'Lampe', img: 'lampe', w: 46, h: 84 },
     boules: { nom: 'Boules', img: 'lampe-boules', w: 31, h: 90, comme: 'lampe' },
     'lampe-cage': { nom: 'Cage', img: 'lampe-cage', w: 62, h: 58, comme: 'lampe' },
+    'lampe-opale': { nom: 'Opale', img: 'lampe-opale', w: 40, h: 90, comme: 'lampe' },
     'lampe-globes': { nom: 'Globes', img: 'lampe-globes', w: 48, h: 80, comme: 'lampe' },
     plante: { nom: 'Plante', img: 'plante-suspendue', w: 35, h: 70, dy: 20 },
     table: { nom: 'Table', img: 'table', w: 180, h: 102, pose: { x: -1, y: 17, k: 0.62 } },
@@ -93,7 +94,7 @@
     'mur-petit': { x: 196, y: 288, ok: ['horloge', 'affiche', 'horloge-campagne', 'horloge-blanche', 'horloge-chat', 'horloge-soleil', 'horloge-coeur', 'tableau-patate', 'tableau-paysage', 'tableau-coeurs', 'tableau-fleurs', 'tableau-gateau'] },
     'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain'] },
     'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain'] },
-    'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes'] },
+    'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale'] },
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
     'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
