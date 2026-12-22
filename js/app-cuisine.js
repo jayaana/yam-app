@@ -104,7 +104,6 @@
     'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },
-    'plafond-centre': { x: 196, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },   /* lampe au centre : l'horloge du mur passe de l'autre côté */
     'tapis': { x: 196, y: 600, ok: ['tapis-raye', 'tapis-damier', 'tapis-berbere', 'tapis-tresse', 'tapis-citron'] },   /* au sol, sous la table : dessiné avant les meubles */
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
@@ -213,13 +212,16 @@
       return sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&select=place,meuble');
     }).then(function (rows) {
       if (Array.isArray(rows)) {
-        poses = {}; inverse = false; chaiseAncienne = false;
+        poses = {}; inverse = false; chaiseAncienne = false; var hautRow = null;
         rows.forEach(function (r) {
           var p = r.place, m = r.meuble === 'lampe-campagne' ? 'lampe' : r.meuble;
           if (p === 'inverse') { inverse = true; return; }
+          if (p === 'haut') { if (/^[FHL]{3}$/.test(m)) hautRow = m; return; }
+          if (p === 'plafond-centre') { p = 'plafond'; hautRow = hautRow || 'FLH'; }   /* essai d'avant : lampe au centre */
           if (m === 'chaise' && p !== 'chaise-table') { p = 'chaise-table'; chaiseAncienne = true; }
           if (PLACES[p] && MEUBLES[m]) poses[p] = m;
         });
+        haut = hautRow || (inverse ? 'LHF' : 'FHL');
       }
       rendre(); menage(); monter();
       if (aVisiter) { aVisiter = false; visiter(); }
@@ -406,15 +408,18 @@
   }
   function placeDe(m) { for (var p in poses) if (poses[p] === m) return p; return null; }
   function role(m) { return MEUBLES[m] ? MEUBLES[m].comme || m : null; }
-  var inverse = false, chaiseAncienne = false;   /* inverse : fenêtre à droite et lampe à gauche (ligne « inverse » de patate_meubles) */
-  function px(place) { var x = PLACES[place].x; return inverse && (place === 'fenetre' || place === 'plafond') ? W - x : x; }
+  var inverse = false, chaiseAncienne = false;
+  /* haut du mur : de gauche à droite, F fenêtre, H horloge (place « mur-petit »), L lampe ; chacune peut être au centre (ligne « haut » de patate_meubles) */
+  var haut = 'FHL', LETTRE = { 'fenetre': 'F', 'mur-petit': 'H', 'plafond': 'L' }, CASES = [84, 196, 310];
+  function px(place) { var l = LETTRE[place]; return l ? CASES[haut.indexOf(l)] : PLACES[place].x; }
   function liee(place) { return place === 'sur-meuble' ? 'plan' : place === 'chaise-table' ? 'table' : null; }   /* place qui n'existe qu'avec ce meuble */
   function possible(place) {
     var r = liee(place); return !r || !!placeRole(r);
   }
-  function inverser() {
-    inverse = !inverse;
-    enregistrer(inverse ? [] : ['inverse'], inverse ? [{ place: 'inverse', meuble: 'inverse' }] : []);
+  function echanger(a, b) {   /* deux des trois (fenêtre, horloge, lampe) échangent leur case */
+    var la = LETTRE[a], lb = LETTRE[b]; if (!la || !lb) return;
+    haut = haut.replace(la, '#').replace(lb, la).replace('#', lb);
+    enregistrer(['inverse'], [{ place: 'haut', meuble: haut }]);
   }
   function placeRole(r) { for (var p in poses) if (role(poses[p]) === r) return p; return null; }
   function placesPour(m) {
@@ -422,7 +427,6 @@
   }
   function boite(place, m) {   /* rectangle du meuble posé à cette place, gardé dans l'écran */
     var o = MEUBLES[m], x = px(place), y = PLACES[place].y + (o.dy || 0);
-    if (place === 'mur-petit' && role(poses['plafond-centre']) === 'lampe') x = W - px('fenetre');   /* lampe au centre : l'horloge passe du côté opposé à la fenêtre */
     var cote = PLACES[place].cote; if (cote && role(m) === 'table') x = cote < 0 ? 8 + o.w / 2 : W - 8 - o.w / 2;
     var pt = place === 'chaise-table' && placeRole('table');
     if (pt) { var bt = boite(pt, poses[pt]); x = PLACES[pt].cote < 0 ? bt.x + 8 : bt.x + bt.w - 8; y = bt.y + bt.h + 32; }
@@ -467,10 +471,6 @@
     if (autre && autre !== place && poses[autre] !== m) {
       retires.push(poses[autre]); delete poses[autre];
       if (dessous && role(dessous) !== 'table') { poses[autre] = dessous; ajouts.push({ place: autre, meuble: dessous }); }   /* le plan visé prend l'ancienne place */
-    }
-    if (role(m) === 'lampe') {   /* une seule lampe : pas la place pour deux au plafond */
-      var al = place === 'plafond' ? 'plafond-centre' : place === 'plafond-centre' ? 'plafond' : null;
-      if (al && poses[al] && al !== avant) { retires.push(poses[al]); delete poses[al]; }
     }
     if (avant) delete poses[avant];
     if (dessous) retires.push(dessous);
@@ -661,7 +661,7 @@
         var b = boite(pl, poses[pl] || choisi);   /* place occupée : le cadre entoure le meuble qui y est */
         html += '<button type="button" class="cui-place" data-p="' + pl + '" aria-label="Poser ici" style="' + rect(b, 6) + '"></button>';
       });
-      if (g && g.cote) html += '<button type="button" class="cui-place" data-p="' + autreCote(g.cote) + '" aria-label="Poser ici" style="' + rect(boiteCote(autreCote(g.cote)), 6) + '"></button>';
+      if (g && g.cote) autresCotes(g.cote).forEach(function (x) { html += '<button type="button" class="cui-place" data-p="' + x + '" aria-label="Échanger" style="' + rect(boiteCote(x), 6) + '"></button>'; });
       var ici = placeDe(choisi);
       if (ici) html += '<img class="cui-m cui-choisi" alt="" src="' + IMG + MEUBLES[choisi].img + '.webp" style="' + rect(boite(ici, choisi), 0) + miroir(ici) + '">';
     } else if (edition) {
@@ -855,8 +855,8 @@
 
   /* ---------- glisser-déposer (édition) : un meuble de la pièce ou de la liste, lâché sur une place ---------- */
   var g = null, finGlisse = 0;
-  /* fenêtre et lampe : glissées sur la place de l'autre, elles changent de côté */
-  function autreCote(pl) { return pl === 'fenetre' ? 'plafond' : 'fenetre'; }
+  /* fenêtre, horloge et lampe : glissées sur la case d'une autre, elles échangent leur place */
+  function autresCotes(pl) { return ['fenetre', 'mur-petit', 'plafond'].filter(function (x) { return x !== pl; }); }
   function boiteCote(pl) { return boite(pl, poses[pl] || PLACES[pl].defaut || PLACES[pl].ok[0]); }
   function point(e) {   /* position du doigt dans le repère 393 x 852 */
     var r = q('.cui-dessus').parentNode.getBoundingClientRect(), k = r.width / W || 1;
@@ -869,10 +869,10 @@
     var t = e.target, c = t.closest ? t.closest('.cui-o, .cui-x, .cui-haut, .cui-bas') : null, m = null, p = point(e), pl, ici = null;
     if (c) { if (c.classList.contains('cui-o') && !c.disabled && !t.closest('.cui-grille')) m = c.getAttribute('data-m'); }
     else for (pl in PLACES) { var me = poses[pl] || PLACES[pl].defaut; if (me && dans(p, boite(pl, me), 0)) { m = me; ici = pl; } }   /* le dernier = le plus devant (miel sur le plan) */
-    if (m && !(c && MEUBLES[m].fixe)) g = { m: m, id: e.pointerId, x: e.clientX, y: e.clientY, p: p, liste: !!c, actif: false, cote: ici === 'fenetre' || ici === 'plafond' ? ici : null };
+    if (m && !(c && MEUBLES[m].fixe)) g = { m: m, id: e.pointerId, x: e.clientX, y: e.clientY, p: p, liste: !!c, actif: false, cote: ici === 'fenetre' || ici === 'plafond' || (ici === 'mur-petit' && !c) ? ici : null };
   }
   function cibleSous(p) {   /* place visée : celle dont le cadre contient le doigt, la plus proche */
-    if (g.cote) return dans(p, boiteCote(autreCote(g.cote)), 10) ? autreCote(g.cote) : null;
+    if (g.cote) return autresCotes(g.cote).filter(function (x) { return dans(p, boiteCote(x), 10); })[0] || null;
     var mieux = null, dist = 1e9, ici = placeDe(g.m);
     placesPour(g.m).forEach(function (pl) {
       if (pl === ici) return;
@@ -907,7 +907,7 @@
     var fait = g.actif, vise = fait && e.type === 'pointerup' ? cibleSous(point(e)) : null, m = g.m, cote = g.cote;
     g = null; if (!fait) return;
     finGlisse = Date.now();
-    if (vise && cote) { inverser(); ou = null; }
+    if (vise && cote) { echanger(cote, vise); ou = null; }
     else if (vise) { poser(vise, m); ou = vise; }
     choisi = null; rendre();
   }
