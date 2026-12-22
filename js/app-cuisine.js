@@ -635,8 +635,23 @@
     i.style.width = '0'; void i.offsetWidth; i.style.width = w;
   }
 
+  var attenteN = 0;
+  var pret = {};   /* images déjà chargées et décodées : la scène ne se redessine qu'une fois tout prêt (plus de sauts) */
+  function charger1(src) {
+    return new Promise(function (ok) {
+      var i = new Image();
+      function fin() { (i.decode ? i.decode() : Promise.resolve()).catch(function () {}).then(function () { pret[src] = i; ok(); }); }
+      i.onload = fin; i.onerror = function () { pret[src] = i; ok(); };
+      i.src = src;
+    });
+  }
   function rendreScene() {
     if (g && g.actif) return;   /* on ne redessine pas sous le doigt */
+    var attente = [];
+    function veut(m) { if (m && MEUBLES[m]) [MEUBLES[m].img, MEUBLES[m].nuit].forEach(function (n) { var u = n && IMG + n + '.webp'; if (u && !pret[u] && attente.indexOf(u) < 0) attente.push(u); }); }
+    Object.keys(poses).forEach(function (pl) { veut(poses[pl]); });
+    veut(poses.fenetre || 'fenetre'); veut(choisi);
+    if (attente.length) { var vu = ++attenteN; Promise.all(attente.map(charger1)).then(function () { if (vu === attenteN) rendreScene(); }); return; }
     var n = nuit(), m = q('.cui-meubles'), html = '', p;
     if (!n) choixNuit = false;   /* le jour revient : la nuit suivante sera de nouveau sombre d'office */
     var sombre = (n && !choixNuit) || document.documentElement.getAttribute('data-theme') === 'dark';   /* nuit : sombre d'office, sauf si le thème a été changé à la main */
