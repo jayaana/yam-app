@@ -484,24 +484,8 @@
       _checkTodayEvents();
       _checkPushReminders(_eventsCache);
       _updateEventsBadge(_eventsCache);
-      _syncStoryBubble();
       var m = document.getElementById('eventsModal');   // liste ouverte : la rafraîchir (ajout/suppression de l'autre)
       if (m && m.style.display !== 'none' && !_editingId) _renderList();
-    }).catch(function() {});
-  }
-
-  // ═══════════════════════════════════════════════════════════
-  // 9. BULLE VIDÉO
-  // ═══════════════════════════════════════════════════════════
-  function _syncStoryBubble() {
-    var coupleId = _cid(); if (!coupleId) return;
-    var u = _user(); var userId = u ? u.id : null; if (!userId) return;
-    var slot = 'story_bubble_' + userId;
-    fetch(SB_URL + '/rest/v1/photo_descs?couple_id=eq.' + coupleId + '&category=eq.settings&slot=eq.' + slot + '&limit=1', { headers: sb2Headers() })
-    .then(function(r) { return r.ok ? r.json() : []; })
-    .then(function(rows) {
-      window._storyBubbleEnabled = !!(rows && rows[0] && rows[0].description === 'true');
-      if (typeof window._applyStoryState === 'function') window._applyStoryState();
     }).catch(function() {});
   }
 
@@ -554,7 +538,6 @@
       '.evt-save-btn:disabled{opacity:.5}',
       '.evt-del-btn{width:100%;padding:12px;border-radius:14px;border:1px solid #e75a7c;background:transparent;color:#e75a7c;font-size:14px;font-weight:600;cursor:pointer;margin-top:8px;box-sizing:border-box;display:block}',
       '.evt-empty{text-align:center;color:var(--muted);font-size:13px;padding:24px 0}',
-      '.evt-bubble-card{background:var(--s2);border-radius:14px;padding:14px 16px;margin-bottom:8px}',
       '.evt-back{display:flex;align-items:center;gap:8px;margin-bottom:16px;cursor:pointer;color:var(--accent);font-size:14px;font-weight:600}',
       /* Notice event système non modifiable */
       '.evt-system-notice{background:rgba(231,90,124,.1);border:1px solid rgba(231,90,124,.25);border-radius:10px;padding:10px 14px;',
@@ -621,7 +604,6 @@
     .then(function(events) {
       _eventsCache = Array.isArray(events) ? events : [];
       _updateEventsBadge(_eventsCache);
-      _syncStoryBubble();
       _buildList(_eventsCache, body);
     })
     .catch(function() { body.innerHTML = ''; var p = document.createElement('p'); p.style.color='#e05555'; p.style.textAlign='center'; p.textContent='Erreur de chargement'; body.appendChild(p); });
@@ -629,21 +611,6 @@
 
   function _buildList(events, body) {
     body.innerHTML = '';
-
-    // Toggle bulle vidéo
-    var bubbleOn = !!window._storyBubbleEnabled;
-    var bubbleCard = document.createElement('div'); bubbleCard.className = 'evt-bubble-card';
-    var bubbleRow = document.createElement('div'); bubbleRow.className = 'evt-toggle-row'; bubbleRow.style.cssText = 'border:none;padding:0;margin:0';
-    var bubbleLeft = document.createElement('div');
-    var bubbleLbl = document.createElement('div'); bubbleLbl.className = 'evt-toggle-lbl'; bubbleLbl.textContent = '🎬 Bulle vidéo horaire';
-    var bubbleSub = document.createElement('div'); bubbleSub.className = 'evt-toggle-sub'; bubbleSub.textContent = 'Les 10 dernières min de chaque heure';
-    bubbleLeft.appendChild(bubbleLbl); bubbleLeft.appendChild(bubbleSub);
-    var bubbleToggle = document.createElement('button'); bubbleToggle.className = 'evt-toggle' + (bubbleOn ? ' on' : '');
-    bubbleToggle.id = 'evtBubbleToggle';
-    bubbleToggle.addEventListener('click', function() { _toggleBubble(this); });
-    bubbleRow.appendChild(bubbleLeft); bubbleRow.appendChild(bubbleToggle);
-    bubbleCard.appendChild(bubbleRow);
-    body.appendChild(bubbleCard);
 
     // Section "À venir"
     var upcoming = [], past = [];
@@ -732,45 +699,6 @@
       card.addEventListener('click', function() { _openForm(ev.id); });
     }
     return card;
-  }
-
-  // ── Toggle bulle vidéo ────────────────────────────────────
-  var SB_PD = SB_URL + '/rest/v1/photo_descs';
-
-  function _getBubbleSetting(coupleId, userId, cb) {
-    var slot = 'story_bubble_' + userId;
-    fetch(SB_PD + '?couple_id=eq.' + coupleId + '&category=eq.settings&slot=eq.' + slot + '&limit=1', { headers: sb2Headers() })
-    .then(function(r) { return r.ok ? r.json() : []; })
-    .then(function(rows) { cb(rows && rows[0] ? rows[0].description === 'true' : false, rows && rows[0] ? rows[0].id : null); })
-    .catch(function() { cb(false, null); });
-  }
-
-  function _saveBubbleSetting(coupleId, userId, value, existingId) {
-    var slot = 'story_bubble_' + userId;
-    if (existingId) {
-      return fetch(SB_PD + '?id=eq.' + existingId, {
-        method: 'PATCH', headers: sb2Headers({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
-        body: JSON.stringify({ description: value ? 'true' : 'false' })
-      });
-    } else {
-      return fetch(SB_PD, {
-        method: 'POST', headers: sb2Headers({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
-        body: JSON.stringify({ couple_id: coupleId, category: 'settings', slot: slot, description: value ? 'true' : 'false' })
-      });
-    }
-  }
-
-  function _toggleBubble(btn) {
-    var coupleId = _cid(); if (!coupleId) return;
-    var u = _user(); var userId = u ? u.id : null; if (!userId) return;
-    var newVal = !btn.classList.contains('on');
-    _getBubbleSetting(coupleId, userId, function(currentVal, rowId) {
-      _saveBubbleSetting(coupleId, userId, newVal, rowId).then(function() {
-        if (newVal) btn.classList.add('on'); else btn.classList.remove('on');
-        window._storyBubbleEnabled = newVal;
-        if (typeof window._applyStoryState === 'function') window._applyStoryState();
-      }).catch(function() {});
-    });
   }
 
   // ── Formulaire créer/modifier ─────────────────────────────

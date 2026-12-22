@@ -892,8 +892,6 @@ body.light .histoire-chapter-modal-content {
   box-shadow: 0 16px 48px rgba(0,0,0,0.18);
 }
 
-/* Bulle vidéo événement */
-.histoire-video-bulle { transition: opacity 0.3s ease; }
 
 #reasonBox {
   background: var(--s1);
@@ -1565,7 +1563,6 @@ body.light .memo-auth-inner { box-shadow: 0 8px 40px rgba(0,0,0,0.18); border-co
 body.light #gamesView,
 body.light #quizView { background: var(--bg); }
 body.light .gv-back { color: var(--green); }
-body.light #storyCountdown { background: rgba(231,90,124,0.10); border-color: rgba(231,90,124,0.20); }
 body.light .gv-tag { color: var(--green); }
 body.light .gv-game-card {
   background: var(--s1);
@@ -4056,21 +4053,6 @@ header + div {
 body.light #navMusique.music-sync .nav-note-girl { filter: drop-shadow(0 0 4px rgba(200,50,120,0.7)); }
 body.light #navMusique.music-sync .nav-note-boy  { filter: drop-shadow(0 0 4px rgba(37,99,235,0.7)); }
 
-/* ── Cœur doré pulsant sur navNous pendant l'événement temporaire ── */
-@keyframes navNousPulse {
-  0%   { transform: scale(1);    filter: drop-shadow(0 0 2px #f5c518); }
-  30%  { transform: scale(1.28); filter: drop-shadow(0 0 7px #f5c518) drop-shadow(0 0 14px rgba(245,197,24,0.5)); }
-  50%  { transform: scale(1.10); filter: drop-shadow(0 0 4px #f5c518); }
-  70%  { transform: scale(1.22); filter: drop-shadow(0 0 6px #f5c518) drop-shadow(0 0 10px rgba(245,197,24,0.4)); }
-  100% { transform: scale(1);    filter: drop-shadow(0 0 2px #f5c518); }
-}
-#navNous.event-active svg {
-  animation: navNousPulse 1.2s ease-in-out infinite;
-  color: #f5c518;
-}
-#navNous.event-active {
-  color: #f5c518;
-}
 
 /* ══════════════════════════════════════════
    BOUTON JEUX NAV — partenaire en lobby
@@ -5876,53 +5858,6 @@ body.light .mood-picker-cancel:hover { color: var(--green); }
 }
 .mood-clear-btn:hover { background: rgba(239,83,80,0.15); border-color: rgba(239,83,80,0.5); }
 
-#storyVideoWrap { transition: opacity 0.3s ease; }
-
-/* ── Bloc compteur unifié illuminé pendant la fenêtre vidéo ── */
-@keyframes counterGlow {
-  0%,100% { border-color: rgba(232,176,154,0.4); }
-  50%     { border-color: rgba(232,176,154,0.9); }
-}
-@keyframes counterGlowLight {
-  0%,100% { border-color: rgba(224,40,110,0.4); }
-  50%     { border-color: rgba(224,40,110,0.9); }
-}
-@keyframes counterTopBar {
-  0%,100% { opacity: 0.5; }
-  50%     { opacity: 1; }
-}
-@keyframes counterTopBarLight {
-  0%,100% { opacity: 0.5; }
-  50%     { opacity: 1; }
-}
-/* Ciblage du bloc unique */
-#counterBlock.glowing .counter-block-top {
-  background: linear-gradient(90deg, #50ff78, #a0ffb8 50%, transparent);
-}
-body.light #counterBlock.glowing .counter-block-top {
-  background: linear-gradient(90deg, var(--green2), #ffadd0 50%, transparent);
-}
-/* Ciblage du bloc unique */
-#counterBlock.glowing {
-  animation: counterGlow 1.8s ease-in-out infinite;
-  transition: none;
-}
-#counterBlock.glowing .counter-block-top {
-  animation: counterTopBar 1.8s ease-in-out infinite;
-  opacity: 1;
-}
-#counterBlock.glowing .c-num-big {
-}
-body.light #counterBlock.glowing {
-  animation: counterGlowLight 1.8s ease-in-out infinite;
-}
-body.light #counterBlock.glowing .counter-block-top {
-  animation: counterTopBarLight 1.8s ease-in-out infinite;
-  opacity: 1;
-}
-body.light #counterBlock.glowing .c-num-big {
-}
-
 /* ══ BOUTON ACTION ROSE — style uniforme (comme "Éditer" de Notre Histoire) ══ */
 .yam-action-btn {
   background: none;
@@ -6133,25 +6068,6 @@ body.light .memo-duo-card {
   font-style: italic;
 }
 
-/* ── Coeur battant dans l'overlay vidéo ── */
-@keyframes heartbeat {
-  0%,100% { transform: translateY(-50%) scale(1);   opacity: 0.85; }
-  14%     { transform: translateY(-50%) scale(1.22); opacity: 1; }
-  28%     { transform: translateY(-50%) scale(1);   opacity: 0.85; }
-  42%     { transform: translateY(-50%) scale(1.15); opacity: 1; }
-  70%     { transform: translateY(-50%) scale(1);   opacity: 0.85; }
-}
-#storyHeart {
-  position: absolute;
-  right: 12%; top: 50%;
-  transform: translateY(-50%) scale(1);
-  font-size: 52px;
-  pointer-events: none;
-  z-index: 3;
-  animation: heartbeat 1.4s ease-in-out infinite;
-  display: none;
-  will-change: transform, opacity;
-}
 </style>
 
 /* ══ RAPPELS — Bouton + et bottom sheet ══ */

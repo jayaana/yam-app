@@ -194,8 +194,6 @@
       };
       var toRun = _skipLoad ? [] : (fns[tab] || []);
       toRun.forEach(function(fn){ if(typeof fn === 'function'){ try{ fn(); }catch(e){} } });
-      // ✅ OPT v3.8 : réévaluer l'état story quand on revient sur home
-      if((tab === 'home' || tab === 'nous') && window._applyStoryState) window._applyStoryState();
     }, 200);
 
     // Jeux : le tableau de bord s'injecte après coup (jxLoadDashboard), ce qui peut décaler
@@ -263,19 +261,6 @@
     if(tab === 'home'){
       if(window._homeSyncMood) setTimeout(window._homeSyncMood, 100);
       if(window._homeSyncSpam) setTimeout(window._homeSyncSpam, 200);
-    }
-
-    // Cœur doré : retiré quand on entre dans "nous", restauré si événement actif quand on en sort
-    var navNous2 = document.getElementById('navNous');
-    if(navNous2){
-      if(tab === 'nous'){
-        navNous2.classList.remove('event-active');
-      } else {
-        // même condition que applyState (app-nous.js) : sinon flash jaune d'un instant quand la bulle est désactivée
-        if(typeof isInVideoWindow === 'function' && isInVideoWindow() && window._storyBubbleEnabled){
-          navNous2.classList.add('event-active');
-        }
-      }
     }
 
     // Vérifier le verrou "nous" à l'entrée sur l'onglet
