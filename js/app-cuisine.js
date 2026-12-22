@@ -48,6 +48,7 @@
     miel: { nom: 'Miel', img: 'pot-miel', w: 27, h: 37 },
     mixeur: { nom: 'Mixeur', img: 'mixeur', w: 27, h: 47 },
     etagere: { nom: 'Étagère', img: 'etagere', w: 105, h: 51 },
+    'etagere-bocaux': { nom: 'Bocaux', img: 'etagere-bocaux', w: 105, h: 52 },
     aromates: { nom: 'Aromates', img: 'aromates', w: 105, h: 56 },
     casseroles: { nom: 'Casseroles', img: 'porte-casseroles', w: 105, h: 74 },
     panier: { nom: 'Panier', img: 'panier', w: 62, h: 59 },
@@ -94,8 +95,8 @@
   var PLACES = {
     'fenetre': { x: 84, y: 318, ok: ['fenetre', 'fenetre2', 'fenetre-campagne', 'fenetre-contemporain'], defaut: 'fenetre' },   /* dessinée à part (sous et sur la nuit), jamais vide */
     'mur-petit': { x: 196, y: 288, ok: ['horloge', 'affiche', 'horloge-campagne', 'horloge-blanche', 'horloge-chat', 'horloge-soleil', 'horloge-coeur', 'tableau-patate', 'tableau-paysage', 'tableau-coeurs', 'tableau-fleurs', 'tableau-gateau'] },
-    'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain'] },
-    'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain'] },
+    'mur-moyen-1': { x: 83, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
+    'mur-moyen-2': { x: 310, y: 372, ok: ['etagere', 'aromates', 'casseroles', 'plante', 'etagere-campagne', 'etagere-contemporain', 'etagere-bocaux'] },
     'plafond': { x: 310, y: 294, ok: ['lampe', 'boules', 'lampe-contemporain', 'lampe-cage', 'lampe-globes', 'lampe-opale', 'lampe-dome', 'lampe-corolle'] },
     'sol-grand-1': { x: 83, cote: -1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },   /* plan : dans la colonne de l'étagère et de la lampe ; table (large) : marge au mur */
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
