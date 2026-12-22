@@ -96,7 +96,7 @@
     'tableau-gateau': { nom: 'Tableau', img: 'tableau-gateau', w: 56, h: 56 },
     'corbeille': { nom: 'Corbeille', img: 'corbeille', w: 46, h: 34 },
     'tabouret-campagne': { nom: 'Tabouret', img: 'tabouret-campagne', w: 57, h: 62 },
-    'etagere-grande': { nom: 'Grande étagère', img: 'etagere-grande', w: 230, h: 49 },   /* centrale : occupe les 2 places mur-moyen, rangée à mur-moyen-1 */
+    'etagere-grande': { nom: 'Grande étagère', img: 'etagere-grande', w: 230, h: 55 },   /* centrale : occupe les 2 places mur-moyen, rangée à mur-moyen-1 */
     'etagere-grande-moderne': { nom: 'Grande moderne', img: 'etagere-grande-moderne', w: 230, h: 61, dy: 6 },
     'planche': { nom: 'Planche', img: 'planche', w: 66, h: 15 },
     'pot-ustensiles': { nom: 'Ustensiles', img: 'pot-ustensiles', w: 25, h: 46 },
