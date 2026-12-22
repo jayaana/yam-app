@@ -30,6 +30,10 @@
     Tables: ['M3 9q21-7 42 0v4H3zM11 13h5l-4 21H7zM32 13h5l4 21h-5z', 'M6 10h36q3 3 0 6H6q-3-3 0-6zM22 16h4v11q10 1 12 7H10q2-6 12-7z', 'M2 11h44v4H2zM7 15q8 4 0 19h6q10-15 0-19zM41 15q-8 4 0 19h-6q-10-15 0-19z', 'M24 5c12 0 21 3 21 7s-9 7-21 7S3 16 3 12s9-7 21-7zM13 18l4 1-3 15h-4zM35 18l-4 1 3 15h4zM22 19h4v15h-4z'],
     Meubles: ['M6 16h36v18H6zM4 12h40v4H4zM20 12V6q0-4 5-4t5 4h-3q0-2-2-2t-2 2v6z', 'M9 2h30q3 0 3 3v29H6V5q0-3 3-3zM10 19v2h28v-2z', 'M4 20h40v14H4zM8 20q0-12 16-12t16 12zM22 2h4v6h-4z', 'M3 13h42v5H3zM6 18h16v16H6zM28 18h3v16h-3zM40 18h3v16h-3zM28 27h15v3H28z'],
     Sol: ['M24 4c9 0 15 6 15 14 0 6-3 8-3 8l3 8h-5l-3-6H17l-3 6H9l3-8s-3-2-3-8c0-8 6-14 15-14z', 'M10 16h28l-4 18H14zM24 16C12 14 12 6 13 3c8 1 11 7 11 13 0-6 4-11 12-11-1 8-5 11-12 11z', 'M8 14h32q4 0 4 5v9q0 3-4 3l-2 3h-4l-2-3H16l-2 3h-4l-2-3q-4 0-4-3v-9q0-5 4-5zM14 5q10-6 20 0v9H14z', 'M15 34V12l-5-9 10 4q4-2 8 0l10-4-5 9v22h-5v-8h-8v8z'],
+    Tapis: ['M24 6c12 0 22 5 22 12s-10 12-22 12S2 25 2 18 12 6 24 6zM24 11c-9 0-16 3-16 7s7 7 16 7 16-3 16-7-7-7-16-7zM24 15c5 0 9 1 9 3s-4 3-9 3-9-1-9-3 4-3 9-3z',
+      'M8 7h32v22H8zM12 11v14h24V11zM24 13l8 5-8 5-8-5zM3 8h3v2H3zM3 13h3v2H3zM3 18h3v2H3zM3 23h3v2H3zM42 8h3v2h-3zM42 13h3v2h-3zM42 18h3v2h-3zM42 23h3v2h-3z',
+      'M2 29C2 15 12 7 24 7s22 8 22 22zM8 25h32c-1-9-8-14-16-14S9 16 8 25zM15 25c0-6 4-9 9-9s9 3 9 9z',
+      'M24 12c4-9 22-8 21 3-1 9-13 14-21 18C16 29 4 24 3 15 2 4 20 3 24 12zM24 17c-3-6-15-6-15-1 1 5 9 9 15 12 6-3 14-7 15-12 0-5-12-5-15 1z'],
     'Étagères': ['M2 24h44v4H2zM9 28h4v6H9zM35 28h4v6h-4zM8 24q-2-16 6-18 8 2 6 18zM28 24v-9h14v9z', 'M4 4h4v30H4zM40 4h4v30h-4zM8 14h32v3H8zM8 28h32v3H8zM13 14V7h7v7zM27 28v-8h9v8z', 'M2 8h20v4H2zM26 22h20v4H26zM7 8V3h9v5zM32 22q0-9 6-9t6 9z', 'M24 2a16 16 0 1 1-.1 0zM10 18h28v3H10zM17 18v-6h6v6z'],
     'Sur le plan': ['M13 14h20q8 0 8 9t-8 11H15q-8-2-8-11t6-9zM41 18l6-6v5l-6 6zM18 8h12v5H18z', 'M10 8h28v26H10zM15 3h6v5h-6zM27 3h6v5h-6zM38 14h6v4h-6z', 'M16 4h16l-3 14h4v16H15V18h4zM33 8q9 2 3 12l-4-1q6-7-1-7z', 'M6 20h36q-2 14-18 14T6 20zM16 18q-6-8 1-15 7 6 2 15zM26 18q0-10 11-11 1 9-8 11z'],
     Plafond: ['M23 0h2v14h-2zM24 12c10 0 16 8 16 16H8c0-8 6-16 16-16zM20 30h8q-1 5-4 5t-4-5z', 'M23 0h2v10h-2zM6 14h36v3H6zM9 17h6v9H9zM21 17h6v15h-6zM33 17h6v9h-6z', 'M23 0h2v6h-2zM24 6l5 10 11 2-8 8 2 10-10-5-10 5 2-10-8-8 11-2z', 'M14 0h2v16h-2zM32 0h2v10h-2zM15 14a9 9 0 1 1-.1 0zM33 8a7 7 0 1 1-.1 0z'],
@@ -108,6 +112,8 @@
     'fauteuil-rose': { nom: 'Fauteuil', img: 'fauteuil-rose', w: 118, h: 130 },
     'fauteuil-bois': { nom: 'Fauteuil bois', img: 'fauteuil-bois', w: 118, h: 130 },
     'pouf-bois': { nom: 'Pouf bois', img: 'pouf-bois', w: 112, h: 112 },
+    'cadeaux': { nom: 'Cadeaux', img: 'cadeaux', w: 80, h: 108 },
+    'sapin': { nom: 'Sapin', img: 'sapin', w: 140, h: 236, petit: { w: 62, h: 105 } },   /* petit : taille pendant l'édition, pour ne pas cacher les autres places */
   };
   /* places : centre x, bas y (repère 393 x 852), meubles acceptés (vide : le premier donne la taille du cadre) */
   var OBJETS_PLAN = ['miel', 'mixeur', 'miel-campagne', 'corbeille', 'planche', 'pot-ustensiles', 'vase-fleurs', 'boite-biscuits', 'bocal-farine'];
@@ -123,8 +129,8 @@
     'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
     'sur-meuble': { x: 55, y: 418, ok: OBJETS_PLAN },   /* suit le plan de travail : côté mur */
     'sur-meuble-2': { x: 55, y: 418, ok: OBJETS_PLAN },   /* 2e objet, côté opposé du plan (22 déc) */
-    'sol-petit': { x: 46, y: 625, ok: ['tabouret', 'panier', 'panier-pommes', 'robot', 'tabouret-campagne', 'pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois'] },
-    'sol-moyen': { x: 332, y: 625, ok: ['panier', 'panier-pommes', 'tabouret', 'robot', 'tabouret-campagne', 'pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois'] }
+    'sol-petit': { x: 46, y: 625, ok: ['tabouret', 'panier', 'panier-pommes', 'robot', 'tabouret-campagne', 'pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois', 'cadeaux', 'sapin'] },
+    'sol-moyen': { x: 332, y: 625, ok: ['panier', 'panier-pommes', 'tabouret', 'robot', 'tabouret-campagne', 'pouf-creme', 'fauteuil-rose', 'fauteuil-bois', 'pouf-bois', 'cadeaux', 'sapin'] }
   };
   /* « Mes objets » : icône de la zone (nom pour la lecture d'écran), et une place dont la liste donne ses objets ; une ligne par zone */
   var GROUPES = [
@@ -174,7 +180,7 @@
     '<circle class="c" cx="13" cy="12" r="6.5"/><circle class="o" cx="10.6" cy="13" r="1.7"/><circle class="o" cx="15.4" cy="13" r="1.7"/></svg></span>';
 
   var COURONNE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zM5 19h14v2H5z"/></svg>';
-  var PREMIUM = ['plante', 'chaise', 'chaise-bois', 'etagere-contemporain'];   /* débloqués, rangés sous l'onglet Premium */
+  var PREMIUM = ['plante', 'chaise', 'chaise-bois', 'etagere-contemporain', 'cadeaux', 'sapin'];   /* débloqués, rangés sous l'onglet Premium */
   var FAVORIS = 4, menu = false, premium = false;   /* premium : la vue des objets à venir de « Mes objets » */
   var el = null, secours = null;
   var ouverte = false, edition = false, ou = null, choisi = null, plat = null, occupe = false;
@@ -452,8 +458,9 @@
   function placesPour(m) {
     return Object.keys(PLACES).filter(function (p) { return PLACES[p].ok.indexOf(m) >= 0 && possible(p); });
   }
+  function taille(m) { var o = MEUBLES[m]; return edition && o.petit ? o.petit : o; }
   function boite(place, m) {   /* rectangle du meuble posé à cette place, gardé dans l'écran */
-    var o = MEUBLES[m], x = /^etagere-grande/.test(m) ? 196 : px(place), y = PLACES[place].y + (o.dy || 0);
+    var o = taille(m), x = /^etagere-grande/.test(m) ? 196 : px(place), y = PLACES[place].y + (o.dy || 0);
     var cote = PLACES[place].cote; if (cote && role(m) === 'table') x = cote < 0 ? 8 + o.w / 2 : W - 8 - o.w / 2;
     var pt = place === 'chaise-table' && placeRole('table');
     if (pt) { var bt = boite(pt, poses[pt]); x = PLACES[pt].cote < 0 ? bt.x + 8 : bt.x + bt.w - 8; y = bt.y + bt.h + 32; }
@@ -536,6 +543,7 @@
       '<div class="cui-halo"></div>' +
       '<div class="cui-scene">' +
         '<img class="cui-fen cui-fen-n" alt="">' +
+        '<div class="cui-lueurs" aria-hidden="true"></div>' +   /* sapin : au-dessus de la nuit, derrière Yam */
         '<div class="cui-sol"></div>' +
         '<div class="cui-slot">' + GARGOUILLIS + '</div>' +   /* Yam et son plat au-dessus de la nuit : jamais assombris */
         '<img class="cui-plat" alt="">' +
@@ -662,6 +670,27 @@
       i.src = src;
     });
   }
+  /* sapin de Noël : ses ampoules clignotent en 4 groupes (un calque chacun), l'étoile rayonne, les boules brillent ; rien pendant l'édition. Positions en % de sapin.webp */
+  var AMPOULES = [53, 16.8, 48.4, 20.1, 57.5, 20.1, 53.2, 22.1, 40.5, 24.5, 38.7, 28.9, 60.2, 30.3, 65, 30.6, 53, 31, 38.6, 35.9, 55.3, 36.5, 47.4, 38.2, 28.1, 43.7, 33.5, 46.9, 56.8, 47.9, 70.6, 49.4, 28.9, 50.9, 53.8, 51.4,
+    68.8, 52.4, 78.4, 52.2, 34, 53.5, 46, 53.9, 72.8, 54.5, 70, 59.2, 32.7, 59.8, 63.3, 62.2, 39, 63.9, 54.4, 64.4, 14.7, 65.9, 30.7, 69.9, 75.4, 69.8, 58.3, 72.1, 49, 72.2, 24.6, 72.7, 72.4, 73.3, 65.8, 74.5];
+  var BOULES = [63.5, 38, 44.9, 33, 25.6, 59.6, 42.2, 48.8, 83.8, 68.4, 56.9, 57.9];
+  function lueurs() {
+    var c = q('.cui-lueurs'), pl = !edition && placeDe('sapin'), b = pl && boiteVue(pl, 'sapin'), cle = b ? b.x + ' ' + b.y : '', html = '', i, k;
+    if (c.getAttribute('data-c') === cle) return;   /* déjà en place : l'animation ne repart pas de zéro */
+    c.setAttribute('data-c', cle);
+    if (b) {
+      c.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px';
+      html = '<u></u>';
+      for (k = 0; k < 4; k++) {
+        var f = [];
+        for (i = k * 2; i < AMPOULES.length; i += 8) f.push('radial-gradient(circle at ' + AMPOULES[i] + '% ' + AMPOULES[i + 1] + '%,#fffbe0 0,#ffe27a 1.6px,rgba(255,206,84,.45) 3px,rgba(255,206,84,0) 7px)');
+        html += '<i style="background:' + f.join(',') + ';animation-delay:-' + k * .8 + 's"></i>';
+      }
+      html += '<b></b><em></em>';
+      for (i = 0; i < BOULES.length; i += 2) html += '<s style="left:' + BOULES[i] + '%;top:' + BOULES[i + 1] + '%;animation-delay:' + i * .55 + 's"></s>';
+    }
+    c.innerHTML = html;
+  }
   function rendreScene() {
     if (g && g.actif) return;   /* on ne redessine pas sous le doigt */
     var attente = [];
@@ -699,7 +728,7 @@
       if (/^sol|^chaise/.test(pl)) html += '<i class="cui-ombre" style="left:' + b.x + 'px;top:' + (b.y + b.h - 8) + 'px;width:' + b.w + 'px"></i>';
       html += '<img class="cui-m' + (edition && !choisi && pl === ou ? ' sel' : '') + '" data-m="' + me + '" alt="' + MEUBLES[me].nom + '" src="' + IMG + MEUBLES[me].img + '.webp" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px' + miroir(pl) + '">';
     });
-    m.innerHTML = html; placerTaches();
+    m.innerHTML = html; placerTaches(); lueurs();
     /* le plat choisi attend sur la table (par terre devant Yam si elle est rangée) */
     var img = q('.cui-plat'), d = PLATS.filter(function (x) { return x.id === plat; })[0];
     if (d && d.img && !occupe) {
@@ -859,7 +888,7 @@
           html += '<button type="button" class="cui-o' + (ici ? ' on' : '') + '" data-a="mettre" data-m="' + m + '"' + (sans ? ' disabled' : '') + ' aria-label="' + (sans ? (role(m) === 'chaise' ? 'Sans table' : 'Sans plan') : o.nom) + '">' +
             '<span class="rd"><img alt="" src="' + IMG + o.img + '.webp">' + (ici ? '<i>' + I.coche + '</i>' : '') + '</span></button>';
           });
-          if (premium) html += FUTURS[gr[0]].slice(liste.length).map(function (d) { return '<span class="cui-o cui-futur" role="img" aria-label="Bientôt"><span class="rd"><svg viewBox="0 0 48 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="' + d + '"/></svg><u>' + I.cadenas + '</u></span></span>'; }).join('');
+          if (premium) html += (FUTURS[gr[0]] || FUTURS.Sol).slice(liste.length).map(function (d) { return '<span class="cui-o cui-futur" role="img" aria-label="Bientôt"><span class="rd"><svg viewBox="0 0 48 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="' + d + '"/></svg><u>' + I.cadenas + '</u></span></span>'; }).join('');
           html += '</div></div>';
         });
         html += '</div></div>';
@@ -955,19 +984,19 @@
   }
   function tirer(e) {
     if (!g || e.pointerId !== g.id) return;
-    var p = point(e), o = MEUBLES[g.m];
+    var p = point(e), o = MEUBLES[g.m], tl = taille(g.m);
     if (!g.actif) {
       if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return;   /* simple toucher : le clic habituel */
       /* depuis la liste rapide : de côté on la fait défiler, vers le haut on tire l'objet */
       if (g.liste && Math.abs(e.clientX - g.x) >= Math.abs(e.clientY - g.y)) { g = null; return; }
       try { el.setPointerCapture(g.id); } catch (x) {}
       var ici = g.cote || placeDe(g.m), b = ici && !g.liste ? boite(ici, g.m) : null;
-      g.dx = b ? g.p.x - b.x : o.w / 2; g.dy = b ? g.p.y - b.y : o.h / 2;
+      g.dx = b ? g.p.x - b.x : tl.w / 2; g.dy = b ? g.p.y - b.y : tl.h / 2;
       choisi = g.m; rendre(); g.actif = true;
       var avant = q('.cui-choisi'); if (avant) avant.style.opacity = '.35';
       var x = q('.cui-x'); if (x) x.hidden = true;
       g.img = document.createElement('img'); g.img.className = 'cui-m cui-glisse'; g.img.alt = '';
-      g.img.src = IMG + o.img + '.webp'; g.img.style.width = o.w + 'px'; g.img.style.height = o.h + 'px';
+      g.img.src = IMG + o.img + '.webp'; g.img.style.width = tl.w + 'px'; g.img.style.height = tl.h + 'px';
       q('.cui-dessus').appendChild(g.img);
     }
     g.img.style.left = (p.x - g.dx) + 'px'; g.img.style.top = (p.y - g.dy) + 'px';

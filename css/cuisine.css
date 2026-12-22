@@ -350,3 +350,21 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 /* assise : toucher l'assise ; Yam posée dessus, ombre du sol retirée */
 #cuiPage .cui-dessus .cui-siege{position:absolute;box-sizing:border-box;border:0;padding:0;background:none;border-radius:14px;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .cui-slot.assise::before{display:none}
+
+/* sapin de Noël : lumières (opacité et transform seulement, pour l'iPhone) ; édition : Yam cachée */
+.cui-lueurs{position:absolute;pointer-events:none}
+.cui-lueurs>*{position:absolute;display:block}
+.cui-lueurs i{inset:0;animation:cui-ampoule 3.2s ease-in-out infinite}
+.cui-lueurs u{display:none;inset:-12% -22%;background:radial-gradient(closest-side,rgba(255,206,110,.3),rgba(255,206,110,0));animation:cui-ampoule 5s ease-in-out infinite}
+.nuit .cui-lueurs u{display:block}
+.cui-lueurs :is(b,em){left:50.1%;top:6.1%}
+.cui-lueurs b{width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,170,.85),rgba(255,214,92,.4) 45%,rgba(255,214,92,0));animation:cui-etoile 2.8s ease-in-out infinite}
+.cui-lueurs :is(em,s){background:#fffbe6;clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%)}
+.cui-lueurs em{width:46px;height:46px;margin:-23px;animation:cui-rayon 5.6s ease-in-out infinite}
+.cui-lueurs s{width:18px;height:18px;margin:-9px;opacity:0;animation:cui-eclat-boule 6.6s ease-in-out infinite}
+@keyframes cui-ampoule{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes cui-etoile{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+@keyframes cui-rayon{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
+@keyframes cui-eclat-boule{0%,22%,100%{opacity:0;transform:scale(.2) rotate(0)}11%{opacity:1;transform:scale(1) rotate(40deg)}}
+@media (prefers-reduced-motion:reduce){.cui-lueurs>*{animation:none}}
+#cuiPage.edition .cui-slot{display:none}
