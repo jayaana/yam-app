@@ -99,7 +99,7 @@
     'planche': { nom: 'Planche', img: 'planche', w: 66, h: 15 },
     'pot-ustensiles': { nom: 'Ustensiles', img: 'pot-ustensiles', w: 25, h: 46 },
     'vase-fleurs': { nom: 'Fleurs', img: 'vase-fleurs', w: 26, h: 46 },
-    'boite-biscuits': { nom: 'Biscuits', img: 'boite-biscuits', w: 39, h: 34 },
+    'boite-biscuits': { nom: 'Biscuits', img: 'boite-biscuits', w: 41, h: 34 },
     'bocal-farine': { nom: 'Farine', img: 'bocal-farine', w: 24, h: 40 },
   };
   /* places : centre x, bas y (repère 393 x 852), meubles acceptés (vide : le premier donne la taille du cadre) */
