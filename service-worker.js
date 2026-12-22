@@ -77,6 +77,7 @@ var STATIC_ASSETS = [
   '/yam-app/assets/cuisine/table-contemporain.webp',
   '/yam-app/assets/cuisine/tabouret-campagne.webp',
   '/yam-app/assets/cuisine/planche.webp',
+  '/yam-app/assets/cuisine/etagere-grande.webp',
   '/yam-app/assets/cuisine/pot-ustensiles.webp',
   '/yam-app/assets/cuisine/vase-fleurs.webp',
   '/yam-app/assets/cuisine/boite-biscuits.webp',
