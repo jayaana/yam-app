@@ -52,6 +52,7 @@
     aromates: { nom: 'Aromates', img: 'aromates', w: 105, h: 56 },
     casseroles: { nom: 'Casseroles', img: 'porte-casseroles', w: 105, h: 74 },
     panier: { nom: 'Panier', img: 'panier', w: 62, h: 59 },
+    'panier-pommes': { nom: 'Pommes', img: 'panier-pommes', w: 62, h: 59 },
     chaise: { nom: 'Chaise', img: 'chaise-haute-3quarts', w: 68, h: 103 },
     'chaise-bois': { nom: 'Chaise', img: 'chaise-haute-bois', w: 63, h: 103, comme: 'chaise' },
     lampe: { nom: 'Lampe', img: 'lampe', w: 46, h: 84 },
@@ -102,8 +103,8 @@
     'sol-grand-2': { x: 310, cote: 1, y: 497, ok: ['plan', 'four', 'table', 'ilot', 'plan-campagne', 'plan-contemporain', 'table-campagne', 'table-contemporain'] },
     'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
     'sur-meuble': { x: 55, y: 418, ok: ['miel', 'mixeur', 'miel-campagne', 'corbeille'] },   /* suit le plan de travail */
-    'sol-petit': { x: 46, y: 625, ok: ['tabouret', 'panier', 'robot', 'tabouret-campagne'] },
-    'sol-moyen': { x: 332, y: 625, ok: ['panier', 'tabouret', 'robot', 'tabouret-campagne'] }
+    'sol-petit': { x: 46, y: 625, ok: ['tabouret', 'panier', 'panier-pommes', 'robot', 'tabouret-campagne'] },
+    'sol-moyen': { x: 332, y: 625, ok: ['panier', 'panier-pommes', 'tabouret', 'robot', 'tabouret-campagne'] }
   };
   /* « Mes objets » : icône de la zone (nom pour la lecture d'écran), et une place dont la liste donne ses objets ; une ligne par zone */
   var GROUPES = [
