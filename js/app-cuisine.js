@@ -103,6 +103,10 @@
     'vase-fleurs': { nom: 'Fleurs', img: 'vase-fleurs', w: 26, h: 46 },
     'boite-biscuits': { nom: 'Biscuits', img: 'boite-biscuits', w: 41, h: 34 },
     'bocal-farine': { nom: 'Farine', img: 'bocal-farine', w: 24, h: 40 },
+    /* assises (22 déc) : siège large, dossier bas en retrait, pour la patate assise */
+    'pouf-creme': { nom: 'Pouf', img: 'pouf-creme', w: 74, h: 63 },
+    'fauteuil-rose': { nom: 'Fauteuil', img: 'fauteuil-rose', w: 62, h: 68 },
+    'pouf-bois': { nom: 'Pouf bois', img: 'pouf-bois', w: 66, h: 66 },
   };
   /* places : centre x, bas y (repère 393 x 852), meubles acceptés (vide : le premier donne la taille du cadre) */
   var OBJETS_PLAN = ['miel', 'mixeur', 'miel-campagne', 'corbeille', 'planche', 'pot-ustensiles', 'vase-fleurs', 'boite-biscuits', 'bocal-farine'];
@@ -118,8 +122,8 @@
     'chaise-table': { x: 215, y: 509, ok: ['chaise', 'chaise-bois'] },   /* suit la table (19 déc) */
     'sur-meuble': { x: 55, y: 418, ok: OBJETS_PLAN },   /* suit le plan de travail : côté mur */
     'sur-meuble-2': { x: 55, y: 418, ok: OBJETS_PLAN },   /* 2e objet, côté opposé du plan (22 déc) */
-    'sol-petit': { x: 46, y: 625, ok: ['tabouret', 'panier', 'panier-pommes', 'robot', 'tabouret-campagne'] },
-    'sol-moyen': { x: 332, y: 625, ok: ['panier', 'panier-pommes', 'tabouret', 'robot', 'tabouret-campagne'] }
+    'sol-petit': { x: 46, y: 625, ok: ['tabouret', 'panier', 'panier-pommes', 'robot', 'tabouret-campagne', 'pouf-creme', 'fauteuil-rose', 'pouf-bois'] },
+    'sol-moyen': { x: 332, y: 625, ok: ['panier', 'panier-pommes', 'tabouret', 'robot', 'tabouret-campagne', 'pouf-creme', 'fauteuil-rose', 'pouf-bois'] }
   };
   /* « Mes objets » : icône de la zone (nom pour la lecture d'écran), et une place dont la liste donne ses objets ; une ligne par zone */
   var GROUPES = [
