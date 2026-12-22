@@ -529,7 +529,7 @@
     })();
     T = { THREE: THREE, renderer: renderer, scene: scene, cam: cam, mixer: mixer, clips: clips, names: names, root: root, baseY: 0 };
     S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0, ecoute: false, musE: false, eT: 0, bT: 0 };
-    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE, ASSISE: function () { return ASSISE; }, JAMBES: function () { return JAMBES; }, MAINS: function () { return MAINS; }, BRA: function () { return BRA; }, EPAL: function () { return EPAL.value; }, EPAR: function () { return EPAR.value; }, TET: function (r) { if (r) tetPrep(accObj.tet); return TETP; } };
+    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE, ASSISE: function () { return ASSISE; }, DEBOUT: function () { return DEBOUT; }, JAMBES: function () { return JAMBES; }, MAINS: function () { return MAINS; }, BRA: function () { return BRA; }, EPAL: function () { return EPAL.value; }, EPAR: function () { return EPAR.value; }, TET: function (r) { if (r) tetPrep(accObj.tet); return TETP; } };
     tetRest = {}; TET_OS.forEach(function (n) { var b = gltf.scene.getObjectByName(n); if (b) tetRest[n] = { b: b, p: b.position.clone(), q: b.quaternion.clone() }; });   /* pose d'origine du fichier (celle des réglages de la tétine) */
     aRest = ASSISE_OS.map(function (n) { var b = gltf.scene.getObjectByName(n); return b && { b: b, p: b.position.clone(), q: b.quaternion.clone(), n: n }; }).filter(Boolean);   /* os de la pose assise : pose d'origine du fichier */
     baseMaj(); mixer.update(0); avK =avancePaupiere(THREE, gltf.scene) || [];
@@ -565,7 +565,7 @@
       S.pause = false; S.raf = requestAnimationFrame(boucle);
       mixer.timeScale = S.hum === 'triste' && S.saut === -1 && !S.acts.bras_haut ? 0.6 : 1;   /* triste = ralenti, SAUF pendant un saut ou la fête : le saut (S.saut) n'est pas ralenti, bras et visage à 0,6 le rendaient saccadé */
       if (S.eT || S.fT || S.vT) ecouteRepos();
-      if (S.aT || S.assis) assiseRepos();
+      if (S.aT || S.assis || S.dG) assiseRepos();
       S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); tetMaj(dt); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;
@@ -581,6 +581,7 @@
       root.scale.set(jx, (1 + Math.sin(ph / 1.4) * 0.006) * js, jx); root.position.y = Math.sin(ph / 1.4) * 0.002 + jy + box.min.y * (1 - js);
       if (omA) { omA.visible = !!S.aT; omA.material.opacity = OMBRE_A.value; }
       if (S.aT || piedM.length || braD.length || (S.tet && S.tet.t)) piedsMaj();
+      if (S.dH) root.position.y += S.dH;   /* debout, sur la pointe des pieds */
       if (S.aT) root.position.y -= ASSISE.baisse * S.aT * S.aT * (3 - 2 * S.aT);   /* assise : le corps descend jusqu'au sol */
       root.rotation.z = bal; root.position.x = box.min.y * Math.sin(bal); root.position.y += box.min.y * (1 - Math.cos(bal));
       renderer.render(scene, cam);
@@ -683,10 +684,11 @@
   function epaule(m, o) {
     var f = m.onBeforeCompile, d = +o.name.slice(-1), re = { value: 0 }, sg = d ? 1 : -1, A, B;
     o.onBeforeRender = function () {
-      re.value = 0; o.userData.re = 0; if (!S.aT) return; if (!A) { A = new T.THREE.Vector3(); B = new T.THREE.Vector3(); }
+      re.value = 0; o.userData.re = 0; var ve = S.vE ? S.vE[d] : 0; if (!S.aT && !ve) return;   /* ve : main sur le ventre, debout aussi */
+      if (!A) { A = new T.THREE.Vector3(); B = new T.THREE.Vector3(); }
       var a = T.root.getObjectByName('os_bras' + d), b = T.root.getObjectByName('os_avant' + d); if (!a || !b) return;
       B.setFromMatrixPosition(b.matrixWorld).sub(A.setFromMatrixPosition(a.matrixWorld)).normalize();
-      o.userData.re = lisseE(EPAD.a, EPAD.b, B.x * sg * EPAD.d[0] + B.y * EPAD.d[1] + B.z * EPAD.d[2]); re.value = lisse(S.aT) * (1 - lisseE(EPAD.x[0], EPAD.x[1], B.x * sg));
+      o.userData.re = lisseE(EPAD.a, EPAD.b, B.x * sg * EPAD.d[0] + B.y * EPAD.d[1] + B.z * EPAD.d[2]); re.value = Math.max(lisse(S.aT || 0), ve) * (1 - lisseE(EPAD.x[0], EPAD.x[1], B.x * sg));
     };
     m.onBeforeCompile = function (sh) { f(sh); sh.uniforms.uEp = d ? EPAU : { value: 0 }; sh.uniforms.uEpL = EPAL; sh.uniforms.uRe = re; sh.uniforms.uReL = EPAR;
       sh.vertexShader = 'uniform float uEp;uniform vec3 uEpL;uniform float uRe;uniform vec3 uReL;\n' + sh.vertexShader.replace('#include <project_vertex>', '{float li=mix(uEpL.x,uEpL.y,clamp((-0.04-transformed.y)/0.08,0.0,1.0)),e=max(uEpL.z-abs(transformed.x-li),0.0)/uEpL.z;transformed.x=mix(transformed.x,min(transformed.x,li)-e*e*uEpL.z*0.25,uEp*smoothstep(-0.17,-0.13,transformed.y));' +
@@ -897,10 +899,10 @@
     ajMorph(TH, m, 'ondule', dp, dn); mOnde = m;
   }
   function faimMaj(dt) {
-    var v = S.fT || 0, on = !!S.faim && !enEcoute() && S.saut === -1, W = ventrePoids(), f = v || on || S.fB; if (!f && !W && !S.vT) return;
+    var v = S.fT || 0, on = !!S.faim && !enEcoute() && S.saut === -1, W = ventrePoids(), f = v || on || S.fB; if (!f && !W && !S.vT) { S.vE = null; return; }
     S.vT = !!W; W = W || [0, 0, 0];   /* assise : le même geste sans la faim (mains sur le ventre, visage inchangé), une main ou les deux */
     v = S.fT = on ? Math.min(1, v + dt / FAIM.mont) : Math.max(0, v - dt / FAIM.mont);
-    var F = v * v * (3 - 2 * v), Es = [Math.max(F, W[0]), Math.max(F, W[1])], TH = T.THREE, noms = ['os_bras', 'os_avant', 'os_main'];
+    var F = v * v * (3 - 2 * v), Es = S.vE = [Math.max(F, W[0]), Math.max(F, W[1])], TH = T.THREE, noms = ['os_bras', 'os_avant', 'os_main'];
     eRest.forEach(function (r) {
       var k = noms.indexOf(r.b.name.slice(0, -1)); if (k < 0) return;
       var s = r.c ? -1 : 1, q = FAIM.q[k], E = Es[r.c];
@@ -1063,11 +1065,11 @@
   function jambesMaj(dt) {
     var J = S.jb || (S.jb = { k: 0, t: 0, n: JAMBES.prem, der: 0 });
     if (J.k) { J.t += dt; if (J.t >= JAMBES[J.k].p * JAMBES[J.k].n) { J.der = J.k; J.k = 0; J.n = rnd(JAMBES.pause[0], JAMBES.pause[1]); } return; }
-    if (!S.assis || S.aT < 1 || (J.n -= dt) > 0 || (S.mb && S.mb.k) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
-    do J.k = 1 + Math.floor(Math.random() * 3); while (J.k === J.der); J.t = 0;
+    if (!gestePret() || (J.n -= dt) > 0 || (S.mb && S.mb.k) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
+    do J.k = 1 + Math.floor(Math.random() * 3); while (J.k === J.der); J.t = 0; J.d = !S.assis;
   }
   function jambesPose(c) {   /* [cuisse, genou, cheville] ajoutés à la pose */
-    var J = S.jb, o = J && JAMBES[J.k], u; if (!o || (J.k === 1 && Math.floor(J.t / o.p) % 2 !== c) || (J.k === 2 && c)) return [0, 0, 0];
+    var J = S.jb, o = J && !J.d && JAMBES[J.k], u; if (!o || (J.k === 1 && Math.floor(J.t / o.p) % 2 !== c) || (J.k === 2 && c)) return [0, 0, 0];
     u = Math.sin(Math.PI * J.t / o.p); u *= u; return J.k === 2 ? (accObj.cha && accObj.cha.visible ? JAMBES.tapeC : [0, 0, JAMBES.tape]).map(function (x) { return x * u; }) : [JAMBES.cuisse * u, JAMBES.genou * u, JAMBES.pied * u];
   }
   /* mains ASSISES (demande utilisateur : plus vivantes que les jambes) : mêmes règles, jamais en même temps que les jambes ni pendant la faim ou l'écoute ; pendant le coucou, seulement l'autre main.
@@ -1083,27 +1085,66 @@
     var vis = !!S.acts[MAINS.visage], neuf = vis && !J.vis; J.vis = vis;   /* neuf : le visage commence à cette image */
     J.g -= dt; J.v -= dt; J.r = mainCoucou(J) ? 0 : J.r + dt; if (S.jb && S.jb.k) J.n = Math.max(J.n, MAINS.repos); if (S.jb && !S.jb.k && J.k) S.jb.n = Math.max(S.jb.n, MAINS.repos);
     if (J.k) { J.t += dt; if (J.t >= MAINS[J.k].d) { J.k = 0; J.n = rnd(MAINS.pause[0], MAINS.pause[1]); } return; }
-    if (!S.assis || S.aT < 1 || S.faim || S.fT || S.eT || enEcoute() || (S.jb && S.jb.k) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
+    if (!gestePret() || S.faim || S.fT || S.eT || enEcoute() || (S.jb && S.jb.k) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
     var pris = S.aG || S.acts.salut || S.att;   /* coucou en cours ou qui attend : seule l'autre main (1) peut faire un petit geste */
-    if (neuf && !pris && J.v <= 0 && !(S.tet && S.tet.on)) { J.k = 2; J.t = 0; J.v = MAINS.visPause; return; }
+    if (neuf && !pris && J.v <= 0 && !(S.tet && S.tet.on)) { J.k = 2; J.t = 0; J.d = !S.assis; J.v = MAINS.visPause; return; }
     if ((J.n -= dt) > 0 || (pris && S.tet && S.tet.on)) return;
     var gr = J.g <= 0 && !pris, L = gr ? MAINS.grands : MAINS.petits; if (gr) J.g = rnd(MAINS.grandPause[0], MAINS.grandPause[1]);
-    J.k = L[Math.floor(Math.random() * L.length)]; J.t = 0; J.c = pris ? 1 : S.tet && S.tet.on ? 0 : Math.floor(Math.random() * (J.k === 4 ? 3 : 2));   /* tétine portée : la main droite y reste */
+    J.k = L[Math.floor(Math.random() * L.length)]; J.t = 0; J.d = !S.assis; J.c = pris ? 1 : S.tet && S.tet.on ? 0 : Math.floor(Math.random() * (J.k === 4 ? 3 : 2));   /* tétine portée : la main droite y reste */
   }
   function mainCoucou(J) { var o = MAINS[J.k]; return !!o && !((o.une || o.ventre) && J.c === 1); }   /* le geste prend-il la main du coucou (0) ? */
   function mainsU(J, o) { return lisse(Math.max(0, Math.min(1, J.t / o.e, (o.d - J.t) / o.e))); }
   function ventrePoids() {   /* [part main 0, part main 1, frottement] ; le coucou reprend sa main */
-    var J = S.mb, o = J && MAINS[J.k]; if (!o || !o.ventre || !S.aT) return null;
-    var u = mainsU(J, o); return [J.c === 1 ? 0 : u * (1 - lisse(S.aG)), J.c === 0 ? 0 : u, o.frotte * (Math.sin(2 * Math.PI * J.t / o.f) - 0.6)];
+    var J = S.mb, o = J && MAINS[J.k]; if (!o || !o.ventre) return null;
+    var u = mainsU(J, o) * (S.aT ? 1 : S.dW || 0); return [J.c === 1 ? 0 : u * (1 - lisse(S.aG)), J.c === 0 ? 0 : u, o.frotte * (Math.sin(2 * Math.PI * J.t / o.f) - 0.6)];
   }
   function mainsPose(c) {
-    var J = S.mb, o = J && MAINS[J.k]; if (!o || o.ventre || (o.une && c !== J.c)) return [0, 0, 0, 0, 0, 0];
+    var J = S.mb, o = J && MAINS[J.k]; if (!o || o.ventre || J.d || (o.une && c !== J.c)) return [0, 0, 0, 0, 0, 0];
     var u = mainsU(J, o), b = Math.sin(2 * Math.PI * J.t / o.f);
     return o.pose.map(function (x, i) { return u * (x + o.osc[i] * b); });
   }
+  /* DEBOUT (demande utilisateur : les gestes de la pose assise aussi debout) : mêmes tirages, mêmes pauses, mêmes règles ; ventre = faimMaj. Angles depuis la pose debout [bras X, bras Z, avant-bras X, avant-bras Z, main X, main Y].
+     Jambes : 1 = petit coup de pied devant (une jambe puis l'autre), 2 = un pied tapote, 3 = sur la pointe des pieds (haut : montée du corps). S'effacent (dW) si un saut, une fête, un repas, l'écoute ou la faim commence, et en s'asseyant. */
+  var DEBOUT = { fondu: 0.3,
+    1: { pose: [-0.35, 0, -0.6, -0.1, 0, -0.3], osc: [0, 0, 0.25, 0, 0.2, 0] },
+    2: { pose: [-1, -0.32, -1.5, -0.28, 0.75, -0.7], osc: [0, 0, 0, 0, 0, 0.5] },
+    3: { pose: [-0.1, 0.43, 0.05, 0.07, 0.15, -0.4], osc: [0, 0.08, 0, 0.1, 0, 0] },
+    cuisse: -0.6, genou: 0.1, pied: 0.1, tape: -0.4, pointe: 0.35, haut: 0.026 };
+  function gestePret() { return S.assis ? S.aT === 1 : !S.aT && S.dW === 1; }
+  function deboutLibre() { return S.saut === -1 && !S.faim && !S.fT && !S.eT && !enEcoute() && !S.mange && !['course', 'accroupi', 'calin', 'bras_haut'].some(function (n) { return S.acts[n]; }); }
+  function deboutMaj(dt) {
+    if (S.dW == null) S.dW = 1; S.dW = deboutLibre() ? Math.min(1, S.dW + dt / DEBOUT.fondu) : Math.max(0, S.dW - dt / DEBOUT.fondu);
+    var sa = S.acts.salut, dehors = sa && sa.time < sa.getClip().duration - ASSISE.geste;
+    S.aG = dehors ? Math.min(1, (S.aG || 0) + dt / ASSISE.geste) : Math.max(0, (S.aG || 0) - dt / ASSISE.geste);
+    jambesMaj(dt); mainsMaj(dt);
+    var M = S.mb, J = S.jb, actif = (M.k && M.d && !MAINS[M.k].ventre) || (J.k && J.d); S.dH = 0;
+    if (!actif) { if (S.dG) { S.dG = false; aRest.forEach(function (r) { r.mq = r.mp = null; }); } return; }
+    aRest.forEach(function (r) { r.mp = (r.mp || new T.THREE.Vector3()).copy(r.b.position); r.mq = (r.mq || new T.THREE.Quaternion()).copy(r.b.quaternion); }); S.dG = true;
+    deboutPose(lisse(S.dW));
+  }
+  function deboutPose(W) {
+    var TH = T.THREE, q = new TH.Quaternion(), X = new TH.Vector3(1, 0, 0), Y = new TH.Vector3(0, 1, 0), Z = new TH.Vector3(0, 0, 1), M = S.mb, J = S.jb, D = DEBOUT, tet = !!(S.tet && S.tet.on);
+    function tourne(n, ax, ang) {
+      var r = ang && aRest.filter(function (x) { return x.n === n; })[0]; if (!r || !r.b.parent) return;
+      r.b.parent.getWorldQuaternion(q).invert(); r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(ax.clone().applyQuaternion(q), ang));
+    }
+    var m = M && M.k && M.d && D[M.k] && !MAINS[M.k].ventre ? MAINS[M.k] : null, j = J && J.k && J.d ? JAMBES[J.k] : null;
+    [0, 1].forEach(function (c) {
+      var s = c ? 1 : -1;
+      if (j) {
+        var u = Math.sin(Math.PI * J.t / j.p); u *= u * W;
+        if (J.k === 1 && Math.floor(J.t / j.p) % 2 === c) { tourne('os_cuisse' + c, X, D.cuisse * u); tourne('os_jambe' + c, X, D.genou * u); tourne('os_pied' + c, X, D.pied * u); }
+        if (J.k === 2 && !c) tourne('os_pied0', X, D.tape * u);
+        if (J.k === 3) { tourne('os_pied' + c, X, D.pointe * u); S.dH = D.haut * u; }
+      }
+      if (!m || (m.une && c !== M.c) || (c && tet)) return;
+      var U = mainsU(M, m) * W * (c ? 1 : 1 - lisse(S.aG)), b = Math.sin(2 * Math.PI * M.t / m.f), a = D[M.k].pose.map(function (x, i) { return U * (x + D[M.k].osc[i] * b); });
+      tourne('os_bras' + c, X, a[0]); tourne('os_bras' + c, Z, s * a[1]); tourne('os_avant' + c, X, a[2]); tourne('os_avant' + c, Z, s * a[3]); tourne('os_main' + c, X, a[4]); tourne('os_main' + c, Y, s * a[5]);
+    });
+  }
   function assiseMaj(dt) {
-    var on = !!S.assis, v = S.aT || 0; if (!on && !v) return;
-    v = on ? Math.min(1, v + dt / ASSISE.mont) : Math.max(0, v - dt / ASSISE.desc); S.aT = v; OMBRE_A.value = v * v * (3 - 2 * v); if (!v) { S.jb = S.mb = null; aRest.forEach(function (r) { r.mq = r.mp = null; }); return; }
+    var on = !!S.assis, v = S.aT || 0; if (!on && !v) { deboutMaj(dt); return; } S.dG = false; S.dH = 0;
+    v = on ? Math.min(1, v + dt / ASSISE.mont) : Math.max(0, v - dt / ASSISE.desc); S.aT = v; OMBRE_A.value = v * v * (3 - 2 * v); if (!v) { S.dW = 1; aRest.forEach(function (r) { r.mq = r.mp = null; }); return; }
     var TH = T.THREE, A = v * v * (3 - 2 * v), q = new TH.Quaternion(), X = new TH.Vector3(1, 0, 0), Y = new TH.Vector3(0, 1, 0), Z = new TH.Vector3(0, 0, 1), o = ASSISE;
     var sa = S.acts.salut, dehors = sa && sa.time < sa.getClip().duration - ASSISE.geste;   /* salut : la main gauche quitte la cuisse, fait coucou, puis y revient */
     S.aG = dehors ? Math.min(1, (S.aG || 0) + dt / ASSISE.geste) : Math.max(0, (S.aG || 0) - dt / ASSISE.geste);
@@ -1119,7 +1160,7 @@
       r.b.position.lerp(r.p, part(r.n)); r.b.quaternion.slerp(r.q, part(r.n));
     });
     var ha = accObj.sho && accObj.sho.visible ? 0 : 1;   /* short porté : le haut des jambes reste avec lui (sinon la peau le traverse) */
-    jambesMaj(dt); mainsMaj(dt);
+    jambesMaj(dt); mainsMaj(dt); if (A < 1) { deboutPose((1 - A) * lisse(S.dW == null ? 1 : S.dW)); }   /* on s'assoit en plein geste debout : il s'efface */
     [0, 1].forEach(function (c) {
       var s = c ? 1 : -1, j = jambesPose(c), m = mainsPose(c);
       aRest.forEach(function (r) {   /* haut de la jambe (hanche + cuisse) déplacé : sinon elle reste attachée au milieu */
@@ -1549,7 +1590,7 @@
     var noms = S.actifs.concat(S.sortants.map(function (o) { return o._nom; })).filter(function (n, i, l) { return l.indexOf(n) === i; });   /* expression qui s'efface en fondu : ses pistes restent hors du repos jusqu'à la fin */
     var key = noms.sort().join('+'), THREE = T.THREE;
     if (key === S.baseKey) return; S.baseKey = key;
-    if (S.aT && !S.libre) assiseRepos();   /* voir jouer() ; S.libre : dans la boucle, os déjà rendus au mixer */
+    if ((S.aT || S.dG) && !S.libre) assiseRepos();   /* voir jouer() ; S.libre : dans la boucle, os déjà rendus au mixer */
     if (S.base) S.base.stop();
     var rep = T.clips.repos; if (!rep) return;
     var pris = {}; noms.forEach(function (n) { T.clips[n].tracks.forEach(function (tr) { pris[tr.name] = 1; }); });
@@ -1565,7 +1606,7 @@
     if (/^expr_/.test(nom)) S.actifs.filter(function (n) { return n !== nom && /^expr_/.test(n); }).forEach(function (n) {   /* une expression remplace la précédente : sinon les deux s'additionnaient (colère + joie = bouche triste ET bouche qui rit) */
       var o = S.acts[n]; delete S.acts[n]; S.actifs = S.actifs.filter(function (x) { return x !== n; }); if (o._aide) { o._aide.stop(); o._aide = null; } anc.push(o);
     });
-    if (S.aT && !S.libre) assiseRepos();   /* le mixer retient la pose des os au départ d'une action et la rend à sa fin : sans ça, une expression lancée assise remettait les jambes assises pendant une image, une fois debout */
+    if ((S.aT || S.dG) && !S.libre) assiseRepos();   /* le mixer retient la pose des os au départ d'une action et la rend à sa fin : sans ça, une expression lancée assise remettait les jambes assises pendant une image, une fois debout */
     var THREE = T.THREE, a = T.mixer.clipAction(T.clips[nom]); a._nom = nom;
     a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false; a.timeScale = /^regard/.test(nom) ? 1.6 : 1;
     if (anc.length) {   /* fondu direct en 0,25 s de l'ancienne vers la nouvelle, lancée à son plateau : avant, l'ancienne repartait vers le repos (bouche neutre ~10 images) puis la nouvelle rejouait son début */
@@ -1704,7 +1745,7 @@
     every(6000, 7400, expression);
     function coucou() {   /* assise : attend la fin d'un geste qui prend sa main (il le coupait), puis MAINS.avant s ; jambes et autre main restent libres (demande utilisateur) */
       if (!S || S.dead) return;
-      S.att = !!(S.assis && S.mb && (mainCoucou(S.mb) || S.mb.r < MAINS.avant)); if (S.att) { S.timers.push(setTimeout(coucou, 400)); return; }
+      S.att = !!(S.mb && (mainCoucou(S.mb) || S.mb.r < MAINS.avant)); if (S.att) { S.timers.push(setTimeout(coucou, 400)); return; }
       if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT ) jouer('salut');
     }
     every(34000, 46000, coucou);   /* salut : aussi pendant une expression (il ne bouge que le corps) ; triste : ralenti avec le reste */
