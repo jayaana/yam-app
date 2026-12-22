@@ -231,8 +231,23 @@
     accObj.sho = shoV[m]; return v;
   }
   var accV = {};   /* moufles, bonnet et chaussures : fichier normal ou de Noël */
+  /* 22 déc (demande utilisateur) : tenue de Noël portée = il neige doucement autour de la patate, sur l'Accueil seulement (css .gh-neige, da-accueil.css).
+     Deux couches : derrière le halo, et devant la patate (sous les autocollants et la bulle). [gauche %, taille px, chute s, départ (part de la chute), écart px, cristal] */
+  var NEIGE = [
+    [[5, 5, 13, .1, 9], [16, 9, 15, .62, 12, 1], [27, 5, 14, .35, 8], [38, 6, 12, .85, 10], [52, 9, 16, .2, 12, 1], [64, 5, 13, .7, 9], [75, 6, 15, .45, 11], [86, 9, 14, .05, 12, 1], [95, 5, 12, .55, 8]],
+    [[10, 7, 10, .4, 14], [24, 13, 12, .0, 16, 1], [36, 6, 9.5, .7, 12], [57, 12, 11.5, .5, 16, 1], [69, 7, 10.5, .15, 13], [81, 6, 9, .82, 12], [91, 13, 12.5, .3, 15, 1]]];
+  function neige(oui) {
+    var h = document.querySelector('.gh-stage > .gh-halo'), L = document.querySelectorAll('.gh-neige'); if (!h) return;
+    if (!oui) { L.forEach(function (x) { x.remove(); }); return; }
+    if (L.length) return;
+    NEIGE.forEach(function (fl, i) {
+      var d = document.createElement('div'); d.className = 'gh-neige'; d.setAttribute('aria-hidden', 'true');
+      d.innerHTML = fl.map(function (f) { return '<i' + (f[5] ? ' class="c"' : '') + ' style="left:' + f[0] + '%;width:' + f[1] + 'px;height:' + f[1] + 'px;--e:' + f[4] + 'px;animation-duration:' + f[2] + 's,' + (f[2] / 4) + 's;animation-delay:-' + (f[2] * f[3]) + 's,-' + (f[2] * f[3] / 3) + 's"></i>'; }).join('');
+      h.parentNode.insertBefore(d, i ? h.nextSibling : h);
+    });
+  }
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
-    if (!T) return; var t = stade(tenueGet());
+    if (!T) return; var t = stade(tenueGet()); neige(!!t.noe);
     Object.keys(CAT).forEach(function (k) {
       if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : vn && CAT[vn].f ? vn : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha';   /* q : nom du fichier à charger */
       if (!c) { if (o) o.visible = false; return; }
@@ -646,6 +661,7 @@
     }
     var sansBouche = function (tr) { var c = cleDe(tr); return !/^(bouche|sourcils)/.test(tr.name) && !(c && /^bouche/.test(c[1])); };
     if (clips.expr_joie) clipTenu('expr_ecoute_arc', [['expr_sourire', plateau(clips.expr_sourire || clips.expr_joie)], ['expr_joie', plateau(clips.expr_joie), sansBouche]]);
+    if (clips.expr_joie) clipTenu('expr_ecoute_bon', [['expr_sourire', plateau(clips.expr_sourire || clips.expr_joie), function (tr) { return !/^sourcils\./.test(tr.name); }], ['expr_joie', plateau(clips.expr_joie), sansBouche]]);   /* 22 déc (demande utilisateur) : bonnet porté, sourcils normaux (ceux du sourire montent sous le bonnet) */
     if (clips.expr_joie) clips.ecoute_bouche = new THREE.AnimationClip('ecoute_bouche', clips.expr_joie.duration, clips.expr_joie.tracks.filter(function (tr) { var c = cleDe(tr); return /^bouche/.test(tr.name) || (c && /^bouche/.test(c[1])); }));   /* écoute : la bouche de la joie avec sa vraie montée et sa vraie descente (boucheEcoute) */
     ['haut', 'bas'].forEach(function (v) { ['gauche', 'droite'].forEach(function (h) {
       var cv = clips['regard_' + v], ch = clips['regard_' + h]; if (!cv || !ch) return;
@@ -1297,7 +1313,7 @@
     2: { pose: [-1, -0.32, -1.5, -0.28, 0.75, -0.7], osc: [0, 0, 0, 0, 0, 0.5] },
     3: { pose: [-0.1, 0.43, 0.05, 0.07, 0.15, -0.4], osc: [0, 0.08, 0, 0.1, 0, 0] },
     cuisse: -0.6, genou: 0.1, pied: 0.1, tape: -0.4, pointe: 0.35, haut: 0.026 };
-  function gestePret() { return S.assis ? S.aT === 1 : !S.aT && S.dW === 1; }
+  function gestePret() { return S.assis ? S.aT === 1 && !S.mange : !S.aT && S.dW === 1; }
   function deboutLibre() { return S.saut === -1 && !S.faim && !S.fT && !S.eT && !enEcoute() && !S.mange && !['course', 'accroupi', 'calin', 'bras_haut'].some(function (n) { return S.acts[n]; }); }
   function deboutMaj(dt) {
     if (S.dW == null) S.dW = 1; S.dW = deboutLibre() ? Math.min(1, S.dW + dt / DEBOUT.fondu) : Math.max(0, S.dW - dt / DEBOUT.fondu);
@@ -1868,7 +1884,7 @@
     Object.keys(S.acts).forEach(function (n) { var a = S.acts[n]; if (a.paused && n !== S.tenir) a.paused = false; });
   }
   function tenir() {
-    var n = enEcoute() && T.clips[ECOUTE.visage] ? ECOUTE.visage : (S.faim || S.fB > 0) && T.clips.expr_tristesse ? 'expr_tristesse' : S.tenir;   /* écoute : visage de plaisir tenu (passe avant l'humeur) */
+    var ve = accObj.bon && accObj.bon.visible && T.clips.expr_ecoute_bon ? 'expr_ecoute_bon' : ECOUTE.visage, n = enEcoute() && T.clips[ve] ? ve : (S.faim || S.fB > 0) && T.clips.expr_tristesse ? 'expr_tristesse' : S.tenir;   /* écoute : visage de plaisir tenu (passe avant l'humeur) */
     if (S.tenu !== n) { S.tenu = n; Object.keys(S.acts).forEach(function (k) { var x = S.acts[k]; if (x.paused && k !== n) x.paused = false; }); }   /* l'ancien visage tenu est relâché */
     if (!n || !T.clips[n]) return;
     var a = S.acts[n];
