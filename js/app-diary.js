@@ -379,7 +379,7 @@
     _mode = 'list';
     _currentPage = null;
 
-    document.documentElement.removeAttribute('data-yam-journal');
+    if (!(window.yamJournal && window.yamJournal.ouvert())) document.documentElement.removeAttribute('data-yam-journal');   /* sinon : retour au choix Nouveautés / Journal intime */
     if (!_view) return;
     _view.classList.remove('active');
     haptic('light');
@@ -416,7 +416,7 @@
     if (!_view) return;
     _view.innerHTML =
       '<div style="display:flex;flex-direction:column;height:100%;background:transparent;">' +
-        _headerHTML('Journal') +
+        _headerHTML('Journal intime') +
         '<div style="flex:1;display:flex;align-items:center;justify-content:center;">' +
           '<div style="font-size:28px;animation:bkPulse 1.4s ease-in-out infinite;">📖</div>' +
         '</div>' +
@@ -471,7 +471,7 @@
     var html = '<div style="display:flex;flex-direction:column;height:100%;background:transparent;overflow:hidden;">';
 
     // Header
-    html += _headerHTMLWithTheme('Journal');
+    html += _headerHTMLWithTheme('Journal intime');
 
     // Tabs
     html += '<div style="display:flex;gap:4px;flex-shrink:0;margin:2px 16px 0;padding:4px;background:var(--gu-card);border-radius:999px;box-shadow:var(--gu-sticker-shadow);">' +
@@ -3837,7 +3837,6 @@
       '<button id="diaryHeaderBack" ' + 'type="button" class="mz-back" aria-label="Retour" style="padding:0;flex:none;">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' +
       '</button><div class="mz-title">' + escHtml(title) + '</div>' +
-      (title === 'Journal' ? '<button id="rmOpen" type="button" class="rm-btn" aria-label="Road map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button>' : '') +
       '</div>';
   }
 

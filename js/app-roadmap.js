@@ -1,4 +1,4 @@
-/* Road map des mises à jour, ouverte depuis l'en-tête du Journal. Détail de travail : ../ROADMAP.md (hors dépôt). */
+/* Road map des mises à jour, ouverte depuis la page Nouveautés du Journal. Détail de travail : ../ROADMAP.md (hors dépôt). */
 (function () {
   'use strict';
 
@@ -22,9 +22,7 @@
   ];
   var COCHE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-  var CSS = '.rm-btn{margin-left:auto;flex:none;width:36px;height:36px;padding:0;border-radius:50%;border:0;background:var(--gu-card);color:var(--gu-accent);box-shadow:var(--gu-sticker-shadow);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
-    '.rm-btn svg{width:19px;height:19px}' +
-    '#rmView{position:fixed;inset:0;z-index:9100;box-sizing:border-box;padding-top:var(--mz-top,54px);display:flex;flex-direction:column;background:#ffeaf0;color:var(--gu-text)}' +
+  var CSS = '#rmView{position:fixed;inset:0;z-index:9100;box-sizing:border-box;padding-top:var(--mz-top,54px);display:flex;flex-direction:column;background:#ffeaf0;color:var(--gu-text)}' +
     'html[data-theme="dark"] #rmView{background:#1f171b}' +
     '.rm-liste{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 24px)}' +
     '.rm-maj{font-size:12px;opacity:.6;margin:0 4px 8px}' +
@@ -285,7 +283,7 @@
   style.textContent = CSS;
   document.head.appendChild(style);
 
-  /* bouton à droite du titre : ajouté par app-diary.js dans l'en-tête, clic capté ici */
+  /* bouton « Road map » de la page Nouveautés (app-nouveautes.js), clic capté ici */
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('#rmOpen')) ouvrir();
   });

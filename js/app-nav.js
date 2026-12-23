@@ -1305,7 +1305,7 @@ setTimeout(function(){
       if(vis(document.getElementById('mzlBack'))) return null;   // salon et cuisine : retour par le bouton seulement
       ids = [pg && pg.classList.contains('ti') ? '#mzTiroir .mz-back2' : '', pg && pg.classList.contains('ti') ? '#mzTiroirX' : '', '#mzBack'];
     } else if(h.hasAttribute('data-yam-journal')){
-      ids = ['#diaryEditorBack', '#diaryReadBack', '#diaryHeaderBack'];
+      ids = ['#diaryEditorBack', '#diaryReadBack', '#diaryHeaderBack', '#nvBack'];
     } else return null;
     for(var i = 0; i < ids.length; i++){
       var el = ids[i] && document.querySelector(ids[i]);

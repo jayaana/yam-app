@@ -1,0 +1,102 @@
+/* Page « Nouveautés » du Journal (js/app-nouveautes.js) : choix, liste des mises à jour, une mise à jour ouverte */
+#nvView{position:fixed;inset:0;z-index:8990;box-sizing:border-box;padding-top:var(--mz-top,54px);display:none;flex-direction:column;overflow:hidden;overscroll-behavior:none;background:linear-gradient(#ffc2bb 0,#ffeaf0 230px,#ffeaf0) no-repeat #ffeaf0;color:var(--gu-text);font-family:var(--gu-font-soft)}
+html[data-theme="dark"] #nvView{background:linear-gradient(#191215 0,#372b32 230px,#372b32 40%,#1f171b) no-repeat #1f171b}
+#nvView.active{display:flex}
+#nvView *{box-sizing:border-box}
+#nvView .nv-liste[hidden]{display:none}
+#nvView picture{display:contents}
+#nvView .nv-liste{flex:1;min-height:0;overflow-y:auto;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 32px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#nvView button.nv{display:block;width:100%;padding:0;border:0;background:var(--gu-card);color:inherit;font:inherit;text-align:left;border-radius:6px;overflow:hidden;box-shadow:var(--gu-sticker-shadow);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#nvView .nv+.nv{margin-top:14px}
+#nvView .nv-txt{padding:12px 16px 15px}
+#nvView .nv-l{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500}
+#nvView .nv-l time{opacity:.65}
+#nvView .nv-type{padding:2px 8px;border-radius:4px;background:var(--gu-chip);color:var(--gu-text);font-weight:600}
+#nvView .nv-type.g{background:var(--gu-action);color:var(--gu-on-action)}
+#nvView .nv h2{margin:6px 0 3px;font:400 21px/1.15 var(--gu-font-display);letter-spacing:.3px}
+#nvView .nv p{margin:0;font-size:14.5px;line-height:1.35;opacity:.8}
+#nvView .nv.une h2{font-size:26px}
+#nvView .nv.petit{display:flex;align-items:stretch}
+#nvView .nv.petit .sc{width:112px;height:auto;min-height:104px;flex:none}
+#nvView .nv.petit .nv-txt{padding:11px 14px 12px;min-width:0}
+#nvView .nv.petit h2{font-size:18px}
+#nvView .nv.petit p{font-size:13.5px}
+#nvView .porte h2{font-size:24px}
+#nvView .route{display:flex;align-items:center;gap:12px;width:100%;height:56px;margin-top:14px;padding:0 16px;border:0;border-radius:6px;background:var(--gu-card);color:inherit;font:600 17px var(--gu-font-soft);box-shadow:var(--gu-sticker-shadow);cursor:pointer}
+#nvView .route svg{width:22px;height:22px;color:var(--gu-accent)}#nvView .route .fl{margin-left:auto;width:18px;height:18px}
+#nvView .mois{margin:24px 4px 10px;font:400 18px/1 var(--gu-font-display);letter-spacing:.3px;color:var(--gu-title)}
+
+/* images composées */
+#nvView .sc{position:relative;height:170px;overflow:hidden;background:#fde8d6}
+#nvView .sc.une{height:250px}
+#nvView .pan{position:absolute;inset:0;overflow:hidden}
+#nvView .pan>img,#nvView .pan>svg,#nvView .pat{position:absolute;display:block}
+#nvView .piece{background:linear-gradient(#fde8d6 66%,#f4a08c 66%,#f4a08c 69%,#deaa7a 69%)}
+#nvView .rose{background:radial-gradient(circle at 50% 45%,#ffe3ea,#ffb3c6)}
+#nvView .neige{background:linear-gradient(#bfe0f2,#e9f5fb 64%,#fff 64.5%)}
+#nvView .nuit{background:linear-gradient(#2f3f63 66%,#24314f 66%,#24314f 69%,#4a3a42 69%)}
+#nvView .sc.d2 .pan{overflow:hidden}
+#nvView .d2>.pan:nth-child(1){clip-path:polygon(0 0,55.5% 0,45.5% 100%,0 100%)}
+#nvView .d2>.pan:nth-child(2){clip-path:polygon(56.7% 0,100% 0,100% 100%,46.7% 100%)}
+#nvView .d2{background:#fff}
+#nvView .flocon{position:absolute;top:-8px;border-radius:50%;background:#fff;}
+
+/* la vraie cuisine : repère 393 x 852, places et tailles de js/app-cuisine.js */
+#nvView .kit{position:absolute;left:0;top:0;width:393px;height:852px;transform-origin:0 0;background:linear-gradient(#fde8d6 487px,#f4a08c 487px,#f4a08c 494px,#deaa7a 494px)}
+#nvView .kit>*{position:absolute;display:block}
+#nvView .kit .omb{height:14px;border-radius:50%;background:rgba(120,60,30,.24);filter:blur(3px)}
+#nvView .accueil{background:var(--gu-bg-page)}
+#nvView .halo{position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.6),rgba(255,255,255,.16) 58%,rgba(255,255,255,0) 70%)}
+#nvView .fiches{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);display:flex;gap:12px}
+#nvView .fiche{flex:1;min-width:0;height:126px;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;color:#fff;background:#ff5f97}
+#nvView .fiche.lui{background:#5a9cff;box-shadow:0 0 0 3px #fff,0 0 16px 7px rgba(72,150,240,.7);transform:scale(1.05) rotate(-1.5deg)}
+#nvView .fiche>div:first-child{display:flex;align-items:center;gap:8px;padding:7px 10px;font:400 16px var(--gu-font-display)}
+#nvView .fiche .av{width:34px;height:34px;border-radius:50%;border:2px solid #fff;object-fit:cover;background:#dcefff}
+#nvView .fiche .oeil{margin-left:auto;width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+#nvView .fiche .oeil svg{width:22px;height:22px}
+#nvView .fiche q{quotes:none;margin:0 8px;padding:10px;height:38px;border-radius:12px;background:rgba(40,5,25,.32);font:500 13px/18px var(--gu-font-soft)}
+#nvView .fiche>div:last-child{margin-top:auto;height:34px;padding:8px 12px;background:#d4306f;font:600 13px var(--gu-font-soft)}
+#nvView .fiche.lui>div:last-child{background:#2f6fd8}
+#nvView .nv-duo{position:absolute;left:50%;top:50%;width:62px;height:50px;transform:translate(-50%,-50%) scale(2.1)}
+#nvView .nv-duo *{position:absolute}#nvView .nv-duo img{object-fit:cover;border-radius:50%}
+#nvView .vitrine{position:absolute;inset:0;padding:12px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:8px;background:#fde8d6}
+#nvView .vitrine img{width:100%;height:100%;min-height:0;object-fit:contain}
+#nvView .vitrine.trois{grid-template-columns:repeat(3,1fr);background:var(--gu-bg-page)}
+#nvView .vitrine .l2{grid-column:span 2}
+
+#nvView .evol{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--gu-bg-page)}
+#nvView .evol div{position:relative;text-align:center}
+#nvView .evol{--b:0px}#nvView .sc.une .evol{--b:38px}
+/* les trois patates : même hauteur (122 px, feuilles comprises), pieds sur la même ligne */
+#nvView .evol b{position:absolute;left:0;right:0;bottom:calc(6px + var(--b));font:600 14px/1.15 var(--gu-font-soft);color:var(--gu-text)}
+#nvView .evol small{display:block;font-weight:500;font-size:12px;opacity:.75}
+#nvView .evol .des{position:absolute;left:50%;bottom:calc(44px + var(--b));height:122px;transform:translateX(-50%)}
+#nvView .evol .pat{position:absolute;left:50%;bottom:calc(40px + var(--b));width:136.5px;transform:translateX(-50%)}
+#nvView .evol svg.fl{position:absolute;right:-8px;bottom:calc(16px + var(--b));width:16px;height:16px;z-index:2;color:#d4306f}
+#nvView .etal{position:absolute;inset:0;padding:12px;display:grid;grid-auto-rows:1fr;gap:8px;background:#fde8d6}
+#nvView .etal div{position:relative;min-width:0;min-height:0;border-radius:4px;background:#fff8f1}
+#nvView .etal img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
+#nvView .trio{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);background:radial-gradient(circle at 50% 45%,#ffe3ea,#ffb3c6)}
+#nvView .trio div{position:relative;overflow:hidden}
+#nvView .trio .pat{position:absolute;left:50%;bottom:2px;width:165px;transform:translateX(-50%)}
+
+/* une mise à jour ouverte */
+#nvView .nd-page{padding:0 0 calc(env(safe-area-inset-bottom,0px) + 40px)}
+#nvView .nd-tete{padding:18px 20px 4px}
+#nvView .nd-tete h1{margin:9px 0 8px;font:400 30px/1.08 var(--gu-font-display);letter-spacing:.3px;text-wrap:balance}
+#nvView .nd-page p{margin:0;font-size:16px;line-height:1.45}
+#nvView .bloc{padding:30px 16px 0}
+#nvView .titre{margin:0 6px 7px;font:400 23px/1.12 var(--gu-font-display);letter-spacing:.3px;text-wrap:balance}
+#nvView .bloc .sc{border-radius:4px;border:3px solid #fff;margin-top:13px;box-shadow:var(--gu-sticker-shadow)}
+#nvView .bloc p{padding:0 6px}
+#nvView .aussi{margin:28px 16px 0;padding:16px 18px;border-radius:6px;background:var(--gu-card);box-shadow:var(--gu-sticker-shadow)}
+#nvView .aussi h3{margin:0 0 8px;font:400 18px/1.1 var(--gu-font-display);letter-spacing:.3px;color:var(--gu-title)}
+#nvView .aussi ul+h3{margin-top:18px}
+#nvView .aussi ul{margin:0;padding:0;list-style:none}
+#nvView .aussi li{position:relative;padding:4px 0 4px 17px;font-size:15px;line-height:1.35}
+#nvView .aussi li::before{content:'';position:absolute;left:2px;top:11px;width:6px;height:6px;border-radius:50%;background:var(--gu-accent)}
+
+/* écrans de l'appli côte à côte (avant / maintenant) */
+#nvView .ecrans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}
+#nvView .ecrans b{display:block;margin:0 0 6px;text-align:center;font:600 14px/1.2 var(--gu-font-soft)}
+#nvView .ecrans img{display:block;width:100%;height:auto;border-radius:6px;border:3px solid #fff;box-shadow:var(--gu-sticker-shadow)}

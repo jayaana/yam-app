@@ -627,7 +627,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
   // ── My Diary ──
   _on('homeDiaryCard', 'click', function(){
-    var ouvrir = function(){ window.diaryOpen && window.diaryOpen(); };
+    var ouvrir = function(){ window.yamJournal && window.yamJournal.ouvrir(); };   /* choix Nouveautés / Journal intime (app-nouveautes.js) */
     /* Première ouverture depuis le démarrage (session fraîche) : même aller-retour interne que Jeux / Messages,
        déclenché comme un reclic sur Accueil, sinon iOS garde sa fenêtre décalée et l'en-tête recouvre le haut des pages */
     if (window._yamJournalBounced || window._yamBouncing || !window.yamSwitchTab) { if (!window._yamBouncing) ouvrir(); return; }
