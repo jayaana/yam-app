@@ -3187,6 +3187,7 @@ window.addEventListener('load', function(){
       if(ppIcon) ppIcon.textContent = chosen;
       if(window.yamSyncMood) window.yamSyncMood();
       window.closeMoodPicker();
+      if(window.yamP3d && window.yamP3d.applaudir) window.yamP3d.applaudir();   // la patate applaudit
     };
 
     btnRow.appendChild(save);
@@ -3291,6 +3292,7 @@ window.addEventListener('load', function(){
       if(ppIcon) ppIcon.textContent = emoji;
       if(window.yamSyncMood) window.yamSyncMood();
       window.closeMoodPicker();
+      if(window.yamP3d && window.yamP3d.applaudir) window.yamP3d.applaudir();   // la patate applaudit
     };
     picker.appendChild(confirmBtn);
 

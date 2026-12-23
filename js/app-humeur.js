@@ -43,6 +43,7 @@
   function voir(c) {
     var r = aVoir(); if (!r) return;
     vue = cle(r); envoi = 0; valider(c); maj(); envoyer();
+    if (window.yamP3d && window.yamP3d.applaudir) window.yamP3d.applaudir();   /* la patate applaudit */
   }
   function maj() {   /* appelée par homeSyncMood (js/app-home.js) */
     var m = role(); if (!m) return;
