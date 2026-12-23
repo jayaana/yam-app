@@ -67,12 +67,13 @@ function evol(n) { return '<div class="evol"><div><img class="des" loading="lazy
 var PIECE2 = [['fenC', 84, 318], ['horC', 196, 288], ['boules', 310, 296], ['etaC', 83, 377], ['tapT', 196, 600], ['planC', 83, 497], ['mieC', 55, 418], ['tabC', 292, 497], ['corb', 292, 421], ['tabouC', 46, 625], ['pan2', 332, 625]];
 var PIECE = [['fenetre', 84, 318], ['horloge', 196, 288], ['lampe', 310, 294], ['etagere', 83, 372], ['tapis', 196, 600], ['plan', 83, 497], ['miel', 55, 418], ['table', 310, 497]];
 var MAJ = [
-  { m: 'Décembre', d: '23 décembre', g: 1, t: 'La mise à jour de Noël', r: 'Tenue de Noël, doudous, sapin, sièges, jauge à deux et humeur de l\'autre.',
+  { m: 'Décembre', d: '23 décembre', g: 1, t: 'La mise à jour de Noël', r: 'Tenue de Noël, doudous, sapin, sièges, jauge à deux et road map.',
     img: pan('neige', flocons + o('sapin', 17, 34, 118) + o('cadeaux', 84, 22, 92) + p('noelSalut', 50, 6, 214)),
+    porte: pan('neige', flocons + o('sapin', 17, 18, 82) + o('cadeaux', 84, 14, 60) + p('noelSalut', 50, -4, 160)),
     intro: 'Noël arrive chez la patate, elle a ses doudous, elle peut enfin s\'asseoir, et l\'Accueil vous rapproche un peu plus.',
     blocs: [
-      ['La tenue de Noël', 'Un ensemble rouge, des moufles, des bottes et un bonnet sont dans sa garde-robe. Quand elle porte l\'ensemble, il neige sur l\'Accueil. Disponible à partir du niveau 2.', haute(250, '', pan('neige', flocons + p('noelHabille*', 50, 6, 250))) + haute(110, '', etal(4, ['noe', 'gno', 'cno', 'bno']))],
-      ['Les doudous', 'Un ourson et un éléphant, bleu ou rose. Elle serre son doudou contre elle, le berce et le garde quand elle s\'assoit. Son autre main peut tenir la tétine. Ils sont dans sa garde-robe, rubrique « Autre ».', haute(170, '', etal(3, ['douO', 'delB', 'delR'])) + haute(250, 'd2', pan('rose', p('doudouTetine', 25, 0, 232)) + pan('accueil', p('doudouAssis', 76, 0, 232)))],
+      ['La tenue de Noël', 'Un ensemble rouge, des moufles, des bottes et un bonnet sont dans sa garde-robe. Quand elle porte l\'ensemble, il neige sur l\'Accueil.', haute(250, '', pan('neige', flocons + p('noelHabille*', 50, 6, 250))) + haute(110, '', etal(4, ['noe', 'gno', 'cno', 'bno']))],
+      ['Les doudous', 'Un ourson et un éléphant, bleu ou rose, dans sa garde-robe, rubrique « Autre ». Elle le serre contre elle, même assise ou avec sa tétine. Bébé, elle le perd en dormant et le réclame sur l\'Accueil, toute triste : touche la peluche pour la lui donner, elle saute de joie sur vos deux téléphones.', haute(250, 'd2', pan('rose', p('doudouTetine', 25, 0, 232)) + pan('accueil', p('doudouAssis', 76, 0, 232)))],
       ['Le sapin et les cadeaux', 'Deux décorations à poser sur le sol de la cuisine. Les guirlandes du sapin clignotent. Elles sont dans « Objets », onglet Premium.', haute(300, '', kit(.905, 0, 325, PIECE.concat([['cadeaux', 62, 625], ['sapin', 326, 625], ['yam', 'noelSapin', 190, 612]])))],
       ['La patate s\'assoit', 'Pose un pouf, un fauteuil ou un tabouret dans la cuisine, puis touche-le : elle s\'y installe. Elle mange assise, et vous la voyez à la même place sur vos deux téléphones.', haute(240, '', kit(1.25, 55, 450, [['tapis', 196, 610], ['pouf', 62, 612], ['tabouret', 325, 612], ['rose', 196.5, 625], ['assis', 'noelAssis', 196.5, 625]]))],
       ['Décorer la cuisine', 'De nouveaux tapis, lampes, étagères, horloges et tableaux, et des petits objets à poser sur le plan de travail.', haute(230, '', vitrine('', cu(['tapis-berbere|l2', 'tapis-citron|l2', 'lampe-corolle', 'lampe-globes', 'horloge-coeur', 'tableau-fleurs', 'etagere-grande|l2', 'vase-fleurs', 'boite-biscuits'])))],
@@ -80,8 +81,8 @@ var MAJ = [
       ['L\'humeur de l\'autre', 'Quand l\'autre change d\'humeur, sa fiche bouge sur l\'Accueil. Touche l\'œil pour dire que tu l\'as vue : l\'autre verra un œil sur sa propre fiche.', haute(180, '', FICHES)],
       ['La patate te console', 'Si l\'autre ne va pas bien, la patate est triste à l\'ouverture de l\'appli. Ensuite, elle te sourit et t\'ouvre les bras.', haute(200, 'd2', pan('accueil', p('triste', 25, 0, 190)) + pan('accueil', p('console', 76, 0, 190)))],
       ['Voir l\'autre en ligne', 'Quand l\'autre est dans l\'appli, sa photo apparaît à côté de la tienne en haut de l\'écran, entourée de vert. Sur l\'Accueil, c\'est écrit sur sa fiche.', haute(170, '', DUO)]],
-    plus: ['La fenêtre, l\'horloge et la lampe changent de place en les faisant glisser', 'La cuisine montre l\'XP et les pièces gagnées, et fête chaque niveau', 'La patate bouge les jambes et les mains, assise ou debout', 'Sa feuille est plus verte, se balance et retombe quand elle est triste', 'La patate respire, et ses yeux se remplissent de larmes quand elle est triste', 'Triste, elle se frotte aussi les yeux', 'Elle applaudit quand tu écris ton humeur, quand tu lis celle de l\'autre et quand ta moitié de jauge est pleine', 'Une road map montre la suite de l\'appli'],
-    fix: ['La cuisine ne disparaît plus un instant quand la patate s\'assoit', 'Les contours des tables et des fauteuils sont plus propres', 'Les yeux de la patate ne débordent plus quand elle regarde de côté'] },
+    plus: ['La road map est en haut des Nouveautés, avec l\'avancement de chaque étape', 'La fenêtre, l\'horloge et la lampe changent de place en les faisant glisser', 'La cuisine montre l\'XP et les pièces gagnées, et fête chaque niveau', 'La patate bouge les jambes et les mains, assise ou debout', 'Sa feuille est plus verte, se balance et retombe quand elle est triste', 'La patate respire, et ses yeux se remplissent de larmes quand elle est triste', 'Triste, elle se frotte aussi les yeux', 'Elle applaudit quand tu écris ton humeur, quand tu lis celle de l\'autre et quand ta moitié de jauge est pleine', 'Tous ses vêtements et accessoires se portent dès le niveau 1', 'Même bébé, elle peut se passer de sa tétine'],
+    fix: ['La cuisine ne disparaît plus un instant quand la patate s\'assoit', 'Les contours des tables et des fauteuils sont plus propres', 'Les yeux de la patate ne débordent plus quand elle regarde de côté', 'Avec un doudou et une tétine, son bras ne se tord plus quand elle danse'] },
   { m: 'Décembre', d: '18 décembre', g: 1, t: 'La cuisine et bébé patate', r: 'Une pièce à décorer, des repas, le ménage et une patate toute petite.',
     img: kit(.92, 0, 375, PIECE2.concat([['yam', 'bebeSalut', 196.5, 616]])),
     mini: kit(.92, 0, 445, PIECE2.concat([['yam', 'bebeSalut', 196.5, 616]])),   /* carte de la liste, moins haute */
@@ -91,8 +92,8 @@ var MAJ = [
       ['Les repas', 'La patate a faim au fil de la journée. Choisis un plat pour la nourrir : il y en a 18, qui se débloquent avec les niveaux. Si tu lui donnes le plat dont elle a envie, elle gagne plus.', haute(220, '', '<div class="pan rose">' + p('bebeMange', 24, 0, 206) + '</div><div class="vitrine" style="left:46%;background:none;grid-template-columns:repeat(3,1fr)">' + cu(['soupe-douce', 'puree', 'pizza', 'gateau', 'fraises', 'gaufres', 'lasagnes', 'pasteque', 'crepe']).map(function (n) { return '<img loading="lazy" src="assets/' + n + '" alt="">'; }).join('') + '</div>')],
       ['Le ménage', 'Des taches et des toiles d\'araignée apparaissent. Touche-les pour nettoyer : une tache rapporte 1 pièce, une toile 2 pièces.', haute(220, 'd2', pan('', kit(1.5, 40, 500, [['tabouret', 46, 625], ['svg', TACHE, 72, 555, 62], ['svg', TACHE, 98, 615, 52]])) + pan('', kit(1.5, 160, 225, [['svg', '<div style="transform:scaleX(-1)">' + TOILE + '</div>', 316, 228, 76], ['lampe', 342, 372]])))],
       ['Quatre styles de meubles', 'Classique, moderne, campagne ou contemporain. Touche le crayon pour changer chaque meuble.', haute(230, 'd2', pan('', kit(1.02, -2, 290, [['fenC', 84, 372], ['planC', 83, 497]])) + pan('', kit(1.02, 45, 290, [['fenK', 310, 368], ['planK', 310, 497]])))],
-      ['Bébé patate', 'Aux niveaux 1 et 2, la patate est un bébé avec un bonnet et un bavoir, en plusieurs couleurs. Au niveau 3, elle grandit et toute la garde-robe s\'ouvre.', haute(220, 'd2', pan('rose', p('bebeTet2', 25, 0, 200)) + pan('', '<div class="etal" style="left:56%;grid-template-columns:1fr 1fr">' + ['bonC', 'bonB', 'bavC', 'bavR'].map(function (n) { return '<div>' + seul(n) + '</div>'; }).join('') + '</div>'))],
-      ['La tétine', 'Bébé patate a toujours sa tétine à la main. De temps en temps, elle la porte à sa bouche et la tète. Vous choisissez sa couleur dans la garde-robe, rubrique « Autre ».', haute(230, '', '<div class="pan rose">' + p('bebeTet', 50, -6, 330) + '</div>') + haute(100, '', etal(4, ['tetR', 'tetB', 'tetJ', 'tetV']))],
+      ['Bébé patate', 'Aux niveaux 1 à 4, la patate est un bébé. Bonnet et bavoir sont dans sa garde-robe, en plusieurs couleurs. Au niveau 5, elle grandit et devient une enfant.', haute(220, 'd2', pan('rose', p('bebeTet2', 25, 0, 200)) + pan('', '<div class="etal" style="left:56%;grid-template-columns:1fr 1fr">' + ['bonC', 'bonB', 'bavC', 'bavR'].map(function (n) { return '<div>' + seul(n) + '</div>'; }).join('') + '</div>'))],
+      ['La tétine', 'La patate peut avoir sa tétine à la main. De temps en temps, elle la porte à sa bouche et la tète. Vous choisissez sa couleur dans la garde-robe, rubrique « Autre ».', haute(230, '', '<div class="pan rose">' + p('bebeTet', 50, -6, 330) + '</div>') + haute(100, '', etal(4, ['tetR', 'tetB', 'tetJ', 'tetV']))],
       ['La musique', 'Mets-lui un casque blanc ou noir. Quand tu lances une chanson, elle pose les mains dessus et danse sur l\'Accueil.', haute(230, '', '<div class="pan accueil">' + p('casqueNoir*', 50, 0, 220) + '</div>') + haute(130, '', etal(2, ['cqeB', 'cqeN']))]] },
   { m: 'Décembre', d: '12 décembre', g: 1, t: 'La garde-robe', r: 'Des vêtements en 3D et une Maison redessinée.',
     img: pan('accueil', p('defile*', 50, 4, 230)), mini: pan('accueil', p('defile', 50, -4, 180)),
@@ -121,11 +122,71 @@ function ligne(u) { return '<div class="nv-l">' + (u.g ? '<span class="nv-type g
 function puces(t, l) { return l ? '<h3>' + t + '</h3><ul>' + l.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : ''; }
 function carte(u, i, c) { return '<button type="button" class="nv ' + c + '" data-i="' + i + '">' + sc(c, u.mini || u.img) + '<div class="nv-txt">' + ligne(u) + '<h2>' + u.t + '</h2><p>' + u.r + '</p></div></button>'; }
 
-/* la dernière grande mise à jour est à la une, puis la road map ; les autres suivent par mois */
+/* road map (idée de la page Steam de PAO PAO, dessins à nous) : enseigne sans cadre, une route avec 5 étapes ; le panneau du titre est le bouton.
+   Seules les grandes étapes ont leur place ici : [nom reconnu, image, tâches comptées dans le pourcentage].
+   Avancement : app-roadmap.js (yamRoadmapLire, événement yam-roadmap). Images : assets/roadmap */
+var ETAPES = [
+  [/b[ée]b[ée]/i, 'bebe'],
+  [/jeux? du salon/i, 'jeux'],
+  [/pi[èe]ces/i, 'maison', /^(la |le )?(cuisine|salon|chambre|salle de bain)/i],   /* une pièce sur quatre, pas une tâche sur six */
+  [/qu[êe]te|mission/i, 'quete'],
+  [/boutique/i, 'boutique'],
+  [/surprise/i, 'surprise']
+];
+function logo(t) { return ETAPES.filter(function (x) { return x[0].test(t); })[0]; }
+function net(x) { return String(x).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+/* nom sur 2 lignes au plus, coupé au mot ; la taille s'adapte à la largeur d'une étape (70) */
+function nom2(t) {
+  var m = t.split(/\s+/), a = t, b = '', k = 99;
+  for (var i = 1; i < m.length; i++) { var g = m.slice(0, i).join(' '), d = m.slice(i).join(' '), n = Math.max(g.length, d.length); if (n < k) { k = n; a = g; b = d; } }
+  if (t.length <= 10) { a = t; b = ''; }
+  if (a.length > 14) a = a.slice(0, 13) + '…'; if (b.length > 14) b = b.slice(0, 13) + '…';
+  var z = Math.min(14.500, 70 / (Math.max(a.length, b.length) * .56)).toFixed(1);
+  return '<text class="nom" y="32" style="font-size:' + z + 'px">' + net(a) + (b ? '<tspan x="0" dy="1.050em">' + net(b) + '</tspan>' : '') + '</text>';
+}
+function etapes(l) {
+  l = (l || []).filter(function (e) { return e.n !== '★' && logo(e.t); });
+  var fini = function (e) { var r = logo(e.t)[2], q = r ? e.l.filter(function (x) { return r.test(x.x); }) : e.l; return q.length ? q.filter(function (x) { return x.f; }).length / q.length : 0; };
+  var d = l.findIndex(function (e) { return fini(e) < 1; });
+  d = Math.max(0, Math.min(d < 0 ? l.length : d - 1, l.length - 5));
+  l = l.slice(d, d + 5);
+  return l.map(function (e, i) {
+    var f = fini(e);
+    return '<g transform="translate(' + (36.500 + i * 72 + (5 - l.length) * 36) + ' ' + (i % 2 ? 229 : 211) + ')">' +
+      '<ellipse cy="8" rx="23" ry="8.500" fill="#c9959b"/><ellipse cy="5" rx="23" ry="8.500" fill="#fff6ef"/><ellipse cy="5.500" rx="15" ry="4.500" fill="#8a3f4a" opacity=".28"/>' +
+      '<image href="assets/roadmap/' + logo(e.t)[1] + '.webp" x="-20" y="-31" width="40" height="40"/>' +
+      (f === 1 ? '<g transform="translate(17 -27) scale(.85)"><circle r="9" fill="#35a867" stroke="#fff" stroke-width="2"/><path d="M-4 0l3 3 5-6" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></g>' :
+        f ? '<g transform="translate(17 -31) scale(.88)"><rect x="-16" y="-9" width="32" height="18" rx="9" fill="#d4306f" stroke="#fff" stroke-width="2"/><text class="pc" y="4.200">' + Math.round(f * 100) + '%</text></g>' : '') +
+      nom2(e.t.replace(/^(les?|la) /i, '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</g>';
+  }).join('');
+}
+var COEUR = 'M0 15c-26-15-17-30-8-29Q-2-13 0-7q2-6 8-7c9-1 18 14-8 29z';
+function route() {
+  return '<button type="button" class="route" id="rmOpen" aria-label="Road map"><svg viewBox="0 0 361 280" aria-hidden="true">' +
+    '<defs><linearGradient id="rmF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f7a"/><stop offset="1" stop-color="#d93a5e"/></linearGradient><linearGradient id="rmB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe34d"/><stop offset="1" stop-color="#ffb800"/></linearGradient><clipPath id="rmC"><path d="M80 138C78 72 122 40 181 40S284 72 282 138z"/></clipPath><clipPath id="rmP"><rect x="70" y="89" width="222" height="44" rx="11.500"/></clipPath></defs>' +
+    /* route */
+    '<g transform="translate(0 2)"><path d="M14 196C60 232 72 236 108 236S152 212 180 212 220 236 252 236 300 214 344 210" fill="none" stroke="#b5626c" stroke-width="15" stroke-linecap="round"/><path d="M14 194C60 230 72 234 108 234S152 210 180 210 220 234 252 234 300 212 344 208" fill="none" stroke="#ffe9dc" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 7"/></g>' +
+    /* enseigne : dôme, coeur, socle qui coule */
+    '<path d="M66 144C62 60 116 26 181 26S300 60 296 144z" fill="#ffc65c"/><path d="M80 138C78 72 122 40 181 40S284 72 282 138z" fill="url(#rmF)"/>' +
+    '<g clip-path="url(#rmC)" stroke="#a81f47" stroke-opacity=".28" stroke-width="2"><path d="M114 30V140M148 30V140M214 30V140M248 30V140"/></g>' +
+    '<g transform="translate(181 17)"><path d="' + COEUR + '" fill="#ffc65c" stroke="#ffc65c" stroke-width="3" stroke-linejoin="round"/><path d="M-10-6q-2 5 2 9" fill="none" stroke="#fff2cf" stroke-width="3" stroke-linecap="round"/></g>' +
+    '<path d="M16 143Q14 136 24 136H337Q347 136 345 143 343 149 330 149H318Q313 149 313 156 313 166 306.500 166T300 156Q300 149 294 149H98Q92 149 92 158 92 176 84.500 176T77 160Q77 154 72.500 154T68 160Q68 168 61.500 168T55 156Q55 149 49 149H30Q18 149 16 143z" fill="#ffc65c"/><path d="M28 140H332" stroke="#ffe6a8" stroke-width="2.600" stroke-linecap="round"/>' +
+    /* à gauche : repère de carte ; à droite : drapeau d'arrivée */
+    '<ellipse cx="40" cy="137" rx="14" ry="3.500" fill="#d9912f"/><image href="assets/roadmap/repere.webp" x="-2" y="56" width="82" height="82"/><image href="assets/roadmap/drapeau.webp" x="276" y="54" width="86" height="86"/>' +
+    /* étoile filante et éclats */
+    '<g fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".85"><path d="M58 40L76 28M66 50L80 41M294 24L284 15M304 18L301 6M314 24L323 15"/></g><path d="M94 8l3.500 7.400 8 1-5.900 5.500 1.500 8L94 26l-7.100 3.900 1.500-8-5.900-5.500 8-1z" fill="#ffc65c" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+    /* le panneau du titre est le bouton : un reflet y passe et la flèche avance ; il s'enfonce quand on appuie */
+    '<text class="pl" x="181" y="75">YAM</text><rect x="66" y="93" width="230" height="52" rx="15" fill="#8f1a3d"/><g class="tape"><rect x="66" y="85" width="230" height="52" rx="15" fill="#fff"/><rect x="70" y="89" width="222" height="44" rx="11.500" fill="url(#rmB)"/><path d="M82 93.500H280" stroke="#fff" stroke-opacity=".6" stroke-width="2.600" stroke-linecap="round"/>' +
+    '<g clip-path="url(#rmP)"><path class="eclat" d="M34 85H54L38 137H18z" fill="#fff" opacity=".6"/></g><text class="ti" x="164" y="123.500">ROAD MAP</text><circle cx="271" cy="111" r="14" fill="#d4306f"/><path class="va" d="M268 104.500l6.500 6.500-6.500 6.500" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+    '<g id="rmEtapes"></g></svg></button>';
+}
+function peindreRoute(l) { var g = document.getElementById('rmEtapes'); if (g) g.innerHTML = etapes(l); }
+document.addEventListener('yam-roadmap', function (e) { peindreRoute(e.detail); });
+
+/* la road map ouvre la page, puis la dernière grande mise à jour ; les autres suivent par mois */
 function pageListe() {
   var une = MAJ.findIndex(function (u) { return u.g; }), mois = '';
-  return carte(MAJ[une], une, 'une') +
-    '<button type="button" class="route" id="rmOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Road map</span>' + FL2 + '</button>' +
+  return route() + carte(MAJ[une], une, 'une') +
     MAJ.map(function (u, i) {
       if (i === une) return '';
       var m = u.m !== mois ? '<div class="mois">' + (mois = u.m) + '</div>' : '';
@@ -133,7 +194,7 @@ function pageListe() {
     }).join('');
 }
 function pageChoix() {
-  return '<button type="button" class="nv porte" data-v="appli">' + sc('', MAJ[0].img) + '<div class="nv-txt"><h2>Nouveautés</h2><p>Les mises à jour et la suite</p></div></button>' +
+  return '<button type="button" class="nv porte" data-v="appli">' + sc('', MAJ[0].porte || MAJ[0].img) + '<div class="nv-txt"><h2>Nouveautés</h2><p>Les mises à jour et la suite</p></div></button>' +
     '<button type="button" class="nv porte" data-v="intime">' + sc('', '<div class="pan rose"><img src="assets/images/game-ui/journal.png" alt="" style="left:50%;top:50%;height:112px;transform:translate(-50%,-50%)"></div>') + '<div class="nv-txt"><h2>Journal intime</h2><p>Vos pages à tous les deux</p></div></button>';
 }
 function pageMaj(u) {
@@ -159,7 +220,7 @@ function creer() {
     if (b.id === 'nvBack') { if (ou === 'choix') fermer(); else montrer(ou === 'maj' ? 'liste' : 'choix'); return; }
     if (b.dataset.v === 'intime') { if (window.diaryOpen) window.diaryOpen(); return; }
     if (b.dataset.v === 'appli') {
-      var l = vue.querySelector('[data-p="liste"]'); if (!l.firstChild) l.innerHTML = pageListe();
+      var l = vue.querySelector('[data-p="liste"]'); if (!l.firstChild) l.innerHTML = pageListe(); if (window.yamRoadmapLire) window.yamRoadmapLire();
       montrer('liste'); l.scrollTop = 0; return;
     }
     if (b.dataset.i) { var p = vue.querySelector('[data-p="maj"]'); p.innerHTML = pageMaj(MAJ[+b.dataset.i]); montrer('maj'); p.scrollTop = 0; }

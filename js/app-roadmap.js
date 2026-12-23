@@ -7,8 +7,8 @@
   var DEPART = [
     ['★', 'Retouches de la cuisine', ['Fenêtre et lampe interchangeables', 'Retirer la lampe verte', 'Horloge ronde blanche', 'Plus d\'horloges et de tableaux', 'Fauteuil bébé à table', 'Nouvelle icône de faim']],
     ['0', 'Présence en ligne', ['Voir l\'autre partout, en haut', 'Mode discret']],
-    ['1', 'Bébé', ['+La patate bébé et ses tenues', '+Casque pour la musique', 'Doudou ours', 'Doudou âne', 'Doudou éléphant', 'Premier mot', 'Ses goûts : plats et chanson']],
-    ['2', 'Les pièces', ['+La cuisine', '+Le ménage', '+Niveaux et envies', 'Le salon', 'La chambre et le sommeil', 'La salle de bain']],
+    ['1', 'Bébé', ['+La patate bébé et ses tenues', '+Casque pour la musique', '+Doudou ours', 'Doudou âne', '+Doudou éléphant', 'Premier mot', 'Ses goûts : plats et chanson']],
+    ['2', 'Les pièces', ['+La cuisine', '+Le ménage', '+Niveaux et envies', 'Le salon et ses jeux', 'La chambre, le dodo et l\'histoire du soir', 'La salle de bain et le soin']],
     ['3', 'Quêtes', ['Quêtes du jour', 'Quêtes de la semaine', 'Quêtes spéciales et saisons', 'Succès']],
     ['4', 'Jeux du salon', ['Jeux seul avec la patate', 'Jeux à deux avec la patate']],
     ['5', 'Boutique', ['La boutique', 'Doudous', 'Vêtements', 'Meubles et équipements', 'Formes du compte à rebours']],
@@ -65,7 +65,7 @@
   function svg(d, l) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (l || 2.4) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
   var CROIX = svg('M6 6l12 12M18 6L6 18'), POIGNEE = svg('M5 8h14M5 12h14M5 16h14', 2), PLUS = svg('M12 5v14M5 12h14'),
       POUBELLE = svg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', 2);
-  var donnees, maj = null, peut = false, edition = false, avant = '';
+  var lu = null, donnees, maj = null, peut = false, edition = false, avant = '';
 
   function depart() {
     return DEPART.map(function (e) {
@@ -120,6 +120,16 @@
 
   function toast(m) { if (typeof window.showToast === 'function') window.showToast(m); else alert(m); }
 
+  /* avancement montré sur le bouton de la page Nouveautés (app-nouveautes.js) */
+  function dire(l) { document.dispatchEvent(new CustomEvent('yam-roadmap', { detail: l })); }
+  window.yamRoadmapLire = function () {
+    dire(lu || depart());
+    fetch(SB_URL + '/rest/v1/yam_roadmap?id=eq.1&select=contenu', { headers: sb2Headers() })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (l) { if (l[0] && l[0].contenu) dire(lu = l[0].contenu); })
+      .catch(function () {});
+  };
+
   function charger() {
     fetch(SB_URL + '/rest/v1/yam_roadmap?id=eq.1&select=contenu,maj', { headers: sb2Headers() })
       .then(function (r) { return r.ok ? r.json() : []; })
@@ -150,7 +160,7 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (l) {
         if (!l.length) { toast('Modifiée entre-temps : rouvre la page'); return; }
-        donnees = propre; maj = l[0].maj; edition = false; rendre();
+        donnees = propre; maj = l[0].maj; edition = false; rendre(); dire(lu = JSON.parse(JSON.stringify(propre)));
       })
       .catch(function () { toast('Enregistrement impossible'); })
       .then(function () { bouton.disabled = false; });

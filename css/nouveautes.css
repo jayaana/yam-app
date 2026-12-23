@@ -22,8 +22,21 @@ html[data-theme="dark"] #nvView{background:linear-gradient(#191215 0,#372b32 230
 #nvView .nv.petit h2{font-size:18px}
 #nvView .nv.petit p{font-size:13.5px}
 #nvView .porte h2{font-size:24px}
-#nvView .route{display:flex;align-items:center;gap:12px;width:100%;height:56px;margin-top:14px;padding:0 16px;border:0;border-radius:6px;background:var(--gu-card);color:inherit;font:600 17px var(--gu-font-soft);box-shadow:var(--gu-sticker-shadow);cursor:pointer}
-#nvView .route svg{width:22px;height:22px;color:var(--gu-accent)}#nvView .route .fl{margin-left:auto;width:18px;height:18px}
+/* road map : dessin seul, sans cadre (js/app-nouveautes.js) */
+#nvView .route{display:block;width:82%;margin:0 auto 14px;padding:0;border:0;background:none;color:var(--gu-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#nvView .route>svg{display:block;overflow:visible;width:100%;height:auto}
+#nvView .route text{font-family:var(--gu-font-display);font-weight:400;text-anchor:middle}
+#nvView .route .ti{font-size:35px;letter-spacing:.5px;fill:#4a0f2e}
+#nvView .route .tape{transition:transform .09s}
+#nvView .route:active .tape{transform:translateY(6px)}
+#nvView .eclat{animation:nvEclat 3.6s ease-in-out infinite}
+#nvView .va{animation:nvVa 3.6s ease-in-out infinite}
+@keyframes nvEclat{0%,45%{transform:none}75%,100%{transform:translateX(290px)}}
+@keyframes nvVa{0%,58%,100%{transform:none}68%,84%{transform:translateX(3px)}76%{transform:translateX(-1px)}}
+@media (prefers-reduced-motion:reduce){#nvView .eclat,#nvView .va{animation:none}}
+#nvView .route .pl{font-size:27px;letter-spacing:3px;fill:#fff;stroke:#a81f47;stroke-width:5px;stroke-linejoin:round;paint-order:stroke}
+#nvView .route .pc{font-size:11.5px;fill:#fff}
+#nvView .route .nom{fill:var(--gu-text)}
 #nvView .mois{margin:24px 4px 10px;font:400 18px/1 var(--gu-font-display);letter-spacing:.3px;color:var(--gu-title)}
 
 /* images composées */

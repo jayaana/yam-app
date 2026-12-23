@@ -18,7 +18,7 @@
     ['lasagnes', 'Lasagnes', 35, 8, 50, 'lasagnes'], ['gaufres', 'Gaufres', 40, 8, 50, 'gaufres'], ['mangue', 'Mangue', 45, 2, 15, 'mangue'],
     ['gateau', 'Gâteau', 50, 8, 50, 'gateau']
   ].forEach(function (x) { PLATS.push({ id: x[0], nom: x[1], niv: x[2], prix: x[3], gain: x[4], img: x[5] }); });
-  var ENFANT = 3;   /* 19 déc : Bébé aux niveaux 1 et 2 ; Bébé avant, Enfant à partir de ce niveau */
+  var ENFANT = 5;   /* 23 déc (demande utilisateur) : Bébé aux niveaux 1 à 4, Enfant à partir de ce niveau */
   function niveau() { return (etat && etat.niveau) || 1; }
   function ferme(d) { return d.niv > niveau(); }
   function platDe(id) { return PLATS.filter(function (x) { return x.id === id; })[0]; }
@@ -1298,6 +1298,106 @@
 
   /* ---------- hors cuisine (Accueil, façade) : mains au ventre, traits, et la faim dite dans la bulle « message du Yam » ---------- */
   var dehorsVu = 0, traits = null, dite = '', diteA = 0, envieTour = false;
+  /* 23 déc : bébé sans doudou : le réclame 3 fois par jour au plus (matin, après-midi, soir), à un moment tiré au sort, le même pour les deux téléphones.
+     La demande reste (bulle + boutons de l'Accueil) jusqu'à la réponse de l'un des deux : doudou donné, ou refusé.
+     Réponse rangée dans la tenue commune (tenue3d, temps réel) : douR = dernière demande réglée, douG = dernière demande où on l'a donné, douJ = journée (de 6 h à 6 h) où le doudou a été mis : à 6 h il est perdu. */
+  var DOUDOU = { plages: [[510, 180], [900, 120], [1140, 120]], reveil: 360, pause: 60000, merci: 6000, vol: 720, saut: 500 };   /* plages : [début, durée] en minutes : 8 h 30 - 11 h 30, 15 h - 17 h, 19 h - 21 h ; reveil : 6 h, doudou perdu ; pause : phrase suivante ; le reste en ms */
+  var DOU_DEMANDE = ['Doudou ? 🥺', 'Veux doudou… gros câlin doudou ! 🥺', 'Dou… dou ! 😢', 'Ouin… doudou parti ! Veux doudou 😢', 'Areu… doudou ? 🥺'], douDit = '', douProch = 0, douMatin = '', douMerci = 0;
+  function douHasard(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ h >>> 13) >>> 0) / 4294967296; }
+  function douJour(ms) { return new Date(ms).toLocaleDateString('sv-SE', { timeZone: etat.fuseau || 'Europe/Paris' }); }   /* AAAA-MM-JJ, à l'heure de la patate */
+  function douMn() { var h = new Date(maintenant()).toLocaleTimeString('en-GB', { timeZone: etat.fuseau || 'Europe/Paris', hour12: false }).split(':'); return (+h[0] % 24) * 60 + +h[1]; }
+  function douVeille(j) { return new Date(Date.parse(j + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10); }
+  function douReveil() { var j = douJour(maintenant()); return douMn() >= DOUDOU.reveil ? j : douVeille(j); }   /* journée de la patate, de 6 h à 6 h */
+  window.yamDoudouNuit = function (t) {   /* bébé : doudou d'une journée passée = perdu au réveil ; la demande attend le tirage du matin (tenue lue par js/app-patate3d.js) */
+    if (!etat || niveau() >= ENFANT) return t;
+    var K = window.yamP3dCatalogue, k = K && douPorte(t), w = k && douReveil(); if (!k || (t.douJ || '') >= w) return t;
+    K.enlever(t, k); w = douVeille(w) + '-' + DOUDOU.plages.length; if ((t.douR || '') < w) t.douR = w;
+    return t;
+  };
+  function douTour() {   /* dernière demande dont l'heure est passée : « AAAA-MM-JJ-n » */
+    var j = douJour(maintenant()), mn = douMn();
+    for (var i = DOUDOU.plages.length - 1; i >= 0; i--) if (mn >= DOUDOU.plages[i][0] + Math.floor(douHasard(cid() + j + i) * DOUDOU.plages[i][1])) return j + '-' + (i + 1);
+    return douVeille(j) + '-' + DOUDOU.plages.length;
+  }
+  function douPorte(t) { var K = window.yamP3dCatalogue; return Object.keys(K.CAT).filter(function (k) { return K.CAT[k].fam === 'doudou' && t[k]; })[0] || null; }
+  function douReclame() {   /* la demande en cours, ou null */
+    var K = window.yamP3dCatalogue; if (!K || !etat || !window.yamTenueLue || niveau() >= ENFANT) return null;
+    var t = K.lire(), n = douTour(); return douPorte(t) || (t.douR || '') >= n ? null : n;
+  }
+  function douLequel(n) { return [['dou', 'beige'], ['del', 'bleu'], ['del', 'rose']][Math.floor(douHasard(cid() + n + (window.yamP3dCatalogue.lire().douR || '')) * 3)]; }   /* un des trois, au hasard à chaque demande, le même sur les deux téléphones */
+  window.yamDoudou = function () { return !!douReclame() && faim() >= FAIM_AILLEURS; };   /* triste tant que personne n'a répondu (js/app-mascotte.js) */
+  window.yamDoudouNote = function (av, t) {   /* tenue changée dans la Maison : doudou mis ou enlevé = demande en cours réglée */
+    if (!etat || !window.yamP3dCatalogue) return;
+    var a = douPorte(av), b = douPorte(t), n;
+    if (!a === !b) return;
+    if (b) t.douJ = douReveil();
+    n = douTour(); if (b && niveau() < ENFANT && window.yamTenueLue && (av.douR || '') < n) t.douG = n;
+    if ((t.douR || '') < n) t.douR = n;
+  };
+  function douRepond(oui) {
+    var K = window.yamP3dCatalogue, n = douReclame(); if (!n) return;
+    var t = K.lire(), d = douLequel(n); if (oui) K.enfiler(t, d[0], d[1]); else t.douR = n;
+    K.ecrire(t); dehors();
+  }
+  function douMain() {   /* sa main du doudou (à gauche de l'écran) */
+    var c = document.getElementById('p3dCanvas'), r = c && c.getBoundingClientRect(); return r && r.width ? [r.left + r.width * .34, r.top + r.height * .64] : null;
+  }
+  function douCoeurs(x, y, n, d) {   /* petits cœurs qui jaillissent */
+    if (!document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (var i = 0; i < n; i++) {
+      var a = i / n * 6.283 + Math.random() * .5, l = d * (.65 + Math.random() * .5), t = 11 + Math.random() * 9, e = document.createElement('div');
+      e.className = 'dd-coeur'; e.style.cssText = 'left:' + (x - t / 2) + 'px;top:' + (y - t / 2) + 'px;width:' + t + 'px;height:' + t + 'px';
+      e.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13z" fill="' + ['#ff4f7b', '#ff8fa9', '#ffc531'][i % 3] + '" stroke="#fff" stroke-width="2.500" paint-order="stroke"/></svg>';
+      document.body.appendChild(e);
+      e.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * l + 'px,' + Math.sin(a) * l + 'px) scale(1.1)', opacity: 1, offset: .55 }, { transform: 'translate(' + Math.cos(a) * l * 1.1 + 'px,' + (Math.sin(a) * l + 18) + 'px) scale(.4)', opacity: 0 }], { duration: 750 + Math.random() * 300, easing: 'cubic-bezier(.12,.7,.4,1)' }).onfinish = (function (z) { return function () { z.remove(); }; })(e);
+    }
+  }
+  function douVole(b) {   /* touché : la peluche gonfle, puis saute dans la main de la patate */
+    var im = b.querySelector('img'), r = im.getBoundingClientRect(), m = douMain();
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+    if (!m || !im.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { douRepond(true); return; }
+    var v = im.cloneNode(); v.className = 'dd-vol'; v.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px'; document.body.appendChild(v); b.style.visibility = 'hidden';
+    var x = m[0] - r.left - r.width / 2, y = m[1] - r.top - r.height / 2;
+    douCoeurs(r.left + r.width / 2, r.top + r.height / 2, 8, 46);
+    v.animate([{ transform: 'scale(.86)' }, { transform: 'translateY(-6px) scale(1.45) rotate(-8deg)', offset: .28, easing: 'ease-in-out' }, { transform: 'translate(' + x * .5 + 'px,' + (y * .3 - 14) + 'px) scale(1.25) rotate(-190deg)', offset: .64, easing: 'ease-in' }, { transform: 'translate(' + x + 'px,' + y + 'px) scale(.85) rotate(-360deg)', opacity: 1, offset: .96 }, { transform: 'translate(' + x + 'px,' + y + 'px) scale(.8) rotate(-360deg)', opacity: 0 }], { duration: DOUDOU.vol, easing: 'ease-out' }).onfinish = function () { v.remove(); };
+    setTimeout(function () { douRepond(true); }, DOUDOU.vol * .8);
+  }
+  function douBoutons(on) {
+    var b = document.getElementById('homeDoudou'), h = document.querySelector('.gh-bubble'); if (!h) return;
+    h.classList.toggle('dd', !!on);
+    if (!on) { if (b) b.remove(); return; }
+    var d = on && douLequel(on), cle = on + d;
+    if (b && (b.dataset.n === cle || b.classList.contains('fait'))) return;   /* demande suivante : autre peluche */
+    var im = '<img alt="" draggable="false" src="assets/images/doudou-' + (d[0] === 'del' ? 'del-' + d[1] : 'dou') + '.webp">';   /* la vraie peluche */
+    if (b) b.remove(); b = document.createElement('div'); b.id = 'homeDoudou'; b.dataset.n = cle;
+    b.innerHTML = '<button type="button" class="dd-oui" aria-label="Donner le doudou">' + im + '</button>' +
+      '<button type="button" class="dd-non" aria-label="Pas maintenant">' + im + '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 33L33 7" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M7 33L33 7" stroke="#d8324f" stroke-width="4.200" stroke-linecap="round"/></svg></button>';
+    b.addEventListener('click', function (e) {
+      var x = e.target.closest('button'); if (!x || b.classList.contains('fait')) return;
+      b.classList.add('fait'); if (x.classList.contains('dd-oui')) douVole(x); else { x.classList.add('part'); b.firstChild.classList.add('triste'); setTimeout(function () { douRepond(false); }, 520); }
+    });
+    h.appendChild(b);
+  }
+  function douFete() {   /* doudou donné (par moi, ou par l'autre) : joie une fois sur chaque téléphone, le jour même */
+    var K = window.yamP3dCatalogue; if (!K || !window.yamTenueLue) return;
+    var t = K.lire(), g = t.douG, vu = null; if (!g) return;
+    try { vu = localStorage.getItem('yam_doudou_vu'); if (vu === g) return; localStorage.setItem('yam_doudou_vu', g); } catch (e) { return; }
+    if (!douPorte(t) || niveau() >= ENFANT || (g.slice(0, 10) !== douJour(maintenant()) && g !== douTour())) return;
+    douMerci = Date.now() + DOUDOU.merci; if (window.mascotteSync) window.mascotteSync();
+    setTimeout(function () { var m = douMain(); if (m) douCoeurs(m[0], m[1], 12, 70); }, 150);
+    setTimeout(function () { if (window.yamP3d && window.yamP3d.joie && window.mascotteHumeur && window.mascotteHumeur() === 'repos') window.yamP3d.joie(); }, DOUDOU.saut);   /* le temps que le doudou arrive dans sa main */
+  }
+  function doudou(faimOui) {   /* toutes les 3 s sur l'Accueil visible, et à chaque réponse ; rend le texte de la bulle, ou null */
+    var n = Date.now(); if (!faimOui) douFete();
+    var r = faimOui ? null : douReclame(); douBoutons(r);   /* la faim passe avant */
+    if (!r) { douProch = 0; douDit = ''; return !faimOui && n < douMerci ? 'Doudou ! 🥰' : null; }
+    if (n >= douProch) {   /* une autre phrase chaque minute */
+      var l = DOU_DEMANDE.filter(function (t) { return t !== douDit; }); douDit = l[Math.floor(Math.random() * l.length)]; douProch = n + DOUDOU.pause;
+      if (window.mascotteSync) window.mascotteSync();
+    }
+    return douDit;
+  }
+  window.yamDoudouMaj = function () { dehors(); };   /* tenue reçue du serveur (js/app-mascotte.js) */
   function dehors() {
     if (ouverte || veille || document.hidden || !cid()) { traitsDehors(false); return; }   /* cuisine et salon s'en occupent eux-mêmes */
     var h = document.documentElement, accueil = (h.getAttribute('data-yam-tab') || 'home') === 'home' && !h.hasAttribute('data-yam-settings');
@@ -1313,6 +1413,8 @@
       }).catch(function (e) { console.warn('[cuisine] accueil', e && e.message); });
     }
     if (!etat) return;
+    var mat = douReveil(); if (douMatin && mat !== douMatin && window.yamP3dStade) window.yamP3dStade();   /* 6 h, appli ouverte : le doudou disparaît */
+    douMatin = mat;
     var oui = faim() < FAIM_AILLEURS, veut = oui && envie();
     if (window.yamP3d && window.yamP3d.faim) window.yamP3d.faim(oui);
     traitsDehors(oui);
@@ -1321,7 +1423,8 @@
       diteA = Date.now(); envieTour = !envieTour;
       dite = veut && envieTour ? (niveau() < ENFANT ? veut.nom + '… miam ! 😋' : 'Envie de ' + veut.nom.toLowerCase() + ' ! 🤤') : phraseFaim();
     }
-    if (window.yamMsgFaim) window.yamMsgFaim(oui ? dite : null);
+    var dd = doudou(oui);
+    if (window.yamMsgFaim) window.yamMsgFaim(oui ? dite : dd);
   }
   function traitsDehors(oui) {   /* les traits suivent le canvas de la patate 3D (Accueil ou façade) */
     var c = document.getElementById('p3dCanvas'), p = c && c.parentNode;

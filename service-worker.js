@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v751';
+var CACHE_NAME = 'yam-v752';
 
 // Images de la patate (assets/mascotte/img/ : toutes les tenues, ~47 Mo) : cache durable, telechargees UNE fois.
 // Si l'outil photos regenere des images : passer ce nom a yam-mascotte-img-2 (l'ancien est supprime a l'activation).
@@ -24,6 +24,9 @@ var STATIC_ASSETS = [
   '/yam-app/css/da-musique.css',
   '/yam-app/css/da-messages.css',
   '/yam-app/css/da-parametres.css',
+  '/yam-app/assets/images/doudou-dou.webp',
+  '/yam-app/assets/images/doudou-del-bleu.webp',
+  '/yam-app/assets/images/doudou-del-rose.webp',
   '/yam-app/assets/images/game-ui/boutique.png',
   '/yam-app/assets/images/game-ui/maison.png',
   '/yam-app/assets/images/game-ui/journal.png',
@@ -55,6 +58,14 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-roadmap.js',
   '/yam-app/js/app-nouveautes.js',
   '/yam-app/css/nouveautes.css',
+  '/yam-app/assets/roadmap/bebe.webp',
+  '/yam-app/assets/roadmap/maison.webp',
+  '/yam-app/assets/roadmap/quete.webp',
+  '/yam-app/assets/roadmap/jeux.webp',
+  '/yam-app/assets/roadmap/boutique.webp',
+  '/yam-app/assets/roadmap/surprise.webp',
+  '/yam-app/assets/roadmap/repere.webp',
+  '/yam-app/assets/roadmap/drapeau.webp',
   '/yam-app/js/app-calin.js',
   '/yam-app/js/app-decor.js',
   '/yam-app/js/app-photos.js',

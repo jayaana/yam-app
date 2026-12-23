@@ -56,6 +56,8 @@
       return Array.isArray(rows) ? rows : sb2Fetch('patate', q);
     }).then(function (rows) {
       var r = Array.isArray(rows) && rows[0];
+      if (!window.yamP3dTenue) lastFetch = 0;   /* réponse arrivée avant js/app-patate3d.js : relue tout de suite après */
+      else if (Array.isArray(rows)) window.yamTenueLue = true;   /* tenue du serveur connue : la demande de doudou peut s'afficher (js/app-cuisine.js) */
       if (!r) return;
       shared.tenue = r.tenue; shared.casque = r.casque;
       if ('tenue3d' in r && window.yamP3dTenue) window.yamP3dTenue(r.tenue3d);   /* patate 3D : tenue commune (casquette...) */
@@ -63,6 +65,7 @@
       if (ok(r.tenue, TENUES) && home) home.tenue(r.tenue);
       try { if (ok(r.tenue, TENUES)) localStorage.setItem(KEY_TENUE, r.tenue); if (ok(r.casque, CASQUES)) localStorage.setItem(KEY_CASQUE, r.casque); } catch (e) {}
       sync(); if (pageOpen()) renderPage();
+      if (window.yamDoudouMaj) window.yamDoudouMaj();
     });
   }
   function push() {
@@ -158,8 +161,9 @@
   function moodNow() {
     if (Date.now() < feteUntil || Date.now() < rappelUntil) return 'content';
     if (isPlaying()) return 'ecoute';
-    return niveau() < SEUIL_TRISTE || (window.yamHumeur && window.yamHumeur.triste()) ? 'triste' : 'repos';   /* yamHumeur : l'autre va mal (js/app-humeur.js) */
+    return niveau() < SEUIL_TRISTE || (window.yamHumeur && window.yamHumeur.triste()) || (window.yamDoudou && window.yamDoudou()) ? 'triste' : 'repos';   /* yamHumeur : l'autre va mal (js/app-humeur.js) ; yamDoudou : bébé réclame son doudou (js/app-cuisine.js) */
   }
+  window.mascotteHumeur = moodNow;
 
   function sync() {
     var h = document.getElementById('homeMascot');
@@ -170,7 +174,7 @@
     var playing = isPlaying();
     if (vis) {
       var now = Date.now();
-      if (niveau() < 85) rappelNext = 0;
+      if (niveau() < 85 || (window.yamDoudou && window.yamDoudou())) rappelNext = 0;
       else if (!rappelNext) rappelNext = now + 15000;
       else if (now >= rappelNext && !playing && now >= feteUntil) { rappelUntil = now + 3000; rappelNext = now + 20000 + Math.random() * 20000; }
     }
@@ -270,9 +274,8 @@
       var ks = objsFam(K, tiroirFam), aucun = !ks.some(function (k) { return t[k]; });
       if (ks.indexOf(tiroirSel) < 0) { tiroirSel = null; ks.some(function (k) { if (t[k]) { tiroirSel = k; return true; } }); if (!tiroirSel) tiroirSel = ks.filter(function (k) { return !clos(K, k); })[0] || null; }
       if (o[4]) h += '<button type="button" class="mz-back2" data-fam="" aria-label="Retour">' + RETOUR + '</button>';
-      var imp = (K.oblig && ks.some(function (k) { return K.oblig(k); })) || famClose(K, tiroirFam);   /* tétine imposée ou famille verrouillée : pas de « Rien » */   /* tétine imposée au stade bébé : pas de « Rien » */
+      var imp = famClose(K, tiroirFam);   /* famille verrouillée : pas de « Rien » */
       if (!imp) h += '<button type="button" class="mz-obj' + (aucun ? ' on' : '') + '" data-obj=""><span class="mz-none"></span><span class="mz-nm">Rien</span></button>';
-      else if (!famClose(K, tiroirFam)) h += '<button type="button" class="mz-obj ferme" data-obj="" disabled><span class="mz-none-w"><span class="mz-none"></span>' + CADENAS + '</span><span class="mz-nm">Rien</span><span class="mz-niv">Niv. ' + K.niv() + '</span></button>';   /* 19 déc : tétine imposée au stade bébé : « Rien » montré grisé, cadenas, « Niv. 2 » (demande utilisateur) */
       ks.forEach(function (k) {
         var cc = couleurDe(K, k, t[k] || t[k + 'C'] || K.CAT[k].def);
         var fe = clos(K, k);
@@ -310,7 +313,7 @@
       var k = b.getAttribute('data-obj');
       if (!k) objsFam(K, tiroirFam).forEach(function (j) { K.enlever(t, j); });
       else if (!t[k]) { K.enfiler(t, k); tiroirSel = k; }
-      else { if (!K.oblig || !K.oblig(k)) K.enlever(t, k); tiroirSel = k; }
+      else { K.enlever(t, k); tiroirSel = k; }
     } else if (b.hasAttribute('data-coul') && tiroirSel && t[tiroirSel]) K.enfiler(t, tiroirSel, b.getAttribute('data-coul'));
     else if (b.hasAttribute('data-mode') && t.cqe) { if (b.getAttribute('data-mode') === '1') t.cqeMus = 1; else delete t.cqeMus; }
     else return;

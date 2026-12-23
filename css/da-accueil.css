@@ -79,6 +79,25 @@ html #yamHomeTab.active, html body.light #yamHomeTab.active { background: transp
 .gh-bubble { position: relative; z-index: 6; width: 292px; max-width: calc(100% - 48px); background: var(--gu-bubble-bg); border-radius: 14px; padding: 7px 13px 8px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.95); filter: drop-shadow(0 3px 0 rgba(150,30,80,.34)) drop-shadow(0 6px 8px rgba(150,30,80,.2)); }
 html[data-theme="dark"] .gh-bubble { filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
 .gh-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -14px; width: 26px; height: 11px; background: var(--gu-bubble-tail); clip-path: polygon(0 0, 100% 0, 30% 100%); }
+/* Demande de doudou (js/app-cuisine.js) : la vraie peluche à donner, la même grisée et barrée pour « pas maintenant » ; ni rond ni cadre */
+.gh-bubble.dd .home-msg-text { padding-right: 84px; }
+#homeDoudou { position: absolute; right: 5px; top: 50%; height: 72px; margin-top: -36px; display: flex; align-items: center; }
+#homeDoudou button { position: relative; flex: none; height: 72px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#homeDoudou img { display: block; width: auto; pointer-events: none; }
+#homeDoudou .dd-oui { width: 50px; }
+#homeDoudou .dd-oui img { height: 72px; transform-origin: 50% 92%; filter: drop-shadow(0 3px 2px rgba(120,30,60,.35)); animation: ddGigote 2.6s ease-in-out infinite; }
+#homeDoudou .dd-oui:active img { animation: none; transform: scale(.86); }
+#homeDoudou .dd-oui.triste img { animation: none; transform: rotate(-9deg) scale(.9); opacity: 0; transition: transform .45s, opacity .3s .2s; }
+#homeDoudou .dd-non { width: 36px; height: 44px; margin-top: 14px; }
+#homeDoudou .dd-non img { height: 36px; filter: grayscale(1) opacity(.6); }
+#homeDoudou .dd-non svg { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px; }
+#homeDoudou .dd-non:active { transform: scale(.88); }
+#homeDoudou .dd-non.part { animation: ddNon .5s ease-in-out forwards; }
+@keyframes ddGigote { 0%, 46%, 100% { transform: none; } 6% { transform: rotate(-9deg); } 13% { transform: rotate(9deg); } 20% { transform: rotate(-7deg); } 27% { transform: translateY(-7px) scale(.96, 1.06); } 34% { transform: scale(1.07, .92); } 40% { transform: scale(.98, 1.02); } }
+@keyframes ddNon { 0%, 100% { transform: none; } 18%, 54% { transform: translateX(-5px); } 36%, 72% { transform: translateX(5px); } 100% { transform: translateY(12px) scale(.6); opacity: 0; } }
+.dd-vol, .dd-coeur { position: fixed; z-index: 70; pointer-events: none; }
+.dd-coeur svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { #homeDoudou .dd-oui img, #homeDoudou .dd-non.part { animation: none; } }
 .home-msg-label-row { display: none; }
 .home-msg-text { font-family: var(--gu-font-soft); font-weight: 500; font-size: 13px; line-height: 1.25; letter-spacing: .2px; color: #4a0f2e; text-align: center; min-height: 38px; display: flex; align-items: center; justify-content: center; }
 #homeMsgInner { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -60,7 +60,7 @@
     gno: { fam: 'gants', nom: 'Moufles Noël', empl: ['mains'], def: 'rouge', pal: COUL_N, base: 'gan', f: ACC.gno, det: { gan_poignet: N_BL, gan_pastille: N_BL } },
     cno: { fam: 'chaussures', nom: 'Bottes Noël', empl: ['pieds'], def: 'noir', pal: COUL_NC, base: 'cha', f: ACC.cno, det: { cha_revers: N_BL, cha_semelle: '#2c2a2c', cha_fil: '#3b393b' } },
     bno: { fam: 'chapeau', nom: 'Bonnet Noël', empl: ['tete'], def: 'rouge', pal: COUL_NB, base: 'bon', f: ACC.bno },
-    noe: { fam: 'combi', nom: 'Noël', niv: 2, empl: ['haut', 'bas'], exclut: ['bav'], def: 'rouge', pal: COUL_N, f: ACC.noe, ico: '<path d="M8.5 3.5 3.5 7l1.8 4L8 9.8V21h3.2l.8-3.5.8 3.5H16V9.8l2.7 1.2 1.8-4-5-3.5c-.6 1.4-1.8 2.2-3.5 2.2S9.1 4.9 8.5 3.5z"/><path d="M8 13.5h8"/><rect x="10.6" y="12.2" width="2.8" height="2.6" rx=".5"/>', os: 'noel' }   /* 22 déc : tunique à manches longues + bas court (noel.py), un seul objet */
+    noe: { fam: 'combi', nom: 'Noël', empl: ['haut', 'bas'], exclut: ['bav'], def: 'rouge', pal: COUL_N, f: ACC.noe, ico: '<path d="M8.5 3.5 3.5 7l1.8 4L8 9.8V21h3.2l.8-3.5.8 3.5H16V9.8l2.7 1.2 1.8-4-5-3.5c-.6 1.4-1.8 2.2-3.5 2.2S9.1 4.9 8.5 3.5z"/><path d="M8 13.5h8"/><rect x="10.6" y="12.2" width="2.8" height="2.6" rx=".5"/>', os: 'noel' }   /* 22 déc : tunique à manches longues + bas court (noel.py), un seul objet */
   };
   Object.keys(CAT).forEach(function (k) { if (CAT[k].base) CAT[k].ico = CAT[CAT[k].base].ico; });
   function variante(t, k) { return Object.keys(CAT).filter(function (j) { return CAT[j].base === k && t[j]; })[0] || null; }   /* objet de Noël porté à la place de k */
@@ -76,17 +76,15 @@
     return tn;
   }
   function enlever(tn, k) { if (tn[k]) { tn[k + 'C'] = tn[k]; tn[k] = null; } return tn; }
-  /* 18 déc : stade BÉBÉ (niveau de la cuisine) : seuls bonnet, gants, chaussures, bavoir et tétine ; tétine imposée (couleur seule modifiable) */
-  var BEBE_OK = ['bon', 'gan', 'cha', 'bav', 'tet', 'cqe', 'bno', 'gno', 'cno', 'dou', 'del'];
+  /* 23 déc (demande utilisateur) : toute la garde-robe actuelle = vêtements de bébé, dès le niveau 1 ; tétine libre */
   function bebe() { var c = window.yamCuisine; return !!(c && c.bebe && c.bebe()); }
-  /* 22 déc : CAT[k].niv = tenue débloquée à ce niveau, avant le stade enfant (ensemble de Noël : niveau 2) */
-  function permis(k) { return !bebe() || BEBE_OK.indexOf(k) >= 0 || (CAT[k].niv || 99) <= window.yamCuisine.niveau(); }
-  function oblig(k) { return k === 'tet' && bebe(); }
-  function stade(t) { if (!bebe()) return t; Object.keys(CAT).forEach(function (k) { if (t[k] && !permis(k)) enlever(t, k); }); if (!t.tet) enfiler(t, 'tet'); return t; }
+  /* CAT[k].niv = futur objet débloqué à ce niveau (cadenas avant) ; sans niv : libre */
+  function permis(k) { return !bebe() || (CAT[k].niv || 1) <= window.yamCuisine.niveau(); }
+  function stade(t) { if (!bebe()) return t; Object.keys(CAT).forEach(function (k) { if (t[k] && !permis(k)) enlever(t, k); }); return window.yamDoudouNuit ? window.yamDoudouNuit(t) : t; }
   window.yamP3dStade = function () { majTenue(); if (panelOpen) renderPanel(); try { document.dispatchEvent(new Event('yam-stade')); } catch (e) {} };   /* niveau connu ou changé (app-cuisine.js) */
-  window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever, permis: permis, oblig: oblig, niv: function (k) { return (CAT[k] && CAT[k].niv) || (window.yamCuisine && window.yamCuisine.enfant) || 3; },
+  window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, enfiler: enfiler, enlever: enlever, permis: permis, niv: function (k) { return (CAT[k] && CAT[k].niv) || (window.yamCuisine && window.yamCuisine.enfant) || 5; },
     lire: function () { return stade(tenueGet()); },
-    ecrire: function (t) { tenueSet(t); majTenue(); if (panelOpen) renderPanel(); } };   /* menu de la Maison (js/app-mascotte.js) */
+    ecrire: function (t) { if (window.yamDoudouNote) window.yamDoudouNote(stade(tenueGet()), t); tenueSet(t); majTenue(); if (panelOpen) renderPanel(); } };   /* menu de la Maison (js/app-mascotte.js) */
   var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, hau_corps: 0, sho_corps: 0, sho_revers: 1, cqe_coque: 0, cqe_coussin: 1, bon_corps: 0, bon_revers: 1, bon_dessous: 2, bon_pompon: 3, bav_bord: 1, bav_lien: 2, bav_piq: 3, tet_corps: 0, tet_bouton: 1, tet_anneau: 2, noe_corps: 0 };   /* bavoir (18 déc) : bavette crème et imprimé fixes, seuls biais et sangle prennent la couleur */   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
   /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
      Par défaut la patate est nue. */
@@ -1731,16 +1729,19 @@
       r.b.parent.getWorldQuaternion(q).invert(); r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(1, 0, 0).applyQuaternion(q), -ECOUTE.pied * u * e));
     });
     var L = S.lache, av = L && L.k && (L.m ? brasH[L.c] && brasH[L.c].b : T.scene.getObjectByName('os_avant' + L.c)); if (!av || !av.parent) return;
+    if (L.c) e *= main1Danse(); if (!e) return;   /* jamais de mouvement ajouté au bras qui tient la tétine */
     av.parent.getWorldQuaternion(q).invert();
     if (L.m) { var g = Math.min(1, f / ECOUTE.acc); av.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0, 0, 1).applyQuaternion(q), (ECOUTE.hBal * sd * (2 * g * g * (3 - 2 * g) - 1) + ECOUTE.hExt * (L.c ? -1 : 1)) * L.k * e)); return; }   /* main en l'air : le bras se balance de gauche à droite, un côté par temps, décalé vers l'extérieur (sinon la main passe derrière l'écouteur) */
     /* main en bas : l'avant-bras bat la mesure avec le pied */ av.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3().fromArray(ECOUTE.mAx).applyQuaternion(q), ECOUTE.mBat * lis(0.08, 0.35) * (1 - lis(0.84, 0.97)) * L.k * e));
   }
   /* Écoute : de temps en temps (premier après mPrem s, puis toutes les mMin à mMin+mVar s) UNE main au hasard lâche le casque, reste mTemps temps
      en bas (pose du mixer) en battant la mesure, ou en l'air (L.m, chacun son tour) en se balançant, puis revient. Seulement quand la pose est complète ; L.k = part lâchée (0..1, lissée). */
+  function main1Danse() { var X = S.tet; return X && X.on ? (X.sol ? 1 - lisse(X.W) : 0) : 1; }   /* part libre de la main de la tétine (0 : elle la tient) */
   function lacher(dt, pret) {
+    var dt2 = !!(S.dou && S.dou.on && S.tet && S.tet.on), libre1 = !dt2 || (main1Danse() === 1 && S.tet.g > 1 + ECOUTE.mDesc + ECOUTE.mTemps * 60 / ECOUTE.bpm + ECOUTE.mMont);   /* doudou + tétine : cette main ne danse que tétine en bouche, main libre, et avec le temps de finir avant de la reprendre */
     var o = ECOUTE, L = S.lache || (S.lache = { c: 1, m: 1, v: 0, t: 0, n: o.mPrem });
-    if (L.t > 0) { L.t -= dt; L.v = Math.min(1, L.v + dt / o.mDesc); if (!pret) L.t = 0; }
-    else { L.v = Math.max(0, L.v - dt / o.mMont); var bf = (S.bT * o.bpm / 60) % 1; if (pret && !L.v && (L.n -= dt) <= 0 && bf > 0.4 && bf < 0.6) { L.c = S.dou && S.dou.on ? 1 : S.tet && S.tet.on ? 0 : Math.random() < 0.5 ? 0 : 1; L.m = L.m ? 0 : 1; L.t = o.mTemps * 60 / o.bpm; L.n = o.mMin + Math.random() * o.mVar; } }   /* départ juste avant un temps (la main arrive dessus), durée en temps ; en bas puis en l'air, chacun son tour */
+    if (L.t > 0) { L.t -= dt; L.v = Math.min(1, L.v + dt / o.mDesc); if (!pret || (dt2 && main1Danse() < 1)) L.t = 0; }
+    else { L.v = Math.max(0, L.v - dt / o.mMont); var bf = (S.bT * o.bpm / 60) % 1; if (pret && !L.v && (L.n -= dt) <= 0 && libre1 && bf > 0.4 && bf < 0.6) { L.c = S.dou && S.dou.on ? 1 : S.tet && S.tet.on ? 0 : Math.random() < 0.5 ? 0 : 1; L.m = L.m ? 0 : 1; L.t = o.mTemps * 60 / o.bpm; L.n = o.mMin + Math.random() * o.mVar; } }   /* départ juste avant un temps (la main arrive dessus), durée en temps ; en bas puis en l'air, chacun son tour */
     if (!pret && !L.v) L.n = o.mPrem;
     L.k = L.v * L.v * (3 - 2 * L.v); return L;
   }
@@ -2313,7 +2314,7 @@
       if (!s.mb || s.mb.k || (s.jb && s.jb.k) || s.aG || s.acts.salut || !gestePret()) { if (++n < CONSOLE.essais) setTimeout(bras, 150); return; }
       jouer('calin');
     })();
-    setTimeout(function () { if (s.tenir === 'expr_sourire') s.tenir = null; }, CONSOLE.duree);
+    setTimeout(function () { if (s.tenir === 'expr_sourire') s.tenir = TENUE[s.hum] || null; }, CONSOLE.duree);   /* bébé réclame encore son doudou : redevient triste */
   }
   var SAUTS = 4, SAUT_PAUSE = 0.12, BRAS_T = 1.02;   /* fête : 4 sauts (3,1 s ; la fête dure 5 s), 0,12 s au sol entre deux ; pose des bras prise dans le salut à 1,02 s */
   function fete() {   /* jauge au maximum (fête de js/app-mascotte.js) : 4 sauts de joie enchaînés, les deux bras levés ; le visage de joie est tenu par l'humeur « content » */
