@@ -121,6 +121,10 @@
   };
   window.mascotteReunis = function () { fete(); };   /* les deux morceaux de cœur viennent de se réunir */
 
+  window.mascotteBravo = function () {   /* cœur envoyé, ma moitié pleine (js/app-coeurs.js) ; pendant la fête, rien : elle applaudit déjà à la fin (fete, js/app-patate3d.js) */
+    if (Date.now() >= feteUntil && window.yamP3d && window.yamP3d.applaudir) window.yamP3d.applaudir(true);
+  };
+
   var rtDone = false;
   function listen() {
     var cid = coupleId();

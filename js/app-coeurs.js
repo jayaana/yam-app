@@ -14,7 +14,7 @@
   var $ = function (i) { return document.getElementById(i); };
 
   /* ---------- état : niveaux n[] au moment t, fin du bonus, cœurs du jour ---------- */
-  var E = null, decal = 0, cle = '', attente = 0, envoi = false, minuteur = null, absent = false, haut = null, dernierLu = 0, essaiApres = 0;
+  var E = null, decal = 0, cle = '', attente = 0, envoi = false, minuteur = null, absent = false, dernierLu = 0, essaiApres = 0;
   function maintenant() { return Date.now() + decal; }
   function cid() { var u = (typeof yamGetUser === 'function') ? yamGetUser() : null; return u ? u.couple_id : null; }
   function role() { var u = (typeof yamGetUser === 'function') ? yamGetUser() : null; return u ? ROLES.indexOf(u.role) : -1; }
@@ -235,9 +235,8 @@
     niveau: function () { charge(); var n = calc().n; return (n[0] + n[1]) / 2; },   /* humeur = moyenne des deux moitiés */
     toucher: function () {
       var i = role(); if (i < 0 || !charge()) return;
-      var av = calc().n[i]; if (haut === null || av < 90) haut = av >= 90;   /* haut : le sommet de MA moitié est déjà fêté (elle baisse sans cesse : 100 -> 99,9 -> 100 à chaque cœur) */
       ajoute(i, 1); var ap = calc();
-      if (!haut && ap.n[i] >= 99.5) { haut = true; if (!ap.fin && window.yamP3d && window.yamP3d.applaudir) window.yamP3d.applaudir(); }   /* les deux moitiés réunies : la fête à la place */
+      if (ap.n[i] >= 99.5 && (!ap.fin || (plein && !union)) && window.mascotteBravo) window.mascotteBravo();   /* ma moitié est pleine : saut puis applaudissements, à chaque cœur ; les deux se réunissent : la fête d'abord */
       if (!absent) attente++; if (T) bat(i);
       clearTimeout(minuteur); minuteur = setTimeout(envoyer, 1200);
     },

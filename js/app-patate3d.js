@@ -1192,7 +1192,15 @@
     b0: { z: 0.527, y: 0.294, x: -0.252, av: -0.494, ay: 0.02, kb: 1.7, ka: 2.75, eb: 1.1, ea: 1.2, dep: [0.015, -0.07, -0.045], doigts: [-0.4, 0.25, 0.85], paume: [-1, 0.2, -0.4], ep: [0, 0.5], eh: 1.15, po: 0.2, fi: 0.16, serre: 0, plie: 0.1, pouce: 0.7, mz: 0, my: -0.03, oy: 0.42, tab: null },
     b1: { z: 0.527, y: 0.294, x: -0.252, av: -0.494, ay: 0.02, kb: 1.7, ka: 2.75, eb: 1.1, ea: 1.2, dep: [0.015, -0.07, -0.045], doigts: [-0.4, 0.25, 0.85], paume: [-1, 0.2, -0.4], ep: [0, 0.5], eh: 1.15, po: 0.2, fi: 0.16, serre: 0, plie: 0.1, pouce: 0.7, mz: 0, my: -0.03, oy: 0.42, tab: null } };   /* b1 = copie exacte de b0 : bras parfaitement symétriques (demande utilisateur) ; changer les deux ensemble */
   /* colle : part du mouvement où les mains restent jointes (sinon, à cette vitesse, on ne voit pas le coup) */
-  function applaudir() { if (S && !S.dead && !(S.mb && S.mb.k === 6)) BRAVO.veut = Date.now() + BRAVO.attente; }   /* demandé : joué dès que les mains sont libres (mainsMaj), oublié sinon */
+  function bravoFin() {   /* arrêt en douceur : on passe à la descente des bras, depuis la hauteur où ils sont ; ph : le battement continue sans saut de pose */
+    var J = S.mb, o = MAINS[6], t; if (!J || J.k !== 6) return;
+    t = o.d - o.e * Math.min(1, J.t / o.e); if (t > J.t) { J.ph = (J.ph || 0) + J.t - t; J.t = t; }
+  }
+  function applaudir(encore) {   /* encore (cœur envoyé, ma moitié déjà pleine) : elle s'interrompt, resaute, puis applaudit de nouveau ; cœurs à la suite = seulement des sauts, applaudissements à la fin */
+    if (!S || S.dead) return; var en = S.mb && S.mb.k === 6; if (en && !encore) return;
+    BRAVO.veut = Date.now() + BRAVO.attente;
+    if (en && !S.assis && S.saut === -1) { bravoFin(); S.saut = 0; }
+  }   /* demandé : joué dès que les mains sont libres (mainsMaj), oublié sinon */
   function frotPrep(R) {   /* bras 1 ; le bras 0 est son miroir */
     R = R || FROT;
     var TH = T.THREE, V = TH.Vector3, Q = TH.Quaternion, os = {}, noms = ['os_bras1', 'os_avant1', 'os_main1'], sv; if (!tetRest || noms.some(function (n) { return !tetRest[n]; })) return;
@@ -1256,8 +1264,8 @@
     var dents = T.dents || (T.dents = T.root.getObjectByName('bouche_dents')), db = !!S.acts.expr_bravo; if (dents && db !== !!S.dB) { S.dB = db; dents.visible = !db; }
     var J = S.mb, o = J && MAINS[J.k], cl = T.clips.clignement; if (!o || !(o.yeux || o.bravo) || !cl) { if (S.bU) CACHE.b.forEach(function (b) { if (b && b.material) b.material.transparent = false; }); S.yE = S.bU = null; doigtsMaj(null); if (T.choc) T.choc.visible = false; if (S.yT) eRest.forEach(function (r) { r.b.scale.set(1, 1, 1); }); S.yT = false; if (S.yA) { S.yA.stop(); S.yA = null; } if (S.yO) { S.yO = false; frotOmbre(0); } return; }
     var RR = o.bravo ? [BRAVO.b0, BRAVO.b1] : [FROT, FROT]; RR.forEach(function (R) { if (!R.tab) frotPrep(R); }); if (!RR[0].tab || !RR[1].tab) return; S.yT = true;
-    var u = mainsU(J, o) * (S.aT ? 1 : S.dW || 0), a = 2 * Math.PI * J.t / o.f, cx = o.bravo ? BRAVO.jeu + (1 - BRAVO.jeu) * Math.max(0, Math.abs(Math.sin(a / 2)) - BRAVO.colle) / (1 - BRAVO.colle) : Math.cos(a), cy = o.bravo ? 0 : Math.sin(a), Q = T.THREE.Quaternion, noms = ['os_bras', 'os_avant', 'os_main'];
-    S.yE = [J.c === 1 ? 0 : u * (1 - lisse(S.aG)), J.c === 0 || (o.yeux && S.tet && S.tet.on) ? 0 : u]; doigtsMaj(o.bravo ? RR : null, S.yE); S.bU = o.bravo ? S.yE.map(function (e) { return e * BRAVO.uni; }) : null; CACHE.b.forEach(function (b, c) { if (b && b.material) b.material.transparent = !!(S.bU && S.bU[c]); }); if (o.bravo) chocMaj(Math.min(S.yE[0], S.yE[1]), J.t, o.f); else if (T.choc) T.choc.visible = false;
+    var u = mainsU(J, o) * (S.aT ? 1 : S.dW || 0), a = 2 * Math.PI * (J.t + (o.bravo ? J.ph || 0 : 0)) / o.f, cx = o.bravo ? BRAVO.jeu + (1 - BRAVO.jeu) * Math.max(0, Math.abs(Math.sin(a / 2)) - BRAVO.colle) / (1 - BRAVO.colle) : Math.cos(a), cy = o.bravo ? 0 : Math.sin(a), Q = T.THREE.Quaternion, noms = ['os_bras', 'os_avant', 'os_main'];
+    S.yE = [J.c === 1 ? 0 : u * (1 - lisse(S.aG)), J.c === 0 || (o.yeux && S.tet && S.tet.on) ? 0 : u]; doigtsMaj(o.bravo ? RR : null, S.yE); S.bU = o.bravo ? S.yE.map(function (e) { return e * BRAVO.uni; }) : null; CACHE.b.forEach(function (b, c) { if (b && b.material) b.material.transparent = !!(S.bU && S.bU[c]); }); if (o.bravo) chocMaj(Math.min(S.yE[0], S.yE[1]), J.t + (J.ph || 0), o.f); else if (T.choc) T.choc.visible = false;
     eRest.forEach(function (r) {
       var j = noms.indexOf(r.b.name.slice(0, -1)), e = S.yE[r.c], s = r.c ? 1 : -1; if (j < 0) { if (e && o.bravo && RR[r.c].pouce) r.b.quaternion.premultiply(new Q().setFromAxisAngle(new T.THREE.Vector3(1, 0, 0), -RR[r.c].pouce * e)); return; } if (!e) { r.b.scale.set(1, 1, 1); return; }
       var R = RR[r.c], P = R.tab, P2 = P[2] || P[0];
@@ -1472,7 +1480,7 @@
     var pris = S.aG || S.acts.salut || S.att;   /* coucou en cours ou qui attend : seule l'autre main (1) peut faire un petit geste */
     if (BRAVO.veut) {   /* applaudir : il faut les deux mains */
       if (Date.now() > BRAVO.veut || tristeTenue()) BRAVO.veut = 0;
-      else { if (BRAVO.veut - Date.now() > BRAVO.attente - BRAVO.delai) return; if (S.tet && S.tet.on && S.tet.t < 1) { S.tet.g = Math.max(S.tet.g, 1.5); return; } if (pris) return; BRAVO.veut = 0; J.k = 6; J.t = 0; J.d = !S.assis; J.c = 2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }
+      else { if (BRAVO.veut - Date.now() > BRAVO.attente - BRAVO.delai) return; if (S.tet && S.tet.on && S.tet.t < 1) { S.tet.g = Math.max(S.tet.g, 1.5); return; } if (pris) return; BRAVO.veut = 0; J.k = 6; J.t = 0; J.ph = 0; J.d = !S.assis; J.c = 2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }
     }
     if (FROT.veut || (tristeTenue() ? (J.y = (J.y == null ? FROT.prem : J.y) - dt) <= 0 : (J.y = null, false))) {   /* triste : une ou deux mains selon ce qui est libre (coucou = main 0, tétine = main 1) */
       var tp = !!(S.tet && S.tet.on); if (pris && tp) return;
@@ -2162,6 +2170,7 @@
   var SAUTS = 4, SAUT_PAUSE = 0.12, BRAS_T = 1.02;   /* fête : 4 sauts (3,1 s ; la fête dure 5 s), 0,12 s au sol entre deux ; pose des bras prise dans le salut à 1,02 s */
   function fete() {   /* jauge au maximum (fête de js/app-mascotte.js) : 4 sauts de joie enchaînés, les deux bras levés ; le visage de joie est tenu par l'humeur « content » */
     if (!S || S.dead || !T || S.hum === 'triste' || enEcoute() || S.eT) return;   /* pas de bras levés pendant l'écoute */
+    bravoFin(); BRAVO.veut = Date.now() + BRAVO.attente;   /* la fête d'abord, puis elle applaudit dès que ses bras sont redescendus */
     if (S.assis) { visageJoie(); return; }
     var a = S.acts.salut; if (a) { a.stop(); delete S.acts.salut; S.actifs = S.actifs.filter(function (x) { return x !== 'salut'; }); }   /* le salut bouge les mêmes bras */
     if (S.acts.bras_haut) return;
