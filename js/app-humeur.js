@@ -4,9 +4,9 @@
 (function () {
   'use strict';
   var MAL = ['😔', '🥺', '😴', '😤'];
-  var TEMPS = { attente: 800, triste: 4000, moi: 7500 };   /* ms ; moi : le temps qu'elle se frotte les yeux une fois */
+  var TEMPS = { attente: 800, triste: 4000, moi: 7500 };   /* ms ; moi : attente au plus, si elle ne se frotte pas les yeux */
   var OEIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.2 5 12 5s10.5 7 10.5 7S18.8 19 12 19 1.5 12 1.5 12z"/><circle class="hu-iris" cx="12" cy="12" r="3.9"/><circle class="hu-point" cx="13.4" cy="10.6" r="1.2"/><path class="hu-coche" d="M5 12.5l4.8 4.8L19 7.5"/></svg>';
-  var vue = '', envoi = 0, enCours = false, jouee = '', triste = false, jusqua = 0;
+  var vue = '', envoi = 0, enCours = false, jouee = '', triste = false, avecMoi = false, minuteur = 0;
 
   function role() { var u = (typeof yamGetUser === 'function') ? yamGetUser() : null; return u ? u.role : null; }
   function carte(r) { return document.getElementById(r === 'girl' ? 'homeMoodElle' : 'homeMoodLui'); }
@@ -64,13 +64,17 @@
       triste = false; mascotteSync(); window.yamP3d.consoler();
     }, TEMPS.attente + TEMPS.triste);
   }
-  function ecrite(e) {   /* je viens d'enregistrer MON humeur (js/app-account.js) : elle applaudit, ou elle est triste avec moi */
-    if (MAL.indexOf(e) < 0) { jusqua = 0; mascotteSync(); if (window.yamP3d && window.yamP3d.applaudir) window.yamP3d.applaudir(); return; }
-    jusqua = Date.now() + TEMPS.moi; mascotteSync(); setTimeout(mascotteSync, TEMPS.moi + 50);
+  function ecrite(e) {   /* je viens d'enregistrer MON humeur (js/app-account.js) : elle applaudit, ou elle est triste avec moi puis me console (même suite que tour) */
+    clearTimeout(minuteur); var P = window.yamP3d, t0 = Date.now(), vu = false; avecMoi = MAL.indexOf(e) >= 0; mascotteSync();
+    if (!avecMoi) { if (P && P.applaudir) P.applaudir(); return; }
+    (function fin() {   /* après s'être frotté les yeux une fois : sourire et câlin */
+      var f = !!(P && P.frotte && P.frotte()), t = Date.now() - t0; vu = vu || f;
+      if (f || t < (vu ? TEMPS.triste : TEMPS.moi)) { minuteur = setTimeout(fin, 100); return; }
+      avecMoi = false; mascotteSync(); if (!triste && P && P.consoler) P.consoler();
+    })();
   }
   window.yamHumeur = { maj: maj, tour: tour, ecrite: ecrite, triste: function () {
-    if (jusqua && Date.now() >= jusqua && !(window.yamP3d && window.yamP3d.frotte && window.yamP3d.frotte())) jusqua = 0;   /* elle finit de se frotter les yeux avant de redevenir gaie */
-    return triste || !!jusqua;
+    return triste || avecMoi;
   } };
 
   document.addEventListener('visibilitychange', function () { if (document.hidden) jouee = ''; });   /* retour dans l'appli = nouvelle ouverture */
