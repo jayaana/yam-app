@@ -4,9 +4,9 @@
 (function () {
   'use strict';
   var MAL = ['😔', '🥺', '😴', '😤'];
-  var TEMPS = { attente: 800, triste: 4000 };   /* ms */
+  var TEMPS = { attente: 800, triste: 4000, moi: 7500 };   /* ms ; moi : le temps qu'elle se frotte les yeux une fois */
   var OEIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.2 5 12 5s10.5 7 10.5 7S18.8 19 12 19 1.5 12 1.5 12z"/><circle class="hu-iris" cx="12" cy="12" r="3.9"/><circle class="hu-point" cx="13.4" cy="10.6" r="1.2"/><path class="hu-coche" d="M5 12.5l4.8 4.8L19 7.5"/></svg>';
-  var vue = '', envoi = 0, enCours = false, jouee = '', triste = false;
+  var vue = '', envoi = 0, enCours = false, jouee = '', triste = false, jusqua = 0;
 
   function role() { var u = (typeof yamGetUser === 'function') ? yamGetUser() : null; return u ? u.role : null; }
   function carte(r) { return document.getElementById(r === 'girl' ? 'homeMoodElle' : 'homeMoodLui'); }
@@ -61,7 +61,14 @@
     setTimeout(function () { triste = true; mascotteSync(); }, TEMPS.attente);
     setTimeout(function () { triste = false; mascotteSync(); window.yamP3d.consoler(); }, TEMPS.attente + TEMPS.triste);
   }
-  window.yamHumeur = { maj: maj, tour: tour, triste: function () { return triste; } };
+  function ecrite(e) {   /* je viens d'enregistrer MON humeur (js/app-account.js) : elle applaudit, ou elle est triste avec moi */
+    if (MAL.indexOf(e) < 0) { jusqua = 0; mascotteSync(); if (window.yamP3d && window.yamP3d.applaudir) window.yamP3d.applaudir(); return; }
+    jusqua = Date.now() + TEMPS.moi; mascotteSync(); setTimeout(mascotteSync, TEMPS.moi + 50);
+  }
+  window.yamHumeur = { maj: maj, tour: tour, ecrite: ecrite, triste: function () {
+    if (jusqua && Date.now() >= jusqua && !(window.yamP3d && window.yamP3d.frotte && window.yamP3d.frotte())) jusqua = 0;   /* elle finit de se frotter les yeux avant de redevenir gaie */
+    return triste || !!jusqua;
+  } };
 
   document.addEventListener('visibilitychange', function () { if (document.hidden) jouee = ''; });   /* retour dans l'appli = nouvelle ouverture */
   document.addEventListener('DOMContentLoaded', function () {

@@ -718,7 +718,7 @@
     }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
-    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, frotter: frotter, applaudir: applaudir };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
+    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, frotter: frotter, frotte: function () { return !!(S && !S.dead && S.mb && S.mb.k === 5); }, applaudir: applaudir };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
     (function boucle(now) {
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
