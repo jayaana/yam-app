@@ -1509,7 +1509,7 @@
     2: { pose: [-1, -0.32, -1.5, -0.28, 0.75, -0.7], osc: [0, 0, 0, 0, 0, 0.5] },
     3: { pose: [-0.1, 0.43, 0.05, 0.07, 0.15, -0.4], osc: [0, 0.08, 0, 0.1, 0, 0] },
     cuisse: -0.6, genou: 0.1, pied: 0.1, tape: -0.4, pointe: 0.35, haut: 0.026 };
-  function gestePret() { return S.assis ? S.aT === 1 && !S.mange : !S.aT && S.dW === 1; }
+  function gestePret() { return S.acts.calin ? false : S.assis ? S.aT === 1 && !S.mange : !S.aT && S.dW === 1; }
   function deboutLibre() { return S.saut === -1 && !S.faim && !S.fT && !S.eT && !enEcoute() && !S.mange && !['course', 'accroupi', 'calin', 'bras_haut'].some(function (n) { return S.acts[n]; }); }
   function deboutMaj(dt) {
     if (S.dW == null) S.dW = 1; S.dW = deboutLibre() ? Math.min(1, S.dW + dt / DEBOUT.fondu) : Math.max(0, S.dW - dt / DEBOUT.fondu);
@@ -1547,8 +1547,10 @@
     var TH = T.THREE, A = v * v * (3 - 2 * v), q = new TH.Quaternion(), X = new TH.Vector3(1, 0, 0), Y = new TH.Vector3(0, 1, 0), Z = new TH.Vector3(0, 0, 1), o = ASSISE;
     var sa = S.acts.salut, dehors = sa && sa.time < sa.getClip().duration - ASSISE.geste;   /* salut : la main gauche quitte la cuisse, fait coucou, puis y revient */
     S.aG = dehors ? Math.min(1, (S.aG || 0) + dt / ASSISE.geste) : Math.max(0, (S.aG || 0) - dt / ASSISE.geste);
-    var B = A * (1 - lisse(S.aG)), tet = !!(S.tet && S.tet.on);
-    function part(n) { return /^os_(bras|avant|main)0$/.test(n) ? B : A; }
+    var ca = S.acts.calin, caD = ca && ca.time < ca.getClip().duration - ASSISE.geste;   /* câlin : les deux mains quittent les cuisses, puis y reviennent */
+    S.cG = caD ? Math.min(1, (S.cG || 0) + dt / ASSISE.geste) : Math.max(0, (S.cG || 0) - dt / ASSISE.geste);
+    var C = A * (1 - lisse(S.cG)), B = C * (1 - lisse(S.aG)), tet = !!(S.tet && S.tet.on);
+    function part(n) { return /^os_(bras|avant|main)0$/.test(n) ? B : /^os_(bras|avant|main)1$/.test(n) ? C : A; }
     function tourne(n, ax, ang) {
       var r = aRest.filter(function (x) { return x.n === n; })[0]; if (!r || !r.b.parent) return;
       r.b.parent.getWorldQuaternion(q).invert(); r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(ax.clone().applyQuaternion(q), ang * part(n)));
@@ -2042,7 +2044,7 @@
   function jouer(nom, manuel) {
     if (!T || !T.clips[nom]) return;
     if (S.acts[nom]) return;
-    if (S.assis && /^(course|accroupi|calin|bras_haut)$/.test(nom)) return;   /* assise : pas de course ni de saut ; le salut reste (main gauche) */
+    if (S.assis && /^(course|accroupi|bras_haut)$/.test(nom)) return;   /* assise : pas de course ni de saut ; le salut (main gauche) et le câlin (deux bras) restent */
     var anc = [];
     if (/^expr_/.test(nom)) S.actifs.filter(function (n) { return n !== nom && /^expr_/.test(n); }).forEach(function (n) {   /* une expression remplace la précédente : sinon les deux s'additionnaient (colère + joie = bouche triste ET bouche qui rit) */
       var o = S.acts[n]; delete S.acts[n]; S.actifs = S.actifs.filter(function (x) { return x !== n; }); if (o._aide) { o._aide.stop(); o._aide = null; } anc.push(o);
@@ -2152,7 +2154,7 @@
     if (S.saut === -1 && !S.assis && !(S.mb && S.mb.k === 6)) S.saut = 0;   /* pas de saut pendant qu'elle applaudit ; assise : le visage seulement */
     if (S.hum === 'repos') visageJoie();
   }
-  /* L'autre va mal (js/app-humeur.js), après le visage triste : sourire tenu et bras ouverts une fois (geste 3 de MAINS). Fondu direct triste -> sourire :
+  /* L'autre va mal (js/app-humeur.js), après le visage triste : sourire tenu et câlin d'origine du modèle une fois (clip « calin » : paumes vers nous, bras tendus vers l'avant ; PAS le geste 3 de MAINS, mains de dos = « ailes d'oiseau », refusé). Fondu direct triste -> sourire :
      les bras ne s'ouvrent jamais sur un visage triste ; ils attendent la fin d'un geste en cours (sinon saut de pose). Faim, musique, repas et fête passent avant ; tétine en bouche : elle redescend d'abord. */
   var CONSOLE = { duree: 4000, essais: 20 };
   function consoler(e) {   /* e : essais pendant que la tétine redescend */
@@ -2163,7 +2165,7 @@
     (function bras() {
       if (S !== s || s.dead || s.tenir !== 'expr_sourire' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
       if (!s.mb || s.mb.k || (s.jb && s.jb.k) || s.aG || s.acts.salut || !gestePret()) { if (++n < CONSOLE.essais) setTimeout(bras, 150); return; }
-      s.mb.k = 3; s.mb.t = 0; s.mb.d = !s.assis; s.mb.c = 0;
+      jouer('calin');
     })();
     setTimeout(function () { if (s.tenir === 'expr_sourire') s.tenir = null; }, CONSOLE.duree);
   }
@@ -2202,7 +2204,7 @@
     every(6000, 7400, expression);
     function coucou() {   /* assise : attend la fin d'un geste qui prend sa main (il le coupait), puis MAINS.avant s ; jambes et autre main restent libres (demande utilisateur) */
       if (!S || S.dead) return;
-      S.att = !!(S.mb && (mainCoucou(S.mb) || S.mb.r < MAINS.avant)); if (S.att) { S.timers.push(setTimeout(coucou, 400)); return; }
+      S.att = !!(S.acts.calin || S.mb && (mainCoucou(S.mb) || S.mb.r < MAINS.avant)); if (S.att) { S.timers.push(setTimeout(coucou, 400)); return; }
       if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT ) jouer('salut');
     }
     every(34000, 46000, coucou);   /* salut : aussi pendant une expression (il ne bouge que le corps) ; triste : ralenti avec le reste */

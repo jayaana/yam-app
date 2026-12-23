@@ -59,7 +59,10 @@
     var r = aVoir(); if (!r || MAL.indexOf(r.emoji) < 0 || jouee === cle(r) || !window.yamP3d || !window.yamP3d.consoler) return;
     jouee = cle(r);
     setTimeout(function () { triste = true; mascotteSync(); }, TEMPS.attente);
-    setTimeout(function () { triste = false; mascotteSync(); window.yamP3d.consoler(); }, TEMPS.attente + TEMPS.triste);
+    setTimeout(function fin() {   /* elle finit de se frotter les yeux avant de sourire et d'ouvrir les bras */
+      if (window.yamP3d.frotte && window.yamP3d.frotte()) { setTimeout(fin, 100); return; }
+      triste = false; mascotteSync(); window.yamP3d.consoler();
+    }, TEMPS.attente + TEMPS.triste);
   }
   function ecrite(e) {   /* je viens d'enregistrer MON humeur (js/app-account.js) : elle applaudit, ou elle est triste avec moi */
     if (MAL.indexOf(e) < 0) { jusqua = 0; mascotteSync(); if (window.yamP3d && window.yamP3d.applaudir) window.yamP3d.applaudir(); return; }
