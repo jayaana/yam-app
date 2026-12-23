@@ -9,7 +9,7 @@
   'use strict';
   var C = 100, R = 92, D0 = 26, K = .45, RETRAIT = 8, DEBUT = 50;   /* DEBUT : le morceau de cœur est invisible à 5/10, visible dès 6/10 */
   var PALIERS = [10, 50, 100, 200, 500], ROLES = ['girl', 'boy'];
-  var HEURE = 3600000, VIDE = 12 * HEURE, BONUS = HEURE, APRES = 90, REUNIS = 91, ALERTE = 10 * 60000, TOUS = 20000;
+  var HEURE = 3600000, VIDE = 12 * HEURE, BONUS = HEURE, APRES = 90, REVEIL = 25, REUNIS = 91, ALERTE = 10 * 60000, TOUS = 20000;
   /* REUNIS : 10 cœurs chacun suffisent même si l'autre a rempli sa moitié depuis un moment (elle baisse sans cesse, jamais 100 pile à deux) ; 9 cœurs ne suffisent pas */
   var $ = function (i) { return document.getElementById(i); };
 
@@ -19,16 +19,15 @@
   function cid() { var u = (typeof yamGetUser === 'function') ? yamGetUser() : null; return u ? u.couple_id : null; }
   function role() { var u = (typeof yamGetUser === 'function') ? yamGetUser() : null; return u ? ROLES.indexOf(u.role) : -1; }
   function jour(t) { var d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function eveil(a, b) {   /* ms éveillées (8 h - 22 h) entre deux instants */
-    if (b <= a) return 0;
-    if (b - a > 4 * 86400000) return VIDE;
-    var s = 0, d = new Date(a); d.setHours(0, 0, 0, 0);
-    while (d.getTime() < b) {
-      var x = new Date(d), y = new Date(d); x.setHours(8); y.setHours(22);
-      s += Math.max(0, Math.min(b, y.getTime()) - Math.max(a, x.getTime()));
-      d.setDate(d.getDate() + 1);
+  function baisse(v, a, b) {   /* niveau v à l'instant a -> à l'instant b. Jour (8 h - 22 h) : de 100 à 0 en 12 h ; nuit : descend doucement jusqu'à REVEIL à 8 h, jamais plus bas. Même calcul que patate_baisse (serveur) et app-cuisine.js */
+    if (b - a > 10 * 86400000) return 0;
+    while (a < b) {
+      var d = new Date(a), h = d.getHours(), jr = h >= 8 && h < 22, f = new Date(a); if (h >= 22) f.setDate(f.getDate() + 1); f.setHours(jr ? 22 : 8, 0, 0, 0);
+      var s = Math.min(b, f.getTime());
+      if (jr) v = Math.max(0, v - (s - a) / VIDE * 100); else if (v > REVEIL) v += (REVEIL - v) * (s - a) / (f.getTime() - a);
+      a = s;
     }
-    return s;
+    return Math.max(0, v);
   }
   function charge() {   /* copie locale, rangée par couple */
     var c = cid(); if (!c || cle === 'yam_coeurs_' + c) return !!c;
@@ -43,8 +42,8 @@
     if (!E) return { n: [50, 50], fin: 0, nb: [0, 0] };
     var nb = E.j === jour(t) ? E.nb : [0, 0];
     if (E.fin && E.fin > t) return { n: [100, 100], fin: E.fin, nb: nb };
-    var n = E.fin ? [APRES, APRES] : E.n, b = eveil(E.fin || E.t, t) / VIDE * 100;
-    return { n: n.map(function (v) { return Math.max(0, v - b); }), fin: 0, nb: nb };
+    var n = E.fin ? [APRES, APRES] : E.n, de = E.fin || E.t;
+    return { n: n.map(function (v) { return baisse(v, de, t); }), fin: 0, nb: nb };
   }
   function pose(s) { var t = maintenant(); E = { n: s.n, fin: s.fin, nb: s.nb, t: t, j: jour(t) }; garde(); }
   function ajoute(i, n) {

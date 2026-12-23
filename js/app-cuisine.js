@@ -200,17 +200,23 @@
   var fmt = null, fmtTz = '';
   function heure(t) {
     var tz = (etat && etat.fuseau) || 'Europe/Paris';
-    if (tz !== fmtTz) { fmtTz = tz; fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: tz }); }
+    if (tz !== fmtTz) { fmtTz = tz; fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: tz }); }
     return parseInt(fmt.format(new Date(t)), 10);
   }
   function nuit() { var h = heure(maintenant()); return h >= 22 || h < 8; }
   var choixNuit = false;   /* vrai quand le thème a été changé à la main pendant la nuit : il l'emporte alors sur le sombre d'office */
-  function faim() {   /* faim du serveur, vidée depuis : 100 en 12 h éveillées, gelée la nuit */
+  var REVEIL = 25;   /* faim au réveil (8 h) : la nuit, elle descend doucement jusque-là, jamais plus bas. Même calcul que patate_baisse (serveur) et app-coeurs.js */
+  function faim() {   /* faim du serveur, vidée depuis : 100 en 12 h le jour (8 h - 22 h) */
     if (!etat) return 0;
-    var fin = maintenant(), pas = 300000, t = etat.t, eveil = 0;
+    var fin = maintenant(), t = etat.t, v = etat.faim;
     if (fin - t > 3 * 86400000) return 0;
-    while (t < fin) { var d = Math.min(pas, fin - t), h = heure(t); if (h >= 8 && h < 22) eveil += d; t += d; }
-    return Math.max(0, etat.faim - eveil / 3600000 * 100 / 12);
+    while (t < fin) {   /* par bouts d'une heure au plus (changement d'heure) */
+      var h = heure(t), m = h * 60 + parseInt(fmt.format(new Date(t)).slice(3), 10), jour = h >= 8 && h < 22;
+      var reste = ((jour ? 1320 : h < 8 ? 480 : 1920) - m) * 60000 - t % 60000, d = Math.min(reste, 3600000, fin - t);
+      if (jour) v = Math.max(0, v - d / 3600000 * 100 / 12); else if (v > REVEIL) v += (REVEIL - v) * d / reste;
+      t += d;
+    }
+    return Math.max(0, v);
   }
 
   /* ---------- serveur ---------- */
