@@ -67,11 +67,12 @@ function evol(n) { return '<div class="evol"><div><img class="des" loading="lazy
 var PIECE2 = [['fenC', 84, 318], ['horC', 196, 288], ['boules', 310, 296], ['etaC', 83, 377], ['tapT', 196, 600], ['planC', 83, 497], ['mieC', 55, 418], ['tabC', 292, 497], ['corb', 292, 421], ['tabouC', 46, 625], ['pan2', 332, 625]];
 var PIECE = [['fenetre', 84, 318], ['horloge', 196, 288], ['lampe', 310, 294], ['etagere', 83, 372], ['tapis', 196, 600], ['plan', 83, 497], ['miel', 55, 418], ['table', 310, 497]];
 var MAJ = [
-  { m: 'Décembre', d: '23 décembre', g: 1, t: 'La mise à jour de Noël', r: 'Tenue de Noël, sapin, sièges, jauge à deux et humeur de l\'autre.',
+  { m: 'Décembre', d: '23 décembre', g: 1, t: 'La mise à jour de Noël', r: 'Tenue de Noël, doudous, sapin, sièges, jauge à deux et humeur de l\'autre.',
     img: pan('neige', flocons + o('sapin', 17, 34, 118) + o('cadeaux', 84, 22, 92) + p('noelSalut', 50, 6, 214)),
-    intro: 'Noël arrive chez la patate, elle peut enfin s\'asseoir, et l\'Accueil vous rapproche un peu plus.',
+    intro: 'Noël arrive chez la patate, elle a ses doudous, elle peut enfin s\'asseoir, et l\'Accueil vous rapproche un peu plus.',
     blocs: [
       ['La tenue de Noël', 'Un ensemble rouge, des moufles, des bottes et un bonnet sont dans sa garde-robe. Quand elle porte l\'ensemble, il neige sur l\'Accueil. Disponible à partir du niveau 2.', haute(250, '', pan('neige', flocons + p('noelHabille*', 50, 6, 250))) + haute(110, '', etal(4, ['noe', 'gno', 'cno', 'bno']))],
+      ['Les doudous', 'Un ourson et un éléphant, bleu ou rose. Elle serre son doudou contre elle, le berce et le garde quand elle s\'assoit. Son autre main peut tenir la tétine. Ils sont dans sa garde-robe, rubrique « Autre ».', haute(170, '', etal(3, ['douO', 'delB', 'delR'])) + haute(250, 'd2', pan('rose', p('doudouTetine', 25, 0, 232)) + pan('accueil', p('doudouAssis', 76, 0, 232)))],
       ['Le sapin et les cadeaux', 'Deux décorations à poser sur le sol de la cuisine. Les guirlandes du sapin clignotent. Elles sont dans « Objets », onglet Premium.', haute(300, '', kit(.905, 0, 325, PIECE.concat([['cadeaux', 62, 625], ['sapin', 326, 625], ['yam', 'noelSapin', 190, 612]])))],
       ['La patate s\'assoit', 'Pose un pouf, un fauteuil ou un tabouret dans la cuisine, puis touche-le : elle s\'y installe. Elle mange assise, et vous la voyez à la même place sur vos deux téléphones.', haute(240, '', kit(1.25, 55, 450, [['tapis', 196, 610], ['pouf', 62, 612], ['tabouret', 325, 612], ['rose', 196.5, 625], ['assis', 'noelAssis', 196.5, 625]]))],
       ['Décorer la cuisine', 'De nouveaux tapis, lampes, étagères, horloges et tableaux, et des petits objets à poser sur le plan de travail.', haute(230, '', vitrine('', cu(['tapis-berbere|l2', 'tapis-citron|l2', 'lampe-corolle', 'lampe-globes', 'horloge-coeur', 'tableau-fleurs', 'etagere-grande|l2', 'vase-fleurs', 'boite-biscuits'])))],
