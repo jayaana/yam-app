@@ -12,7 +12,7 @@
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz', shoN: 'assets/patate3d/short-nu-h45.glb.gz', cqe: 'assets/patate3d/casque.glb.gz', bon: 'assets/patate3d/bonnet.glb.gz', bav: 'assets/patate3d/bavoir.glb.gz', tet: 'assets/patate3d/tetine.glb.gz', noe: 'assets/patate3d/noel-v1.glb.gz', gno: 'assets/patate3d/gants-noel-v1.glb.gz', bno: 'assets/patate3d/bonnet-noel-v1.glb.gz', cno: 'assets/patate3d/chaussures-noel-v1.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz', shoN: 'assets/patate3d/short-nu-h45.glb.gz', cqe: 'assets/patate3d/casque.glb.gz', bon: 'assets/patate3d/bonnet.glb.gz', bav: 'assets/patate3d/bavoir.glb.gz', tet: 'assets/patate3d/tetine.glb.gz', noe: 'assets/patate3d/noel-v1.glb.gz', gno: 'assets/patate3d/gants-noel-v1.glb.gz', bno: 'assets/patate3d/bonnet-noel-v1.glb.gz', cno: 'assets/patate3d/chaussures-noel-v1.glb.gz', dou: 'assets/patate3d/ourson-v1.glb.gz', del: 'assets/patate3d/elephant-v1.glb.gz', deR: 'assets/patate3d/elephant-rose-v1.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
@@ -23,6 +23,7 @@
   var COUL_BO = { 'crème': '#f0ece4,#e9e3d8,#d2ccc0,#f4f1ea', jaune: '#e3c64a,#dbbf47,#c3aa40,#e6cd60', rouge: '#d9485a,#d14557,#bb3e4d,#de5e6e', rose: '#f297b2,#ea92ac,#d08299,#f4a3bb', bleu: '#74a9dc,#70a3d4,#6491bd,#85b3e0', vert: '#80a16b,#7c9b67,#6e8a5c,#8fac7d', noir: '#3b3b41,#39393f,#333338,#535358', beige: '#dfc9a0,#d7c29a,#c0ad8a,#e3d0ab' };   /* bonnet du stade bébé (18 déc) : corps, revers, doublure, pompon ; crème clair peu jaune (modèle Gemini mesuré #ebe2d0) ; autres couleurs = celles du haut, revers -3,5 %, doublure -14 %, pompon +12 % vers le blanc */
   var COUL_TE = { 'crème': '#f0ece4,#f6f3ee,#ddd6ca', jaune: '#e3c64a,#ead477,#d1b644', rouge: '#d9485a,#e27683,#c84253', rose: '#f297b2,#f5b1c5,#df8ba4', bleu: '#74a9dc,#97bee5,#6b9bca', vert: '#80a16b,#a0b890,#769462', noir: '#3b3b41,#6c6c70,#36363c', beige: '#dfc9a0,#e7d7b8,#cdb993' };   /* tétine du stade bébé (18 déc, pas encore branchée) : bouclier tet_corps, bouton tet_bouton (+25 % vers le blanc), anneau tet_anneau (-8 %) ; mêmes couleurs que le bonnet ; tet_tetine garde son silicone */
   var COUL_BV = { 'crème': '#f0ece4,#e2ded6,#e2ded6,#c9bfae,#d6c9b2', jaune: '#e3c64a,#d5ba46,#d5ba46,#b89c2e,#e6cc60', rouge: '#d9485a,#cc4455,#cc4455,#a8333f,#e06a78', rose: '#f297b2,#e38ea7,#e38ea7,#c9708a,#ec9fb5', bleu: '#74a9dc,#6d9fcf,#6d9fcf,#4f80b0,#86b2db', vert: '#80a16b,#789765,#789765,#5b7849,#8fab7c', noir: '#3b3b41,#37373d,#37373d,#18181b,#3b3b41', beige: '#dfc9a0,#d2bc93,#d2bc93,#b59d72,#c4ab7e' };   /* bavoir du stade bébé (18 déc) : corps, bord cousu, liens (-6 %) ; mêmes couleurs que le bonnet ; 19 déc : + piqûre de la sangle et couture de la bavette assorties */
+  var COUL_DO = { beige: '#e3c6a4' }, COUL_DE = { bleu: '#a9bccd', rose: '#eeb7c2' };   /* doudous (23 déc) : couleur portée par la texture du fichier ; éléphant rose = son propre fichier (fC) */
   var COUL_CQ = { blanc: '#ede8de,#dbd4c7', noir: '#262629,#383737' };   /* casque audio (16 déc) : coque, coussinets ; plastique lisse mat */
   var ORDRE = ['blanc', 'crème', 'beige', 'jaune', 'rouge', 'rose', 'bleu', 'vert', 'noir'];   /* menu de la tenue : même ordre de couleurs pour tous */
   /* 12 déc : SYSTÈME DE TENUE par EMPLACEMENTS. Chaque objet du catalogue occupe un ou plusieurs emplacements ; enfiler un objet retire
@@ -32,13 +33,13 @@
   /* menu (js/app-mascotte.js) : ONGLET [id, nom, emplacements qu'il couvre, familles, cartes de familles ?] > FAMILLE (Chapeau, Gants...) > objets.
      Un onglet est grisé quand un objet d'un AUTRE onglet occupe ses emplacements (combi portée -> Haut et Bas grisés). */
   var ONGLETS = [['tete', 'Tête', ['tete', 'yeux', 'oreilles'], ['chapeau', 'lunettes', 'casque'], true], ['haut', 'Haut', ['haut'], ['hauts']], ['bas', 'Bas', ['bas'], ['bas']],
-    ['mains', 'Mains', ['mains', 'poignets'], ['gants', 'poignet'], true], ['pieds', 'Pieds', ['pieds'], ['chaussures']], ['autre', 'Autre', [], ['combi', 'bavoir', 'tetine'], true]];
+    ['mains', 'Mains', ['mains', 'poignets'], ['gants', 'poignet'], true], ['pieds', 'Pieds', ['pieds'], ['chaussures']], ['autre', 'Autre', [], ['combi', 'bavoir', 'tetine', 'doudou'], true]];
   var FAMILLES = {
     chapeau: { nom: 'Chapeau' }, lunettes: { nom: 'Lunettes', ico: '<circle cx="7" cy="14" r="3.5"/><circle cx="17" cy="14" r="3.5"/><path d="M10.5 14h3M3.6 12.5 5 8.5M20.4 12.5 19 8.5"/>' },
     casque: { nom: 'Casque', ico: '<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/>' },
     hauts: { nom: 'Haut' }, bas: { nom: 'Bas' }, gants: { nom: 'Gants' },
     poignet: { nom: 'Poignet', ico: '<rect x="8" y="7.5" width="8" height="9" rx="2.5"/><path d="M9.6 7.5 10.2 3h3.6l.6 4.5M9.6 16.5l.6 4.5h3.6l.6-4.5M12 10v2.4l1.5 1"/>' },
-    chaussures: { nom: 'Chaussures' }, bavoir: { nom: 'Bavoir' }, tetine: { nom: 'Tétine' }, combi: { nom: 'Combi', ico: '<path d="M8 3v6.5H6.2L5 21h5.6L12 14l1.4 7H19L17.8 9.5H16V3"/><path d="M8 6.5h8"/>' }
+    chaussures: { nom: 'Chaussures' }, bavoir: { nom: 'Bavoir' }, tetine: { nom: 'Tétine' }, doudou: { nom: 'Doudou' }, combi: { nom: 'Combi', ico: '<path d="M8 3v6.5H6.2L5 21h5.6L12 14l1.4 7H19L17.8 9.5H16V3"/><path d="M8 6.5h8"/>' }
   };
   var COUL_N = { rouge: '#b3101c' };   /* ensemble de Noël (22 déc) : rouge seulement (choix utilisateur) ; blanc, noir et doré viennent du fichier */
   /* 22 déc : accessoires de Noël (demande utilisateur : objets à part, couleur unique). Portés à la place des moufles, chaussures et bonnet (« base », accObj.gan / cha / bon), donc mêmes gestes et mêmes corrections.
@@ -53,6 +54,8 @@
     bon: { fam: 'chapeau', nom: 'Bonnet', empl: ['tete'], def: 'crème', pal: COUL_BO, f: ACC.bon, ico: '<path d="M5 16.5c0-5 3.1-8.5 7-8.5s7 3.5 7 8.5z"/><rect x="4" y="16.5" width="16" height="3.5" rx="1.2"/><circle cx="12" cy="5.5" r="2.2"/>' },   /* 18 déc : bonnet du stade bébé (bonnet.py v5) ; famille « bebe » absente des onglets : pas dans le tiroir, porté par la tenue imposée du stade bébé */
     bav: { fam: 'bavoir', nom: 'Bavoir', empl: ['cou'], exclut: ['hau', 'sho'], def: 'crème', pal: COUL_BV, f: ACC.bav, ico: '<path d="M7 4.5v6a5 5 0 0 0 10 0v-6"/><path d="M7 4.5c1 3 2.6 4.5 5 4.5s4-1.5 5-4.5"/>' },   /* 18 déc : bavoir du stade bébé (bavoir.py) ; emplacement « cou » propre, famille « bebe » absente du tiroir */
     tet: { fam: 'tetine', nom: 'Tétine', empl: ['tetine'], def: 'crème', pal: COUL_TE, f: ACC.tet, ico: '<circle cx="12" cy="7.5" r="3"/><path d="M5 13h14"/><path d="M12 13v2.5"/><circle cx="12" cy="18.5" r="2.5"/>' },   /* 18 déc : tétine du stade bébé (tetine.py v5), tenue dans la main droite, couleur choisie à part (choix utilisateur) ; posée par tetPrep, animée par tetMaj */
+    dou: { fam: 'doudou', nom: 'Ourson', empl: ['doudou'], def: 'beige', pal: COUL_DO, f: ACC.dou, ico: '<circle cx="7" cy="6.5" r="2.6"/><circle cx="17" cy="6.5" r="2.6"/><path d="M12 5.2c4.4 0 7.4 3 7.4 6.9S16.400 19.500 12 19.500s-7.400-3.500-7.400-7.400S7.600 5.200 12 5.200z"/><path d="M8.300 11.300c.5.6 1.300.6 1.800 0M13.900 11.300c.5.6 1.300.6 1.800 0"/><path d="M10.900 14.200h2.200L12 15.400zM12 15.400v1"/>' },   /* 23 déc : doudous (doudous/ourson.py, elephant.py), tenus dans la main 0 (à gauche de l'écran), couleurs du modèle */
+    del: { fam: 'doudou', nom: 'Éléphant', empl: ['doudou'], def: 'bleu', pal: COUL_DE, f: ACC.del, fC: { rose: ACC.deR }, ico: '<path d="M8 6.500C5.500 4 2.500 5.500 2.500 9s2.500 6 5 5M16 6.500c2.500-2.500 5.500-1 5.500 2.500s-2.500 6-5 5"/><path d="M12 5c3.300 0 5.300 2.500 5.300 5.500 0 2.400-1.300 4-3.300 4.700v2.300c0 1.300 1.700 1.300 2.200.3M12 5c-3.300 0-5.300 2.500-5.300 5.500 0 2.400 1.300 4 3.300 4.700v2.300c0 3 3.500 3.800 5.300 2"/><path d="M8.800 10.500c.4.5 1 .5 1.400 0M13.800 10.500c.4.5 1 .5 1.400 0"/>' },
     cha: { fam: 'chaussures', nom: 'Chaussures', empl: ['pieds'], def: 'jaune', pal: COUL_GC, f: ACC.cha, ico: '<path d="M5 4h7.5v7.2l5.6 2.3c1.8.7 2.9 2 2.9 3.8V19.5H5z"/><path d="M5 7.2h7.5"/><path d="M5 16.8h16"/><circle cx="14.6" cy="12.6" r="1.2"/>', os: 'chaussures' },
     gno: { fam: 'gants', nom: 'Moufles Noël', empl: ['mains'], def: 'rouge', pal: COUL_N, base: 'gan', f: ACC.gno, det: { gan_poignet: N_BL, gan_pastille: N_BL } },
     cno: { fam: 'chaussures', nom: 'Bottes Noël', empl: ['pieds'], def: 'noir', pal: COUL_NC, base: 'cha', f: ACC.cno, det: { cha_revers: N_BL, cha_semelle: '#2c2a2c', cha_fil: '#3b393b' } },
@@ -74,7 +77,7 @@
   }
   function enlever(tn, k) { if (tn[k]) { tn[k + 'C'] = tn[k]; tn[k] = null; } return tn; }
   /* 18 déc : stade BÉBÉ (niveau de la cuisine) : seuls bonnet, gants, chaussures, bavoir et tétine ; tétine imposée (couleur seule modifiable) */
-  var BEBE_OK = ['bon', 'gan', 'cha', 'bav', 'tet', 'cqe', 'bno', 'gno', 'cno'];
+  var BEBE_OK = ['bon', 'gan', 'cha', 'bav', 'tet', 'cqe', 'bno', 'gno', 'cno', 'dou', 'del'];
   function bebe() { var c = window.yamCuisine; return !!(c && c.bebe && c.bebe()); }
   /* 22 déc : CAT[k].niv = tenue débloquée à ce niveau, avant le stade enfant (ensemble de Noël : niveau 2) */
   function permis(k) { return !bebe() || BEBE_OK.indexOf(k) >= 0 || (CAT[k].niv || 99) <= window.yamCuisine.niveau(); }
@@ -250,14 +253,15 @@
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
     if (!T) return; var t = stade(tenueGet()); neige(!!t.noe);
     Object.keys(CAT).forEach(function (k) {
-      if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : vn && CAT[vn].f ? vn : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha';   /* q : nom du fichier à charger */
+      if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : vn && CAT[vn].f ? vn : CAT[k].fC && CAT[k].fC[c] ? k + '_' + c : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha' || !!CAT[k].fC;   /* q : nom du fichier à charger */
       if (!c) { if (o) o.visible = false; return; }
       if (dbl && accV[q]) { if (o) o.visible = false; o = accObj[k] = accV[q]; }   /* deux fichiers pour le même emplacement : l'ancien reste montré tant que l'autre se charge */
       if (o && (!dbl || accV[q])) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueChargee() || !!(S && S.eT); if (k === 'hau' && t.sho && !shoV.sho && !shoKO) o.visible = false; teinte(o, c, palDe(vn || k), vn && CAT[vn]); if (k !== 'sho' || shoV[q]) return; }   /* casque gardé tant que les mains de la pose écoute ne sont pas redescendues */
       if (accLoad[q]) return; accLoad[q] = 1;
-      charger(q === 'shoN' ? CAT[k].fN : CAT[q === vn ? vn : k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
-        .then(function (raw) { return new Promise(function (ok, ko) { new GLTF().parse(raw, '', ok, ko); }); })
+      charger(q === 'shoN' ? CAT[k].fN : q === k + '_' + c ? CAT[k].fC[c] : CAT[q === vn ? vn : k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+        .then(function (raw) { return new Promise(function (ok, ko) { var ch = new GLTF(); ch.register(function (ps) { ps.textureLoader = new T.THREE.TextureLoader(ps.options.manager); return { name: 'yam_img' }; }); ch.parse(raw, '', ok, ko); }); })   /* textures du fichier lues par <img> : le chargeur d'origine passe par fetch(blob:), refusé par la CSP de l'appli (connect-src), et le doudou n'apparaissait pas */
         .then(function (g) {
+          if (CAT[k].fam === 'doudou') { var pel = []; g.scene.traverse(function (m) { if (m.isMesh) pel.push(m); }); pel.forEach(function (m) { m.renderOrder = DOU.ordre; peluche(m); }); if (dbl) { if (accObj[k]) accObj[k].visible = false; accV[q] = g.scene; } accObj[k] = g.scene; T.root.add(g.scene); douPrep(); majTenue(); return; }   /* doudou : suit la main (douMaj), couleurs du fichier */
           if (k === 'tet') { g.scene.traverse(function (m) { if (m.isMesh) { m.frustumCulled = false; m.material = m.material.clone(); m.renderOrder = 2; } }); accObj[k] = g.scene; tetPrep(g.scene); majTenue(); return; }   /* tétine : matières du fichier (plastique, silicone), toujours devant le bavoir */
           g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; var mai = { bon_corps: 1, bon_revers: 2, bon_pompon: 3 }[m.material.name] || 0; if (k === 'bon') vel = mai > 0; if (q !== k && /^(gan_poignet|bon_revers|bon_pompon|cha_revers)$/.test(m.material.name)) { mai = 4; vel = true; m.material.roughness = 1; } if (q === 'cno' && !mai) { vel = true; m.material.userData.noel = true; } if (k === 'bav') vel = true; if (k === 'noe') { vel = m.material.name !== 'noe_boucl'; mai = { noe_corps: 1, noe_four: 4 }[m.material.name] || 0; if (!vel) m.material.roughness = 0.42; } tissu(m.material, vel, mai === 4 ? (boucT || (boucT = bouclettes(T.THREE))) : (k === 'hau' && vel) || mai === 3 ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' ? (m.geometry.attributes.uv ? 2 : 1) : 0, mai); if (m.material.name === 'bav_corps') { m.material.color.set('#ffffff'); m.material.map = imprimeBavoir(T.THREE); } } });
           if (k === 'cqe' || k === 'gan') g.scene.traverse(function (m) { if (m.isMesh) (k === 'cqe' ? pochoirCasque : pochoirBras)(m); if (m.isMesh && k === 'gan') m.material.stencilRef = m.material.stencilWriteMask = 10; });
@@ -274,7 +278,7 @@
         .catch(function (e) { accLoad[q] = 0; if (q === 'sho') { shoKO = true; if (accObj.hau && tenueGet().hau) accObj.hau.visible = true; } console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); });
     });
     if (accObj.gan) accObj.gan.traverse(function (m) { if (m.isMesh && m.material.name === 'gan_poignet') m.visible = !(accObj.noe && accObj.noe.visible); });   /* Noël : la fourrure du poignet remplace la manchette du gant */
-    ordreBavoir(); if (TP) TP.geos = null;   /* nouvel habit chargé : les manches et moufles suivent aussi l'allongement du bras de la tétine */
+    ordreBavoir(); if (TP) TP.geos = null; if (DP) DP.geos = null;   /* nouvel habit chargé : les manches et moufles suivent aussi l'allongement du bras de la tétine */
   }
   function ordreBavoir() {   /* 18 déc (demande utilisateur) : tétine portée = TOUJOURS devant le bavoir : bavoir dessiné après le corps sans écrire sa profondeur, puis la tétine */
     var on = !!(accObj.tet && accObj.tet.visible), b = accObj.bav; bavoirDevant(); if (!b) return;
@@ -463,6 +467,30 @@
         'outgoingLight = mix( totalDiffuse * vec3( ' + (blanc ? '1.0, 1.03, 1.04' : '1.06, 1.0, 0.86') + ' ) + totalEmissiveRadiance, diffuseColor.rgb, ' + (blanc ? '0.36' : hab ? '0.08' : '0.36') + ' ) + diffuseColor.rgb * ' + (hab ? '0.0' : '0.15') + ' * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.2 );\n#include <opaque_fragment>');
     };
     m.customProgramCacheKey = function () { return (vel ? 'tissu-vel' : 'tissu') + (hab ? '-hab' : '') + (env ? '-env' : '') + (feut ? '-feutre' + (gc ? '-col' : '') : '') + (cot ? '-cotes' + cot : '') + (mai ? '-mailles' + mai : '') + (noe ? '-noe' + (blanc ? 'b' : '') : ''); };
+  }
+  /* 23 déc : DOUDOUS (peluche) : couleur et hauteur du poil viennent du fichier (doudous/ourson.py) ; lumière enveloppante sans lueur orange, relief du poil, bords duveteux */
+  var PELU = { bump: 0.32, n: 4, l: 0.0016, wrap: 0.35, plat: 0.28, bord: 0.16, sat: 'vec3(1.02,1.0,0.97)' };
+  function peluche(o) {   /* le poil dépasse : n copies de la forme, un peu plus grandes, où il ne reste que la pointe des mèches */
+    pelucheMat(o, 0); for (var i = 1; i <= PELU.n; i++) { var c = new T.THREE.Mesh(o.geometry, o.userData.mat0); c.renderOrder = o.renderOrder; c.name = 'poil' + i; o.add(c); pelucheMat(c, i / PELU.n); }
+  }
+  function pelucheMat(o, co) {
+    if (!co) o.userData.mat0 = o.material;
+    var TH = T.THREE, m = o.material = o.material.clone(); m.roughness = 1; m.metalness = 0; o.frustumCulled = false; if (co) m.alphaToCoverage = true;
+    m.bumpMap = m.aoMap; m.aoMap = null; m.bumpScale = PELU.bump; m.bumpMap.channel = 0; m.map.anisotropy = m.bumpMap.anisotropy = 4;
+    var B = 'vec3(1.0,0.945,0.895)', L = 'vec3(0.2126,0.7152,0.0722)';
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.uTis = DOU.tis;   /* tissu souple : sous la main, il traîne derrière le mouvement (x, z), ondule (amplitude, phase) */
+      sh.vertexShader = 'uniform vec4 uTis;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * ' + (PELU.l * co).toFixed(5) + ';\nfloat tB = clamp( ( -0.015 - position.y ) / 0.18, 0.0, 1.0 ), tW = tB * tB * ( 1.5 - 0.5 * tB );\ntransformed.x += tW * ( uTis.x + 0.35 * uTis.z * sin( position.y * 30.0 + uTis.w ) );\ntransformed.z += tW * ( uTis.y + uTis.z * sin( position.x * 38.0 + position.y * 22.0 + uTis.w ) );\ntransformed.y += tW * 2.2 * dot( uTis.xy, uTis.xy );');
+      if (co) {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat hPo = texture2D( bumpMap, vBumpMapUv ).r - ' + (0.34 + 0.32 * co).toFixed(3) + '; diffuseColor.a = clamp( hPo / max( fwidth( hPo ), 0.02 ) + 0.5, 0.0, 1.0 ); if ( diffuseColor.a < 0.05 ) discard; diffuseColor.rgb *= ' + (1 + 0.05 * co).toFixed(3) + ';');
+      }
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', TH.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + ' + PELU.wrap.toFixed(2) + ' ) / ' + (1 + PELU.wrap).toFixed(2) + ' );'))
+        .replace('#include <lights_fragment_begin>', TH.ShaderChunk.lights_fragment_begin
+          .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color =' + B + ' * dot( directLight.color, ' + L + ' ) / dot( ' + B + ', ' + L + ' );')
+          .replace('irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', '{ vec3 hI = getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ); irradiance += ' + B + ' * dot( hI, ' + L + ' ) / dot( ' + B + ', ' + L + ' ); }'))
+        .replace('#include <opaque_fragment>', 'outgoingLight = mix( totalDiffuse * ' + PELU.sat + ', diffuseColor.rgb, ' + PELU.plat.toFixed(2) + ' ) + diffuseColor.rgb * ' + PELU.bord.toFixed(2) + ' * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.0 );\n#include <opaque_fragment>');
+    };
+    m.customProgramCacheKey = function () { return 'peluche' + co + JSON.stringify(PELU); };
   }
   var boucT = null;
   function bouclettes(TH) {   /* texture qui se répète : boules serrées, chacune avec un petit creux au milieu (boucle de laine) ; R = hauteur, V et B = pente */
@@ -689,8 +717,9 @@
     })();
     T = { THREE: THREE, renderer: renderer, scene: scene, cam: cam, mixer: mixer, clips: clips, names: names, root: root, baseY: 0 };
     S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0, ecoute: false, musE: false, eT: 0, bT: 0 };
-    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE, ASSISE: function () { return ASSISE; }, CACHE: CACHE, FROT: FROT, frotPrep: frotPrep, NET: NET, NET: NET, BRAVO: BRAVO, CHOC: CHOC, FEUILLE: FEUILLE, SOUFFLE: SOUFFLE, LARME: LARME, LARMES: LARMES, LARD: LARD, LARB: LARB, SUCC: function () { return SUCC; }, DEBOUT: function () { return DEBOUT; }, JAMBES: function () { return JAMBES; }, MAINS: function () { return MAINS; }, BRA: function () { return BRA; }, EPAL: function () { return EPAL.value; }, EPAR: function () { return EPAR.value; }, TET: function (r) { if (r) tetPrep(accObj.tet); return TETP; } };
+    on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, PELU: PELU, CORPS: CORPS, peluche: peluche, GLTF: function () { return GLTF; }, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE, ASSISE: function () { return ASSISE; }, CACHE: CACHE, FROT: FROT, frotPrep: frotPrep, NET: NET, NET: NET, BRAVO: BRAVO, CHOC: CHOC, FEUILLE: FEUILLE, SOUFFLE: SOUFFLE, LARME: LARME, LARMES: LARMES, LARD: LARD, LARB: LARB, SUCC: function () { return SUCC; }, DEBOUT: function () { return DEBOUT; }, JAMBES: function () { return JAMBES; }, MAINS: function () { return MAINS; }, BRA: function () { return BRA; }, EPAL: function () { return EPAL.value; }, EPAR: function () { return EPAR.value; }, DOU: function (r) { if (r) douPrep(); return DOU; }, TET: function (r) { if (r) tetPrep(accObj.tet); return TETP; } };
     tetRest = {}; TET_OS.forEach(function (n) { var b = gltf.scene.getObjectByName(n); if (b) tetRest[n] = { b: b, p: b.position.clone(), q: b.quaternion.clone() }; });   /* pose d'origine du fichier (celle des réglages de la tétine) */
+    douRest = {}; DOU_OS.forEach(function (n) { var b = gltf.scene.getObjectByName(n); if (b) douRest[n] = { b: b, p: b.position.clone(), q: b.quaternion.clone() }; });
     aRest = ASSISE_OS.map(function (n) { var b = gltf.scene.getObjectByName(n); return b && { b: b, p: b.position.clone(), q: b.quaternion.clone(), n: n }; }).filter(Boolean);   /* os de la pose assise : pose d'origine du fichier */
     baseMaj(); mixer.update(0); avK =avancePaupiere(THREE, gltf.scene) || [];
     poseRefE = etatOs(root); var brasE = [], tE = performance.now(); gltf.scene.traverse(function (o) { if (o.isSkinnedMesh && /^bras[01]$/.test(o.name)) brasE.push(o); }); formeEcoute(THREE, scene, brasE, brasE); M.tEcoute = performance.now() - tE; ecoutePrep(scene); faimPrep(scene);   /* forme correctrice de la pose écoute (poids 0) */
@@ -731,7 +760,8 @@
       mixer.timeScale = S.hum === 'triste' && S.saut === -1 && !S.acts.bras_haut ? 0.6 : 1;   /* triste = ralenti, SAUF pendant un saut ou la fête : le saut (S.saut) n'est pas ralenti, bras et visage à 0,6 le rendaient saccadé */
       if (S.eT || S.fT || S.vT || S.yT) ecouteRepos();
       if (S.aT || S.assis || S.dG) assiseRepos();
-      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); frotMaj(); tetMaj(dt); majPeau();
+      if (S.l1) { main1Repos(); S.l1 = false; }
+      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
@@ -740,7 +770,7 @@
         S.bT += dt; var eb = S.eT * S.eT * (3 - 2 * S.eT), bp = S.bT * ECOUTE.bpm / 60, bk = Math.floor(bp), bf = bp - bk, sd = bk % 2 ? -1 : 1, bt = Math.min(1, bf / ECOUTE.acc);
         bal = sd * (2 * bt * bt * (3 - 2 * bt) - 1) * ECOUTE.bal * eb;   /* bascule douce (accélère puis ralentit, sans à-coup) sur acc du temps, puis courte pause */
         var pa = Math.min(1, bf / 0.2), pu = bf < 0.2 ? pa * pa * (3 - 2 * pa) : Math.exp(-(bf - 0.2) * 6), bo = Math.sin(Math.PI * bf); js *= 1 - (pu - 0.4 * bo * bo) * ECOUTE.ecr * eb;
-        piedsTape(sd, bf, eb);
+        piedsTape(sd, bf, eb); if (S.tet && S.tet.on && S.tet.sol) tetBouche(S.tet, true);   /* la danse du bras vient d'être ajoutée : la tétine est recalée sur la bouche (sinon elle suivait la main) */
       } else S.bT = 0;
       var jx = 1 / Math.sqrt(js);   /* volume gardé : écrasée = plus large, étirée = plus fine ; pieds fixes (box.min.y) */
       root.scale.set(jx, js, jx); root.position.y = jy + box.min.y * (1 - js);
@@ -915,7 +945,7 @@
     if (!CACHE.b.length) CACHE.b = [T.root.getObjectByName('bras0'), T.root.getObjectByName('bras1')];
     CACHE.manL.forEach(function (u, c) { var b = CACHE.b[c], re = b && S.aT ? lisse(S.aT) * (b.userData.rm || 0) : 0; if (no) { u.value = CACHE.manN; CACHE.manN[0] = v('gan') ? 0.24 : 0.213; } else { if (u.value === CACHE.manN) u.value = CACHE.manH.slice(); u.value[3] = CACHE.m[0] + (CACHE.m[1] - CACHE.m[0]) * lisseE(0.6, 1, re); } CACHE.mz[c].value = CACHE.z * 1.2e-7 * Math.min(1, re * 3); CACHE.bz[c].value = CACHE.man.value * CACHE.zb * 1.2e-7 * re; CACHE.ga.value[c] = Math.max(S.yE ? S.yE[c] : 0, S.vE ? (no ? Math.min(1, S.vE[c] * CACHE.gn) : S.vE[c]) : 0, CACHE.gr * re); CACHE.vz[c].value = S.vE && (v('sho') || CACHE.man.value) ? CACHE.zv * 1.2e-7 * S.vE[c] : 0; CACHE.poS[c].value = no ? CACHE.poN[v('gan')] * Math.min(1, re * 1.5) : 0; CACHE.nz[c].value = no ? [CACHE.bz[c].value, CACHE.vz[c].value, CACHE.nr * 1.2e-7 * (S.vE ? S.vE[c] : 0)] : [0, 0, 0]; CACHE.mr[c].value = S.yE ? (no ? FROT.nrN : FROT.nr) * 1.2e-7 * Math.min(1, S.yE[c] * FROT.ep) : 0;   /* yeux frottés : l'épaule de la manche part de dessous le col (elle passait par-dessus, devant la joue) ; l'avant-bras reste devant */
       CACHE.man2.forEach(function (x) { if (x[0] === c) x[1].visible = re > 0; });
-      var f = CACHE.fv[c].value = S.vE && !CACHE.man.value ? S.vE[c] : 0, m = b && b.material; if (m) { m.blending = f ? 5 : 1; m.blendSrcAlpha = 201; m.blendDstAlpha = 205; } }); }   /* 5 = mélange réglé à la main : fondu sans changer l'ordre du dessin ; m : bras qui bouge ou debout, puis bras au repos assis (coupe à l'ourlet) */
+      var f = CACHE.fv[c].value = S.vE && !CACHE.man.value ? S.vE[c] : 0, m = b && b.material; if (m) { m.blending = f || (!c && douFondu()) ? 5 : 1; m.blendSrcAlpha = 201; m.blendDstAlpha = 205; } }); }   /* 5 = mélange réglé à la main : fondu sans changer l'ordre du dessin ; m : bras qui bouge ou debout, puis bras au repos assis (coupe à l'ourlet) */
   /* BRAS ARTICULÉ (applaudir) : dans le maillage, les attaches du coude et du poignet se chevauchent (pli étalé sur la moitié du bras) : pas d'avant-bras droit, le bras ondulait (« serpent élastique », refusé).
      Ici, seulement pendant le geste, trois morceaux droits calculés dans le shader : bras (allongé kb), avant-bras (allongé ka), main d'un bloc avec ses doigts ; pli court au coude (rc) et au poignet (rp) ; dp (par main) : à droite, paume visible, le vrai poignet est avant l'os de la main (la base du pouce est au-dessus) : sinon l'allongement de l'avant-bras tirait la base du pouce en pointe. on = 0 : attaches normales. */
   var EPAC = [0.666, 0.234, 0.087];   /* couleur du corps à l'attache du bras */
@@ -932,12 +962,31 @@
       'mat4 nM=n1*((1.0-nE)*(1.0-nW))+n2*(nE*(1.0-nW))+n3*nW;{vec3 nR=nP-uNe-uNb*nB;float nG=(nB-nL+uNg.z)/uNg.y;float nI=max(0.0,nR.z/max(length(nR),0.0001));nP+=nR*(uNg.x*exp(-nG*nG)*nI*nI-uNg.w*(1.0-smoothstep(-0.03,0.04,nB)));}vec3 nF;{vec4 a=n1*vec4(nP+uNa*max(nA,0.0)*(uNk.x-1.0),1.0),b=n2*vec4(nP+uNb*nO,1.0),c=n3*vec4(nP,1.0);nF=(bindMatrixInverse*((a*(1.0-nE)+b*nE)*(1.0-nW)+c*nW)).xyz;}\n#endif',
     NET_N = '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\n{vec3 nn=(bindMatrixInverse*nM*bindMatrix*vec4(normal,0.0)).xyz;vNf=mix(1.0,smoothstep(uNf.x,uNf.y,nA),uNq);float nS=mix(uNl.x,1.0,1.0-smoothstep(uNl.y,uNl.z,nA));vec3 nC=normalize((nF-vec3(0.0055,0.0,0.0))/vec3(0.096,0.16,0.084));nn=mix(normalize(nn),nC,mix(nS,uNf.z,nW));objectNormal=normalize(mix(normalize(objectNormal),normalize(nn),uNet));}\n#endif',
     NET_S = '#include <skinning_vertex>\n#ifdef USE_SKINNING\ntransformed=mix(transformed,nF,uNet);\n#endif';
+  /* 23 déc (demande utilisateur) : bras du doudou, raccord lissé avec le corps. CORPS = relief du devant du corps (z selon x, y), calculé une fois ; près de cette surface (moins de l), la peau du bras se fond dans celle du corps, juste le long de la ligne où il y entre. */
+  var CORPS = { t: null, n: 128, b: null, l: 0.06, e: { value: [0.03, 0.1] } };   /* e : pas de fondu tout au bord du corps (rien derrière : une fente claire apparaissait) */
+  function corpsRelief() {
+    if (CORPS.t) return CORPS.t; var TH = T.THREE, N = CORPS.n, m = T.root.getObjectByName('patate'); if (!m || !m.isMesh) return null;
+    var g = m.geometry, P = g.attributes.position, I = g.index, inv = new TH.Matrix4().copy(T.root.matrixWorld).invert().multiply(m.matrixWorld), v = new TH.Vector3(), X = [], bb = new TH.Box3(), i, j, k;
+    for (i = 0; i < P.count; i++) { if (m.getVertexPosition) m.getVertexPosition(i, v); else v.fromBufferAttribute(P, i); v.applyMatrix4(inv); X.push(v.x, v.y, v.z); bb.expandByPoint(v); }
+    var x0 = bb.min.x - 0.02, y0 = bb.min.y - 0.02, w = bb.max.x - x0 + 0.02, h = bb.max.y - y0 + 0.02, Z = new Float32Array(N * N).fill(-1), n = I ? I.count : P.count;
+    for (i = 0; i < n; i += 3) {
+      var q = [0, 1, 2].map(function (c) { var a = (I ? I.getX(i + c) : i + c) * 3; return [(X[a] - x0) / w * N - 0.5, (X[a + 1] - y0) / h * N - 0.5, X[a + 2]]; }), A = q[0], B = q[1], C = q[2], D = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); if (Math.abs(D) < 1e-9) continue;
+      for (k = Math.max(0, Math.ceil(Math.min(A[1], B[1], C[1]))); k <= Math.min(N - 1, Math.max(A[1], B[1], C[1])); k++) for (j = Math.max(0, Math.ceil(Math.min(A[0], B[0], C[0]))); j <= Math.min(N - 1, Math.max(A[0], B[0], C[0])); j++) {
+        var s = ((j - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (k - A[1])) / D, t = ((B[0] - A[0]) * (k - A[1]) - (j - A[0]) * (B[1] - A[1])) / D; if (s < -1e-4 || t < -1e-4 || s + t > 1.0001) continue;
+        var z = A[2] + s * (B[2] - A[2]) + t * (C[2] - A[2]); if (z > Z[k * N + j]) Z[k * N + j] = z;
+      }
+    }
+    var H = new Uint16Array(N * N); for (i = 0; i < N * N; i++) H[i] = TH.DataUtils.toHalfFloat(Z[i]);
+    var tx = new TH.DataTexture(H, N, N, TH.RedFormat, TH.HalfFloatType); tx.minFilter = tx.magFilter = TH.LinearFilter; tx.needsUpdate = true; CORPS.b = new TH.Vector4(x0, y0, 1 / w, 1 / h); return CORPS.t = tx;
+  }
+  function douFondu() { return S.dou && S.dou.on && !CACHE.man.value ? lisse(S.dou.W) : 0; }   /* avec une manche, rien à fondre */
   function epaule(m, o) {
-    var f = m.onBeforeCompile, d = +o.name.slice(-1), net = null, un = { value: 0 }, mo = null, re = { value: 0 }, sg = d ? 1 : -1, A, B, C;
+    var f = m.onBeforeCompile, d = +o.name.slice(-1), net = null, un = { value: 0 }, mo = null, re = { value: 0 }, coK = { value: 0 }, coT = { value: null }, coB = { value: null }, coM = { value: null }, coL = { value: 0 }, sg = d ? 1 : -1, A, B, C;
     o.onBeforeRender = function () {
       if (net) { var ne = S.bU && S.yE ? S.yE[d] : 0; net.uNet.value = lisseE(0, 0.3, ne); net.uNq.value = lisseE(0.6, 0.95, ne); /* le fondu attend que le bras soit devant le corps */ if (ne) { var nr = d ? BRAVO.b1 : BRAVO.b0; net.uNk.value.set(1 + (nr.kb - 1) * ne * ne * ne, 1 + (nr.ka - 1) * ne * ne * ne); net.uNr.value.set(NET.rc, NET.rp, NET.dp[d]); net.uNl.value.fromArray(NET.lum); net.uNg.value.set((nr.po || 0) * ne, NET.lp, NET.cp, (nr.fi || 0) * ne); net.uNf.value.set(NET.fondu[0], NET.fondu[1], NET.main); } }
-      un.value = S.bU ? S.bU[d] : 0;   /* applaudir : peau unie (les couleurs sont peintes pour le bras le long du corps : creux du coude rose, main rouge) */
-      re.value = 0; o.userData.re = o.userData.rm = 0; var ve = Math.max(S.vE ? S.vE[d] : 0, S.yE ? Math.min(1, S.yE[d] * FROT.ep) : 0); if (!S.aT && !ve) return;   /* ve : main sur le ventre, debout aussi ; yeux frottés : dès le début de la montée (épaule large, avec un cran, sinon) */
+      if (!d) { if (!coM.value) { coM.value = new T.THREE.Matrix4(); coB.value = new T.THREE.Vector4(); } coK.value = douFondu(); if (coK.value) { coT.value = corpsRelief(); if (CORPS.b) coB.value = CORPS.b; coL.value = CORPS.l; coM.value.copy(T.root.matrixWorld).invert().multiply(o.matrixWorld); if (!coT.value) coK.value = 0; } }
+      un.value = Math.max(S.bU ? S.bU[d] : 0, !d && S.dou && S.dou.on ? DOU.uni * lisse(S.dou.W) : 0);   /* applaudir : peau unie (les couleurs sont peintes pour le bras le long du corps : creux du coude rose, main rouge) */
+      re.value = 0; o.userData.re = o.userData.rm = 0; var ve = Math.max(S.vE ? S.vE[d] : 0, S.yE ? Math.min(1, S.yE[d] * FROT.ep) : 0, d ? 0 : douFondu()); if (!S.aT && !ve) return;   /* ve : main sur le ventre, debout aussi ; yeux frottés : dès le début de la montée (épaule large, avec un cran, sinon) */
       if (!A) { A = new T.THREE.Vector3(); B = new T.THREE.Vector3(); C = new T.THREE.Vector3(); }
       var a = T.root.getObjectByName('os_bras' + d), b = T.root.getObjectByName('os_avant' + d); if (!a || !b) return;
       B.setFromMatrixPosition(b.matrixWorld).sub(A.setFromMatrixPosition(a.matrixWorld)).normalize();
@@ -950,11 +999,14 @@
       if (net) sh.fragmentShader = 'uniform float uNet;varying float vNf;\n' + sh.fragmentShader.replace(/\}\s*$/, 'if(uNet>0.0)gl_FragColor.a=vNf;\n}');   /* fondu de peau à l'attache de l'épaule */
       sh.uniforms.uUni = un; sh.uniforms.uUniE = { value: EPAC }; sh.uniforms.uUniC = { value: mo };
       sh.vertexShader = (net ? NET_D : '') + 'uniform float uUni;uniform vec3 uUniC;uniform vec3 uUniE;uniform float uEp;uniform vec3 uEpL;uniform float uRe;uniform vec3 uReL;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb=mix(vColor.rgb,mix(uUniE,uUniC,smoothstep(0.05,0.16,-position.y)),uUni);\n#endif').replace('#include <skinbase_vertex>', net ? NET_B : '#include <skinbase_vertex>').replace('#include <skinnormal_vertex>', net ? NET_N : '#include <skinnormal_vertex>').replace('#include <skinning_vertex>', net ? NET_S : '#include <skinning_vertex>').replace('#include <project_vertex>', '{float li=mix(uEpL.x,uEpL.y,clamp((-0.04-transformed.y)/0.08,0.0,1.0)),e=max(uEpL.z-abs(transformed.x-li),0.0)/uEpL.z;transformed.x=mix(transformed.x,min(transformed.x,li)-e*e*uEpL.z*0.25,uEp*smoothstep(-0.17,-0.13,transformed.y));' +
-        'float ax=' + (sg > 0 ? '' : '-') + '(transformed.x-0.0055),yb=max(-0.04-transformed.y,0.0),lr=uReL.x+uReL.y*yb*yb,er=max(uReL.z-abs(ax-lr),0.0)/uReL.z;ax=mix(ax,min(ax,lr)-er*er*uReL.z*0.25,uRe*(1.0-smoothstep(0.085,0.115,-position.y)));transformed.x=0.0055' + (sg > 0 ? '+' : '-') + 'ax;}\n#include <project_vertex>'); };
+        'float ax=' + (sg > 0 ? '' : '-') + '(transformed.x-0.0055),yb=max(-0.04-transformed.y,0.0),lr=uReL.x+uReL.y*yb*yb,er=max(uReL.z-abs(ax-lr),0.0)/uReL.z;ax=mix(ax,min(ax,lr)-er*er*uReL.z*0.25,uRe*(1.0-smoothstep(0.085,0.115,-position.y)));transformed.x=0.0055' + (sg > 0 ? '+' : '-') + 'ax;}\n' + (d ? '' : 'if(uCoK>0.0)vCo=(uCoM*vec4(transformed,1.0)).xyz;\n') + '#include <project_vertex>');
+      if (!d) { coM.value = coM.value || o.matrixWorld.clone(); coB.value = coB.value || [0, 0, 1, 1]; sh.uniforms.uCoK = coK; sh.uniforms.uCoT = coT; sh.uniforms.uCoB = coB; sh.uniforms.uCoM = coM; sh.uniforms.uCoL = coL; sh.uniforms.uCoE = CORPS.e; sh.vertexShader = 'uniform float uCoK;uniform mat4 uCoM;varying vec3 vCo;\n' + sh.vertexShader;
+        sh.fragmentShader = 'uniform float uCoK;uniform sampler2D uCoT;uniform vec4 uCoB;uniform float uCoL;uniform vec2 uCoE;varying vec3 vCo;\n' + sh.fragmentShader.replace(/\}\s*$/, 'if(uCoK>0.0){float co=texture2D(uCoT,(vCo.xy-uCoB.xy)*uCoB.zw).r;float cd=vCo.z-co;vec3 cn=normalize(normal);gl_FragColor.a*=mix(1.0,smoothstep(0.0,uCoL,cd)*mix(1.0,smoothstep(0.1,0.6,cn.z),smoothstep(0.1,0.4,cn.x)*smoothstep(0.12,0.17,co)*(1.0-smoothstep(0.09,0.17,cd))),uCoK*smoothstep(uCoE.x,uCoE.y,co));}\n}'); }
+    };
     m.customProgramCacheKey = function () { return 'epaule' + d; };
   }
   function brasMaj() {
-    var vis = function (k) { return !!(accObj[k] && accObj[k].visible); }, hab = vis('hau') || vis('noe'), TH = T.THREE, tet = vis('tet'), h = tet && S.tet ? lisse((S.tet.t - 0.5) / 0.5) : 0, on = !!S.aT; EPAU.value = h;
+    var vis = function (k) { return !!(accObj[k] && accObj[k].visible); }, hab = vis('hau') || vis('noe'), TH = T.THREE, tet = vis('tet'), h = tet && S.tet ? lisse((S.tet.t - 0.5) / 0.5) * (S.tet.sol ? lisse(S.tet.W) : 1) : 0, on = !!S.aT; EPAU.value = h;
     if ((on || h) && !braD.length) { var L = []; T.root.traverse(function (o) { if (o.isSkinnedMesh && /^bras[01]$/.test(o.name)) L.push(o); }); L.forEach(function (o) {
       var a = o.material, m = a.clone(), d, u = { value: 0 }, ub = { value: [BRA.u0, BRA.u1] }, ua = { value: [BRA.u0, BRA.u1] }, uz = { value: 0 }; m.transparent = true;
       m.onBeforeCompile = function (sh) { a.onBeforeCompile(sh); sh.uniforms.uBra = u; sh.uniforms.uBrU = ub; sh.uniforms.uBrA = ua; sh.uniforms.uBrZ = uz; sh.vertexShader = 'uniform vec2 uBrU;uniform float uBrZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z-=uBrZ*smoothstep(uBrU.x,uBrU.y,-position.y)*gl_Position.w;'); sh.fragmentShader = 'uniform float uBra;uniform vec2 uBrA;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=uBra*opacity*smoothstep(uBrA.x,uBrA.y,-vOP.y);if(gl_FragColor.a<0.004)discard;'); };
@@ -1161,7 +1213,7 @@
     var v = S.fT || 0, on = !!S.faim && !enEcoute() && S.saut === -1, W = ventrePoids(), f = v || on || S.fB; if (!f && !W && !S.vT) { S.vE = null; return; }
     S.vT = !!W; W = W || [0, 0, 0];   /* assise : le même geste sans la faim (mains sur le ventre, visage inchangé), une main ou les deux */
     v = S.fT = on ? Math.min(1, v + dt / FAIM.mont) : Math.max(0, v - dt / FAIM.mont);
-    var F = v * v * (3 - 2 * v), Es = S.vE = [Math.max(F, W[0]), Math.max(F, W[1])], TH = T.THREE, noms = ['os_bras', 'os_avant', 'os_main'];
+    var F = v * v * (3 - 2 * v), Es = S.vE = [S.dou && S.dou.on ? 0 : Math.max(F, W[0]), Math.max(F, W[1])], TH = T.THREE, noms = ['os_bras', 'os_avant', 'os_main'];
     eRest.forEach(function (r) {
       var k = noms.indexOf(r.b.name.slice(0, -1)); if (k < 0) return;
       var s = r.c ? -1 : 1, q = FAIM.q[k], E = Es[r.c];
@@ -1265,7 +1317,7 @@
     var J = S.mb, o = J && MAINS[J.k], cl = T.clips.clignement; if (!o || !(o.yeux || o.bravo) || !cl) { if (S.bU) CACHE.b.forEach(function (b) { if (b && b.material) b.material.transparent = false; }); S.yE = S.bU = null; doigtsMaj(null); if (T.choc) T.choc.visible = false; if (S.yT) eRest.forEach(function (r) { r.b.scale.set(1, 1, 1); }); S.yT = false; if (S.yA) { S.yA.stop(); S.yA = null; } if (S.yO) { S.yO = false; frotOmbre(0); } return; }
     var RR = o.bravo ? [BRAVO.b0, BRAVO.b1] : [FROT, FROT]; RR.forEach(function (R) { if (!R.tab) frotPrep(R); }); if (!RR[0].tab || !RR[1].tab) return; S.yT = true;
     var u = mainsU(J, o) * (S.aT ? 1 : S.dW || 0), a = 2 * Math.PI * (J.t + (o.bravo ? J.ph || 0 : 0)) / o.f, cx = o.bravo ? BRAVO.jeu + (1 - BRAVO.jeu) * Math.max(0, Math.abs(Math.sin(a / 2)) - BRAVO.colle) / (1 - BRAVO.colle) : Math.cos(a), cy = o.bravo ? 0 : Math.sin(a), Q = T.THREE.Quaternion, noms = ['os_bras', 'os_avant', 'os_main'];
-    S.yE = [J.c === 1 ? 0 : u * (1 - lisse(S.aG)), J.c === 0 || (o.yeux && S.tet && S.tet.on) ? 0 : u]; doigtsMaj(o.bravo ? RR : null, S.yE); S.bU = o.bravo ? S.yE.map(function (e) { return e * BRAVO.uni; }) : null; CACHE.b.forEach(function (b, c) { if (b && b.material) b.material.transparent = !!(S.bU && S.bU[c]); }); if (o.bravo) chocMaj(Math.min(S.yE[0], S.yE[1]), J.t + (J.ph || 0), o.f); else if (T.choc) T.choc.visible = false;
+    S.yE = [J.c === 1 ? 0 : u * (1 - lisse(S.aG)), J.c === 0 || (o.yeux && S.tet && S.tet.on && !S.tet.sol) ? 0 : u]; doigtsMaj(o.bravo ? RR : null, S.yE); S.bU = o.bravo ? S.yE.map(function (e) { return e * BRAVO.uni; }) : null; CACHE.b.forEach(function (b, c) { if (b && b.material) b.material.transparent = !!(S.bU && S.bU[c]); }); if (o.bravo) chocMaj(Math.min(S.yE[0], S.yE[1]), J.t + (J.ph || 0), o.f); else if (T.choc) T.choc.visible = false;
     eRest.forEach(function (r) {
       var j = noms.indexOf(r.b.name.slice(0, -1)), e = S.yE[r.c], s = r.c ? 1 : -1; if (j < 0) { if (e && o.bravo && RR[r.c].pouce) r.b.quaternion.premultiply(new Q().setFromAxisAngle(new T.THREE.Vector3(1, 0, 0), -RR[r.c].pouce * e)); return; } if (!e) { r.b.scale.set(1, 1, 1); return; }
       var R = RR[r.c], P = R.tab, P2 = P[2] || P[0];
@@ -1347,36 +1399,40 @@
     ob.position.copy(d[0]).lerp(d[3], w); ob.quaternion.copy(d[1]).slerp(d[4], w); ob.scale.copy(d[2]).lerp(d[5], w);
     var dv = w < 0.5; if (dv !== TP.devant) { TP.devant = dv; TP.piece.forEach(function (m) { m.polygonOffset = dv; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = dv ? 8000 : 0; m.needsUpdate = true; }); }   /* tenue baissée : le pouce traverse l'anneau, la main passe devant l'anneau et le bouton */
   }
-  function tetGeos() {   /* maillages liés aux os du bras droit (peau, manches du haut, moufles) : pivots au repère d'origine (bind) */
-    var L = [], vus = [];
+  function tetGeos(c) {   /* maillages liés aux os du bras droit (peau, manches du haut, moufles) : pivots au repère d'origine (bind) */
+    var L = [], vus = [], RX = new RegExp('^(os_main' + c + '|os_doigt\\d_' + c + '|os_pouce' + c + ')$');
     T.root.traverse(function (m) {
       if (!m.isSkinnedMesh) return; var sk = m.skeleton, ix = function (n) { return sk.bones.findIndex(function (b) { return b.name === n; }); };
-      var iS = ix('os_bras1'), iE = ix('os_avant1'), iW = ix('os_main1'), pos = m.geometry.attributes.position; if (iE < 0 || iW < 0 || vus.indexOf(pos) >= 0) return; vus.push(pos);
+      var iS = ix('os_bras' + c), iE = ix('os_avant' + c), iW = ix('os_main' + c), pos = m.geometry.attributes.position; if (iE < 0 || iW < 0 || vus.indexOf(pos) >= 0) return; vus.push(pos);
       var bp = function (k) { return new T.THREE.Vector3().setFromMatrixPosition(sk.boneInverses[k].clone().invert()).applyMatrix4(m.bindMatrixInverse); };   /* repère de la géométrie (habits : bindMatrix propre) */
-      var S0 = iS >= 0 ? bp(iS) : bp(iE), E = bp(iE), W = bp(iW), poids = tetPoids.get(pos) || { w: m.geometry.attributes.skinWeight.array.slice(), i: m.geometry.attributes.skinIndex.array.slice() }, role = sk.bones.map(function (b) { return b.name === 'os_bras1' ? 1 : b.name === 'os_avant1' ? 2 : /^(os_main1|os_doigt\d_1|os_pouce1)$/.test(b.name) ? 3 : 0; });
+      var S0 = iS >= 0 ? bp(iS) : bp(iE), E = bp(iE), W = bp(iW), poids = tetPoids.get(pos) || { w: m.geometry.attributes.skinWeight.array.slice(), i: m.geometry.attributes.skinIndex.array.slice() }, role = sk.bones.map(function (b) { return b.name === 'os_bras' + c ? 1 : b.name === 'os_avant' + c ? 2 : RX.test(b.name) ? 3 : 0; }), vi = [], vk, vj;
+      for (vk = 0; vk < pos.count; vk++) for (vj = 0; vj < 4; vj++) if (poids.w[vk * 4 + vj] && role[poids.i[vk * 4 + vj]]) { vi.push(vk); break; }   /* sommets de CE bras seulement : les deux gants sont dans le même maillage, l'autre main n'est jamais touchée */
       tetPoids.set(pos, poids);   /* attaches d'origine gardées UNE fois aussi (sinon la moufle droite restait collée à la main après avoir enlevé la tétine) */
-      L.push({ m: m, geo: m.geometry, S: S0, E: E, W: W, L2: W.distanceTo(E), gant: /^(gan_|noe_four$)/.test(m.material.name), manN: /^noe_(corps|floc)$/.test(m.material.name), iW: iW, sw0: poids.w, si0: poids.i, L1: E.distanceTo(S0), d1: E.clone().sub(S0).normalize(), d2: W.clone().sub(E).normalize(), role: role, piv: sk.bones.map(function (b, k) { return bp(k); }), orig: tetOrig.get(pos) || (tetOrig.set(pos, pos.array.slice()), tetOrig.get(pos)) });   /* forme d'origine gardée UNE fois (sinon l'allongement se cumulait à chaque rechargement de la tenue) */
+      L.push({ vi: vi, m: m, geo: m.geometry, S: S0, E: E, W: W, L2: W.distanceTo(E), gant: /^(gan_|noe_four$)/.test(m.material.name), manN: /^noe_(corps|floc)$/.test(m.material.name), iW: iW, sw0: poids.w, si0: poids.i, L1: E.distanceTo(S0), d1: E.clone().sub(S0).normalize(), d2: W.clone().sub(E).normalize(), role: role, piv: sk.bones.map(function (b, k) { return bp(k); }), orig: tetOrig.get(pos) || (tetOrig.set(pos, pos.array.slice()), tetOrig.get(pos)) });   /* forme d'origine gardée UNE fois (sinon l'allongement se cumulait à chaque rechargement de la tenue) */
     });
     return L;
   }
-  function tetDeformer(k, k2, s2, sm, rampe) {   /* allongement du maillage (essai 8 de l'outil) : seule la partie visible s'allonge, épaisseur en douceur depuis l'épaule */
-    var cle = [k, k2, s2, sm].map(function (x) { return x.toFixed(4); }).join(); if (cle === TP.cle && TP.geos) return; TP.cle = cle;   /* geos remis à null (habit chargé) : on redéforme */
-    if (!TP.geos) TP.geos = tetGeos();
+  function tetDeformer(k, k2, s2, sm, rampe, D) {   /* D : bras concerné (TP = tétine, DP = doudou) */
+    var P0 = D || TP;   /* allongement du maillage (essai 8 de l'outil) : seule la partie visible s'allonge, épaisseur en douceur depuis l'épaule */
+    var cle = [k, k2, s2, sm].map(function (x) { return x.toFixed(4); }).join(); if (cle === P0.cle && P0.geos) return; P0.cle = cle;   /* geos remis à null (habit chargé) : on redéforme */
+    if (!P0.geos) P0.geos = tetGeos(D ? 0 : 1);
     var V = T.THREE.Vector3, P = new V(), R = new V(), out = new V(), f = new V(), t1 = new V(), id = k === 1 && k2 === 1 && s2 === 1 && sm === 1;
-    TP.geos.forEach(function (g) {
+    P0.geos.forEach(function (g) {
+      var vi = g.vi, nv = vi.length, zz; if (!nv) return; function poidsRepos() { for (zz = 0; zz < nv * 4; zz++) { var zi = vi[zz >> 2] * 4 + (zz & 3); sw.array[zi] = g.sw0[zi]; sk.array[zi] = g.si0[zi]; } }
       var at = g.geo.attributes, pos = at.position, sk = at.skinIndex, sw = at.skinWeight, orig = g.orig;   /* g.geo : forme du moment de tetGeos (assise pieds nus, piedsMaj change la forme des jambes : « offset is out of bounds ») */
       if (g.gant) {   /* 19 déc : moufle DROITE entière (sommets liés au bras droit ; la gauche est dans le même maillage, intouchée) solidaire de la main pendant le geste : ni étirée ni tordue au poignet (demande utilisateur) */
-        sw.array.set(g.sw0); sk.array.set(g.si0);
-        if (!id) for (var v = 0; v < pos.count; v++) { var w2 = 0, jW = -1, j2 = -1, dr = false; for (var q = 0; q < 4; q++) if (sw.getComponent(v, q) && g.role[sk.getComponent(v, q)]) dr = true; if (!dr) continue; for (var q = 0; q < 4; q++) { var bq = sk.getComponent(v, q), wq2 = sw.getComponent(v, q); if (bq === g.iW && wq2) jW = q; if (wq2 && g.role[bq] !== 3) { w2 += wq2; sw.setComponent(v, q, 0); j2 = q; } } if (w2) { if (jW < 0) { jW = j2; sk.setComponent(v, jW, g.iW); } sw.setComponent(v, jW, sw.getComponent(v, jW) + w2); } }
+        poidsRepos();
+        if (!id) for (var vq = 0; vq < nv; vq++) { var v = vi[vq], w2 = 0, jW = -1, j2 = -1, dr = false; for (var q = 0; q < 4; q++) if (sw.getComponent(v, q) && g.role[sk.getComponent(v, q)]) dr = true; if (!dr) continue; for (var q = 0; q < 4; q++) { var bq = sk.getComponent(v, q), wq2 = sw.getComponent(v, q); if (bq === g.iW && wq2) jW = q; if (wq2 && g.role[bq] !== 3) { w2 += wq2; sw.setComponent(v, q, 0); j2 = q; } } if (w2) { if (jW < 0) { jW = j2; sk.setComponent(v, jW, g.iW); } sw.setComponent(v, jW, sw.getComponent(v, jW) + w2); } }
         sw.needsUpdate = sk.needsUpdate = true;
       }
       if (g.manN) {   /* Noël : le bout de la manche passe peu à peu sur la main, comme la fourrure du poignet (sinon un jour entre les deux) */
-        sw.array.set(g.sw0); sk.array.set(g.si0);
-        if (!id) for (var v3 = 0; v3 < pos.count; v3++) { var rp = lisseE(0.15, 0.195, -orig[v3 * 3 + 1]), dt = 0, lib = -1; if (!rp) continue; for (var q3 = 0; q3 < 4; q3++) { var w3 = sw.getComponent(v3, q3); if (w3 && g.role[sk.getComponent(v3, q3)] === 2) { dt += w3 * rp; sw.setComponent(v3, q3, w3 * (1 - rp)); if (rp === 1) lib = q3; } else if (!w3) lib = q3; } if (dt && lib >= 0) { sk.setComponent(v3, lib, g.iW); sw.setComponent(v3, lib, dt); } }
+        poidsRepos();
+        if (!id) for (var v4 = 0; v4 < nv; v4++) { var v3 = vi[v4], rp = lisseE(0.15, 0.195, -orig[v3 * 3 + 1]), dt = 0, lib = -1; if (!rp) continue; for (var q3 = 0; q3 < 4; q3++) { var w3 = sw.getComponent(v3, q3); if (w3 && g.role[sk.getComponent(v3, q3)] === 2) { dt += w3 * rp; sw.setComponent(v3, q3, w3 * (1 - rp)); if (rp === 1) lib = q3; } else if (!w3) lib = q3; } if (dt && lib >= 0) { sk.setComponent(v3, lib, g.iW); sw.setComponent(v3, lib, dt); } }
         sw.needsUpdate = sk.needsUpdate = true;
       }
-      if (id) { pos.array.set(orig); pos.needsUpdate = true; return; }
-      for (var i = 0; i < pos.count; i++) {
+      if (id) { for (zz = 0; zz < nv; zz++) { var zo = vi[zz] * 3; pos.array[zo] = orig[zo]; pos.array[zo + 1] = orig[zo + 1]; pos.array[zo + 2] = orig[zo + 2]; } pos.needsUpdate = true; return; }
+      for (var ii = 0; ii < nv; ii++) {
+        var i = vi[ii];
         P.fromArray(orig, i * 3); out.set(0, 0, 0); var wt = 0, bouge = false;
         for (var j = 0; j < 4; j++) {
           var w = sw.getComponent(i, j); if (!w) continue; var bi = sk.getComponent(i, j), r = g.role[bi];
@@ -1410,32 +1466,112 @@
   /* applaudir avec la tétine : sa place en bouche est notée juste avant le geste (repère du corps), puis gardée tant que la main n'est pas revenue la tenir */
   function tetBouche(X, clap) {
     var ob = accObj.tet, pa = ob && ob.parent, M = T.THREE.Matrix4; if (!pa) return;
-    if (X.t === 1 && X.W === 1 && !clap) { X.pin = null; if (!BRAVO.veut) return; pa.updateWorldMatrix(true, false); ob.updateMatrix(); X.pin = new M().copy(T.root.matrixWorld).invert().multiply(pa.matrixWorld).multiply(ob.matrix); return; }
+    if (X.t === 1 && X.W === 1 && !clap) { X.pin = null; if (!BRAVO.veut && !(S.dou && S.dou.on)) return; pa.updateWorldMatrix(true, false); ob.updateMatrix(); X.pin = new M().copy(T.root.matrixWorld).invert().multiply(pa.matrixWorld).multiply(ob.matrix); return; }
     if (!X.pin || X.t !== 1) { X.pin = null; return; }
     pa.updateWorldMatrix(true, false); new M().copy(pa.matrixWorld).invert().multiply(T.root.matrixWorld).multiply(X.pin).decompose(ob.position, ob.quaternion, ob.scale);
   }
   function tetMaj(dt) {
     var porte = !!(TP && accObj.tet && accObj.tet.visible), X = S.tet || (S.tet = { t: 0, W: 0, n: rnd(4, 8), g: 0, on: false });
-    if (!porte) { if (X.on) { X.on = false; X.t = X.W = X.g = 0; X.sc = null; tetDeformer(1, 1, 1, 1, 1); TET_OS.forEach(function (n) { tetRest[n].b.position.copy(tetRest[n].p); }); eRest.forEach(function (r) { if (r.c === 1) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); } }); } return; }   /* tétine enlevée : le bras droit revient au repos (aucun clip ne pilote certains de ses os) */
+    if (!porte) { if (X.on) { X.on = false; X.t = X.W = X.g = 0; X.sc = null; X.sol = false; tetDeformer(1, 1, 1, 1, 1); TET_OS.forEach(function (n) { tetRest[n].b.position.copy(tetRest[n].p); }); eRest.forEach(function (r) { if (r.c === 1) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); } }); } return; }   /* tétine enlevée : le bras droit revient au repos (aucun clip ne pilote certains de ses os) */
     X.on = true;
-    var bouche = !!S.mange || parle(), clap = !!S.mb && S.mb.k === 6, geste = clap && S.mb.t < MAINS[6].d - MAINS[6].e;   /* applaudir : tétine d'abord en bouche ; la main la lâche, elle reste en bouche (tetBouche), puis la reprend */   /* faim : la tétine continue d'aller à la bouche (demande utilisateur) ; musique : seule la main gauche tient le casque ou danse, la droite garde la tétine (demandes utilisateur) */   /* salut et fête : la main de la tétine garde sa pose (baissée ou à la bouche), seule l'autre se lève (demande utilisateur) */
+    var bouche = !!S.mange || parle(), clap = !!S.mb && S.mb.k === 6, g1 = !!S.mb && !!S.mb.k && !clap && S.mb.c === 1 && !!(S.dou && S.dou.on), geste = (clap || g1) && S.mb.t < MAINS[S.mb.k].d - MAINS[S.mb.k].e; if (g1 && geste) X.sol = X.fait = true; if (X.t === 0) { X.fait = false; X.avec = null; } else if (X.avec == null) X.avec = Math.random() < 0.6;   /* avec : petit geste au hasard, pas à chaque fois */
+    var gM = !!(S.dou && S.dou.on) && enEcoute() && S.eT > 0 && X.t === 1 && X.g > 1; if (gM) X.sol = true;   /* musique + doudou : tétine en bouche, la main va au casque, puis reprend la tétine */   /* applaudir : tétine d'abord en bouche ; la main la lâche, elle reste en bouche (tetBouche), puis la reprend */   /* faim : la tétine continue d'aller à la bouche (demande utilisateur) ; musique : seule la main gauche tient le casque ou danse, la droite garde la tétine (demandes utilisateur) */   /* salut et fête : la main de la tétine garde sa pose (baissée ou à la bouche), seule l'autre se lève (demande utilisateur) */
     if (X.t >= 1 && X.g > 0) X.g -= dt;
     if (geste) X.g = Math.max(X.g, 1.2); var haut = geste ? X.t > 0 : X.g > 0 && !bouche;
     X.t = haut ? Math.min(1, X.t + dt / TETP.monte) : Math.max(0, X.t - dt / TETP.descend);
     if (!haut && X.t === 0) X.g = 0;
-    var vW = geste && (X.t === 0 || X.t === 1) ? 0 : 1; X.W = vW > X.W ? Math.min(1, X.W + dt / TETP.ret) : vW < X.W ? Math.max(0, X.W - dt / TETP.ret) : X.W;   /* geste : le bras rend la main au clip une fois la tétine redescendue */
+    var vW = (geste || gM) && (X.t === 0 || X.t === 1) ? 0 : 1; X.W = vW > X.W ? Math.min(1, X.W + dt / TETP.ret) : vW < X.W ? Math.max(0, X.W - dt / TETP.ret) : X.W;   /* geste : le bras rend la main au clip une fois la tétine redescendue */
     if (S.routine && X.t === 0 && X.n > 0) X.n -= dt;   /* attente comptée même pendant une expression ; le geste part une fois celle-ci finie */
     if (S.routine && !bouche && !geste && X.t === 0 && X.W === 1 && X.n <= 0 && !S.actifs.some(function (n) { return /^expr_/.test(n) && n !== S.tenu; })) { X.g = rnd(TETP.garde[0], TETP.garde[1]); X.n = rnd(TETP.tous[0], TETP.tous[1]); }
+    if (X.sol && !geste && !gM && X.W === 1) X.sol = false; var sol = X.sol, seule = clap || sol; if (sol) S.l1 = true;
     var a = lisse(X.t); tetPlace(a);
     var os = TP.os, W = lisse(X.W);
-    if (!(S.fT || S.eT || clap)) ['os_avant1', 'os_main1', 'prise1', 'os_doigt0_1', 'os_doigt1_1', 'os_doigt2_1', 'os_pouce1'].forEach(function (n) { os[n].position.copy(tetRest[n].p); });   /* faim et écoute posent ces os eux-mêmes */
-    if (!W) { tetDeformer(1, 1, 1, 1, 1); tetBouche(X, clap); return; }
+    if (sol) ['prise1', 'os_doigt0_1', 'os_doigt1_1', 'os_doigt2_1', 'os_pouce1'].forEach(function (n) { os[n].position.copy(tetRest[n].p); });
+    if (!(S.fT || S.eT || clap || (sol && (S.vT || S.yT)))) ['os_avant1', 'os_main1', 'prise1', 'os_doigt0_1', 'os_doigt1_1', 'os_doigt2_1', 'os_pouce1'].forEach(function (n) { os[n].position.copy(tetRest[n].p); });   /* faim et écoute posent ces os eux-mêmes */
+    if (S.yT && !clap && W) eRest.forEach(function (r) { if (r.c === 1) r.b.scale.lerp(new T.THREE.Vector3(1, 1, 1), W); });   /* œil frotté : le bras épaissi reprend sa taille quand la main revient à la tétine (sinon elle la décalait) */
+    if (!W) { tetDeformer(1, 1, 1, 1, 1); tetBouche(X, seule); return; }
     var x = X.t * TETP.N, i = Math.min(TETP.N - 1, Math.floor(x)), u = x - i, p0 = TP.tab[i], p1 = TP.tab[i + 1], q = new T.THREE.Quaternion();
     ['os_bras1', 'os_avant1', 'os_main1'].forEach(function (n, j) { q.copy(p0.q[j]).slerp(p1.q[j], u); os[n].quaternion.slerp(q, W); });
     var k = 1 + (p0.k + (p1.k - p0.k) * u - 1) * W, k2 = 1 + (p0.k2 + (p1.k2 - p0.k2) * u - 1) * W, sm = 1 + (TETP.BAS.prise.main - 1) * W, s2 = 1 + (TETP.BAS.prise.ep[1] - 1) * W;
-    [['os_avant1', k], ['os_main1', k2]].forEach(function (z) { var c = tetRest[z[0]].p.clone().multiplyScalar(z[1]); if (clap) os[z[0]].position.lerp(c, W); else os[z[0]].position.copy(c); });
+    [['os_avant1', k], ['os_main1', k2]].forEach(function (z) { var c = tetRest[z[0]].p.clone().multiplyScalar(z[1]); if (seule) os[z[0]].position.lerp(c, W); else os[z[0]].position.copy(c); });
     ['prise1', 'os_doigt0_1', 'os_doigt1_1', 'os_doigt2_1', 'os_pouce1'].forEach(function (n) { os[n].position.copy(tetRest[n].p).multiplyScalar(sm); });
-    tetDeformer(k, k2, s2, sm, 1); succion(X, dt); tetBouche(X, clap);
+    tetDeformer(k, k2, s2, sm, 1); succion(X, dt); tetBouche(X, seule);
+  }
+  /* 23 déc : DOUDOU tenu dans la main 0 (à gauche de l'écran, l'autre main que la tétine), comme sur les images de l'utilisateur. Même méthode que la tétine : bras posé par IK sur la pose d'origine, maillage allongé, main de repos tournée EN BLOC.
+     Le doudou reste TOUJOURS en main (choix utilisateur) : cette main ne fait aucun autre geste, l'autre les fait seule. Coucou, fête, applaudir : elle lève le doudou et le remue. h : 0 = tenu contre elle, 1 = levé. */
+  var DOU = { uni: 1, plie: 0, serre: 0, creux: 0, ordre: 1.02, main: 0.95, ep: 1.05, monte: 0.5, ret: 0.4, N: 12, f: 1.5, bal: 0.2, bras: 0.1, pend: 0.05,
+      BAS: { G: [-0.17, -0.212, 0.33], E: [-0.283, -0.165, 0.23], En: [-0.283, -0.165, 0.19], u: [1, -0.05, 0.1], az: 40, th: -272 }, HAUT: { G: [-0.205, -0.15, 0.37], E: [-0.31, -0.17, 0.25], En: [-0.31, -0.15, 0.2], u: [1, 0.1, 0.1], az: 40, th: -268 }, VENTRE: { G: [-0.08, -0.218, 0.4], E: [-0.25, -0.19, 0.32], En: [-0.265, -0.165, 0.2], u: [1, 0.02, 0.05], az: 40, th: -266 }, pos: [-0.1315, -0.1945, 0.29], ech: 0.99,
+      tis: { value: null }, raide: 70, frein: 7, traine: 1.9, max: 0.06, assise: 0.8, vMonte: 0.9, prem: 3, pause: [5, 9], penche: -0.14, souffle: 0.025,
+      jeux: { calin: { d: 4.2, v: 1, serre: 0.12, f: 0.55, b: 0.03 }, berce: { d: 5, v: 0.85, serre: 0, f: 0.5, b: 0.15 }, secoue: { d: 1.9, h: 0.3, f: 2.1, b: 0.14 } } },
+    DOU_OS = ['os_bras0', 'os_avant0', 'os_main0', 'prise0', 'os_doigt0_0', 'os_doigt1_0', 'os_doigt2_0', 'os_pouce0'], douRest = null, DP = null;
+  function douOb() { return accObj.dou && accObj.dou.visible ? accObj.dou : accObj.del && accObj.del.visible ? accObj.del : null; }
+  function manches() { return !!(accObj.noe && accObj.noe.visible); }   /* Noël : coude plus près (En), sinon la manche s'étire et ses flocons deviennent des taches */
+  function douPrep() {
+    if (!DOU.tis.value) DOU.tis.value = new T.THREE.Vector4();
+    var TH = T.THREE, V = TH.Vector3, Q = TH.Quaternion, root = T.root, os = {}, A = DOU.BAS, tabs = [], i;
+    if (!douRest || DOU_OS.some(function (n) { return !douRest[n]; })) return;
+    DOU_OS.forEach(function (n) { os[n] = douRest[n].b; });
+    var sv = etatOs(root), rp = root.position.clone(), rq = root.quaternion.clone(), rs = root.scale.clone();
+    root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.set(1, 1, 1);
+    function maj() { T.scene.updateMatrixWorld(true); }
+    function wp(o) { o.updateWorldMatrix(true, false); return o.getWorldPosition(new V()); }
+    function wq(o) { o.updateWorldMatrix(true, false); return o.getWorldQuaternion(new Q()); }
+    function repos() { DOU_OS.forEach(function (n) { os[n].position.copy(douRest[n].p); os[n].quaternion.copy(douRest[n].q); }); maj(); }
+    function viser(b, enfant, cible) { var p = wp(b), c = wp(enfant), q = new Q().setFromUnitVectors(c.clone().sub(p).normalize(), cible.clone().sub(p).normalize()); b.quaternion.copy(wq(b.parent).invert().multiply(q.multiply(wq(b)))); b.updateMatrixWorld(true); }
+    repos();
+    var S0 = wp(os.os_bras0), L1 = wp(os.os_avant0).distanceTo(S0), L2 = wp(os.os_main0).distanceTo(wp(os.os_avant0)), hl0 = wp(os.prise0).distanceTo(wp(os.os_main0)), qMain = wq(os.os_main0), anc, man = manches();
+    [DOU.HAUT, DOU.VENTRE].forEach(function (B, t) { var tab = tabs[t] = []; for (i = 0; i <= DOU.N; i++) {
+      repos(); var a = lisse(i / DOU.N), mix = function (x, y) { return x.map(function (v, j) { return v + (y[j] - v) * a; }); };
+      var G = new V().fromArray(mix(A.G, B.G)), u = new V().fromArray(mix(A.u, B.u)).normalize(), W = G.clone().sub(u.multiplyScalar(hl0 * DOU.main)), E = new V().fromArray(man ? mix(A.En, B.En) : mix(A.E, B.E)), k = E.distanceTo(S0) / L1, k2 = W.distanceTo(E) / L2;
+      os.os_avant0.position.copy(douRest.os_avant0.p).multiplyScalar(k); os.os_main0.position.copy(douRest.os_main0.p).multiplyScalar(k2);
+      DOU_OS.slice(3).forEach(function (n) { os[n].position.copy(douRest[n].p).multiplyScalar(DOU.main); }); maj();
+      viser(os.os_bras0, os.os_avant0, E); viser(os.os_avant0, os.os_main0, W);
+      var R = new Q().setFromAxisAngle(new V(0, 0, 1), (A.th + (B.th - A.th) * a) * Math.PI / 180).multiply(new Q().setFromAxisAngle(new V(0, 1, 0), (A.az + (B.az - A.az) * a) * Math.PI / 180)).multiply(qMain.clone());
+      os.os_main0.quaternion.copy(wq(os.os_main0.parent).invert().multiply(R)); maj();
+      if (!i && !t) anc = os.os_main0.worldToLocal(new V().fromArray(DOU.pos));   /* place du doudou dans la main, gardée quand elle se lève */
+      tab.push({ q: [os.os_bras0.quaternion.clone(), os.os_avant0.quaternion.clone(), os.os_main0.quaternion.clone()], k: k, k2: k2 });
+    } });
+    remettre(sv); root.position.copy(rp); root.quaternion.copy(rq); root.scale.copy(rs); maj();
+    DP = { man: man, os: os, tabs: tabs, anc: anc, geos: DP ? DP.geos : null, cle: '' };
+  }
+  function douEn(tab, h, o) {   /* pose du bras à la part h (0..1) du trajet */
+    var x = Math.min(1, Math.max(0, h)) * DOU.N, i = Math.min(DOU.N - 1, Math.floor(x)), u = x - i, a = tab[i], b = tab[i + 1];
+    o.k = a.k + (b.k - a.k) * u; o.k2 = a.k2 + (b.k2 - a.k2) * u; [0, 1, 2].forEach(function (j) { o.q[j].copy(a.q[j]).slerp(b.q[j], u); }); return o;
+  }
+  /* 23 déc (demande utilisateur) : la main du doudou vit aussi : de temps en temps elle le serre contre son ventre, le berce ou le secoue doucement ; entre deux, léger souffle. */
+  function douJeu(X, dt, libre) {
+    var J = X.j && DOU.jeux[X.j]; if (J) { X.jt += dt; if (X.jt >= J.d || !libre) { X.der = X.j; X.j = null; X.n = rnd(DOU.pause[0], DOU.pause[1]); J = null; } }
+    else if (X.veut || (libre && S.routine && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches) && (X.n -= dt) <= 0)) { var L = Object.keys(DOU.jeux).filter(function (n) { return n !== X.der; }); X.j = X.veut || L[Math.floor(Math.random() * L.length)]; X.veut = null; X.jt = 0; J = DOU.jeux[X.j]; }
+    return J || null;
+  }
+  function douMaj(dt) {
+    if (DP && DP.man !== manches()) douPrep();
+    var ob = DP && douOb(), X = S.dou || (S.dou = { h: 0, v: 0, vj: 0, bj: 0, n: DOU.prem, tx: 0, tz: 0, ux: 0, uz: 0, W: 0, t: 0, s: 0, b: 0, on: false }), os = DP && DP.os;
+    if (!ob) { if (X.on) { X.on = false; X.h = X.v = X.vj = X.bj = X.W = X.s = 0; X.j = X.pp = null; X.n = DOU.prem; tetDeformer(1, 1, 1, 1, 1, DP); DOU_OS.forEach(function (n) { douRest[n].b.position.copy(douRest[n].p); }); eRest.forEach(function (r) { if (r.c === 0) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); } }); } return; }   /* doudou enlevé : le bras revient au repos */
+    X.on = true; X.W = Math.min(1, X.W + dt / DOU.ret); if (X.s > 0) X.s -= dt;
+    var sa = S.acts.salut, fe = S.acts.bras_haut, mus = enEcoute() && S.eT > 0, tps = (S.bT || 0) * ECOUTE.bpm / 60, fin = function (a) { return a && a.time < a.getClip().duration - DOU.monte; }, haut = fin(sa) || fin(fe) || X.s > 0 || (mus && S.eT === 1 && Math.floor(tps / 8) % 2 === 1);   /* musique : l'ourson danse en mesure, 8 temps en bas, 8 temps levé */
+    var TH = T.THREE, q = new TH.Quaternion(), J = douJeu(X, dt, !haut && !X.h && !mus && !S.mange && S.saut === -1 && !S.acts.calin), but = haut ? 1 : J && J.h || 0, ph = J ? 2 * Math.PI * J.f * X.jt : 0;
+    X.h = X.h < but ? Math.min(but, X.h + dt / DOU.monte) : Math.max(but, X.h - dt / DOU.monte); X.t = X.h ? X.t + dt : 0; X.m = mus ? Math.min(1, (X.m || 0) + dt / 0.6) : Math.max(0, (X.m || 0) - dt / 0.6); var pas = mus || X.m ? Math.sin(Math.PI * tps) : 0, onde = function (d) { return X.m * (0.65 * pas + 0.35) + (1 - X.m) * Math.sin(2 * Math.PI * DOU.f * X.t - d); }, F = Math.max(lisse(X.h), 0.55 * lisse(X.m));
+    X.v = J && J.v ? Math.min(1, X.v + dt / DOU.vMonte) : Math.max(0, X.v - dt / DOU.vMonte); if (J && J.v) X.vj += (J.v - J.serre * (0.5 - 0.5 * Math.cos(ph)) - X.vj) * Math.min(1, dt * 6);   /* serre : petites pressions contre le ventre */
+    X.bj += ((J ? J.b * Math.sin(ph) : 0) - X.bj) * Math.min(1, dt * 9);
+    var H = lisse(X.h), A = DOU.assise * lisse(S.aT || 0), Ve = (A + (1 - A) * lisse(X.v) * X.vj) * (1 - H), W = lisse(X.W), P = X.P || (X.P = [0, 1].map(function () { return { q: [new TH.Quaternion(), new TH.Quaternion(), new TH.Quaternion()] }; })), ph0 = douEn(DP.tabs[0], H * (ob === accObj.del ? 0.45 : 1), P[0])   /* éléphant : tenu plus bas, il monte moins (ses oreilles cachaient l'œil) */, pv = douEn(DP.tabs[1], Ve, P[1]), g = H + Ve > 0 ? Ve / (H + Ve) : 0;
+    ['os_bras0', 'os_avant0', 'os_main0'].forEach(function (n, j) { os[n].quaternion.slerp(q.copy(ph0.q[j]).slerp(pv.q[j], g), W); });
+    os.os_bras0.quaternion.premultiply(q.setFromAxisAngle(new TH.Vector3(0, 0, 1), W * ((1 - Ve) * DOU.souffle * Math.sin(performance.now() / 1000 * 1.7) + (haut || !J ? F * DOU.bras * onde(0.5) : 0))));
+    var kk = ph0.k + (pv.k - ph0.k) * g, kk2 = ph0.k2 + (pv.k2 - ph0.k2) * g, k = 1 + (kk - 1) * W, k2 = 1 + (kk2 - 1) * W, sm = 1 + (DOU.main - 1) * W, s2 = 1 + (DOU.ep - 1) * W;
+    os.os_bras0.position.copy(douRest.os_bras0.p); os.os_avant0.position.copy(douRest.os_avant0.p).multiplyScalar(k); os.os_main0.position.copy(douRest.os_main0.p).multiplyScalar(k2);
+    DOU_OS.slice(3).forEach(function (n) { os[n].position.copy(douRest[n].p).multiplyScalar(sm); os[n].quaternion.copy(douRest[n].q); });
+    [0, 1, 2].forEach(function (d) { os['os_doigt' + d + '_0'].quaternion.premultiply(q.setFromAxisAngle(new TH.Vector3(1, 0, 0), ((1 - d) * DOU.serre + DOU.creux) * W)).premultiply(q.setFromAxisAngle(new TH.Vector3(0, 0, 1), -DOU.plie * W)); });   /* doigts refermés sur le tissu */
+    tetDeformer(k, k2, s2, sm, 1, DP);
+    /* le doudou reste droit et pend de la main ; remué quand il est levé */
+    os.os_main0.updateWorldMatrix(true, false); T.root.updateWorldMatrix(true, false);
+    ob.position.copy(T.root.worldToLocal(os.os_main0.localToWorld(DP.anc.clone())));
+    X.b = (haut || !J ? F * DOU.bal * onde(0) : 0) + X.bj + DOU.penche * Ve + DOU.pend * 0.25 * Math.sin(performance.now() / 1000 * 1.4);
+    ob.quaternion.setFromAxisAngle(new TH.Vector3(0, 0, 1), X.b); ob.scale.setScalar(DOU.ech * (0.2 + 0.8 * W));
+    /* tissu : ressort amorti tiré par le déplacement du doudou et par son inclinaison (il pend toujours vers le bas) */
+    var p = ob.position, pp = X.pp || (X.pp = p.clone()), d1 = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(d1 / 0.012)), e = d1 / n, vx = (p.x - pp.x) * DOU.traine, vz = (p.z - pp.z) * DOU.traine; pp.copy(p); X.tx -= vx; X.tz -= vz;
+    while (n--) { X.ux += (-DOU.raide * (X.tx + 0.1 * X.b) - DOU.frein * X.ux) * e; X.uz += (-DOU.raide * X.tz - DOU.frein * X.uz) * e; X.tx += X.ux * e; X.tz += X.uz * e; }
+    var bn = function (x) { return DOU.max * Math.tanh(x / DOU.max); }, tv = DOU.tis.value || (DOU.tis.value = new TH.Vector4()); X.ph = (X.ph || 0) + dt * 4.5;
+    tv.set(bn(X.tx), bn(X.tz), 0.002 + Math.min(0.009, Math.hypot(X.ux, X.uz) * 0.04), X.ph);
   }
   /* 22 déc : pose ASSISE (cuisine). Face : jambes devant, pieds écartés, mains posées devant, sur les cuisses, dos visible (trop pliés = nain ; le long du corps = garde-à-vous). Os tournés APRÈS le mixer, autour d'axes du MONDE
      (comme piedsTape), jamais de déformation du corps ; clignements et humeurs continuent. Montée / descente lissées (S.aT). Pas de saut ni de course assise. */
@@ -1470,28 +1606,38 @@
     3: { d: 1.8, e: 0.5, f: 0.6, pose: [0.4, 0.75, 0.35, 0.35, -0.6, 0.3], osc: [0, 0.08, 0, 0.1, 0, 0] },
     4: { d: 3.6, e: 0.55, f: 0.9, ventre: 1, hors: 1, frotte: 0.05 },
     5: { d: 3.2, e: 0.7, f: 0.62, yeux: 1, hors: 1 },
-    6: { d: 2.4, e: 0.42, f: 0.27, bravo: 1, hors: 1 } };   /* 5 = triste : elle se frotte les yeux (frotMaj) ; hors : bras posés par une autre fonction que mainsPose / deboutPose */
+    6: { d: 2.4, e: 0.42, f: 0.27, bravo: 1, hors: 1 },
+    7: { d: 4, e: 0.4, une: 1, hors: 1 } };   /* 7 = coucou de la main 1 (doudou dans l'autre) */   /* 5 = triste : elle se frotte les yeux (frotMaj) ; hors : bras posés par une autre fonction que mainsPose / deboutPose */
+  /* 23 déc (demande utilisateur) : doudou en main 0 = la main 1 fait TOUS les gestes, seule ; avec la tétine aussi, mais seulement quand elle est en bouche : elle y reste, la main la lâche (S.tet.sol) puis la reprend. */
+  function main1Libre() { var X = S.tet; return !X || !X.on || (X.t === 1 && X.W === 1 && !X.fait && X.g > 3.6); }   /* dosage (demande utilisateur) : un seul geste par passage en bouche, et seulement s'il reste le temps de le finir (le geste ne prolonge pas la tétine) */
+  function main1Repos() { eRest.forEach(function (r) { if (r.c === 1) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); } }); }
+  function coucou1Maj() {   /* le geste du clip « salut » (bras 0), en miroir sur le bras 1 */
+    var J = S.mb, tr = J && J.k === 7 && T.clips.salut && T.clips.salut.tracks.filter(function (x) { return x.name === 'os_bras0.quaternion'; })[0]; if (!tr) return;
+    if (!T.sal) T.sal = tr.createInterpolant(); var v = T.sal.evaluate(Math.min(J.t, tr.times[tr.times.length - 1])), u = mainsU(J, MAINS[7]), q = new T.THREE.Quaternion(v[0], -v[1], -v[2], v[3]);
+    S.l1 = true; eRest.forEach(function (r) { if (r.c === 1) r.b.quaternion.slerp(r.b.name === 'os_bras1' ? q : r.q, u); });
+  }
   function mainsMaj(dt) {
     var J = S.mb || (S.mb = { k: 0, t: 0, n: MAINS.prem, g: MAINS.grandPrem, v: 0, r: 9, c: 0 });
     var vis = !!S.acts[MAINS.visage], neuf = vis && !J.vis; J.vis = vis;   /* neuf : le visage commence à cette image */
     J.g -= dt; J.v -= dt; J.r = mainCoucou(J) ? 0 : J.r + dt; if (S.jb && S.jb.k) J.n = Math.max(J.n, MAINS.repos); if (S.jb && !S.jb.k && J.k) S.jb.n = Math.max(S.jb.n, MAINS.repos);
     if (J.k) { J.t += dt; if (J.t >= MAINS[J.k].d) { J.k = 0; J.n = rnd(MAINS.pause[0], MAINS.pause[1]); } return; }
     if (!gestePret() || S.faim || S.fT || S.eT || enEcoute() || (S.jb && S.jb.k) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
-    var pris = S.aG || S.acts.salut || S.att;   /* coucou en cours ou qui attend : seule l'autre main (1) peut faire un petit geste */
+    var dou = !!(S.dou && S.dou.on), pris = S.aG || S.acts.salut || S.att || dou;   /* coucou en cours ou qui attend : seule l'autre main (1) peut faire un petit geste */
     if (BRAVO.veut) {   /* applaudir : il faut les deux mains */
       if (Date.now() > BRAVO.veut || tristeTenue()) BRAVO.veut = 0;
-      else { if (BRAVO.veut - Date.now() > BRAVO.attente - BRAVO.delai) return; if (S.tet && S.tet.on && S.tet.t < 1) { S.tet.g = Math.max(S.tet.g, 1.5); return; } if (pris) return; BRAVO.veut = 0; J.k = 6; J.t = 0; J.ph = 0; J.d = !S.assis; J.c = 2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }
+      else { if (BRAVO.veut - Date.now() > BRAVO.attente - BRAVO.delai) return; if (dou) { if (S.acts.salut) return; BRAVO.veut = 0; S.dou.s = 2.2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }   /* doudou : pas d'applaudissement, elle remue son doudou de joie */ if (S.tet && S.tet.on && S.tet.t < 1) { S.tet.g = Math.max(S.tet.g, 1.5); return; } if (pris) return; BRAVO.veut = 0; J.k = 6; J.t = 0; J.ph = 0; J.d = !S.assis; J.c = 2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }
     }
     if (FROT.veut || (tristeTenue() ? (J.y = (J.y == null ? FROT.prem : J.y) - dt) <= 0 : (J.y = null, false))) {   /* triste : une ou deux mains selon ce qui est libre (coucou = main 0, tétine = main 1) */
-      var tp = !!(S.tet && S.tet.on); if (pris && tp) return;
+      var tp = !!(S.tet && S.tet.on); if (dou ? !main1Libre() : pris && tp) { if (dou) S.tet.n = Math.min(S.tet.n, 0); return; }   /* doudou + tétine : elle met d'abord la tétine en bouche */
       FROT.veut = false; J.k = 5; J.t = 0; J.d = !S.assis; J.c = pris ? 1 : tp ? 0 : 2; J.y = rnd(FROT.pause[0], FROT.pause[1]); return;
     }
-    if (neuf && !pris && J.v <= 0 && !(S.tet && S.tet.on)) { J.k = 2; J.t = 0; J.d = !S.assis; J.v = MAINS.visPause; return; }
-    if ((J.n -= dt) > 0 || (pris && S.tet && S.tet.on)) return;
-    var gr = J.g <= 0 && !pris, L = gr ? MAINS.grands : MAINS.petits; if (gr) J.g = rnd(MAINS.grandPause[0], MAINS.grandPause[1]);
+    if (S.c1 && dou && main1Libre()) { S.c1 = false; J.k = 7; J.t = 0; J.c = 1; J.d = !S.assis; return; }
+    if (neuf && (dou || !pris) && J.v <= 0 && !(S.tet && S.tet.on)) { if (dou) J.c = 1; J.k = 2; J.t = 0; J.d = !S.assis; J.v = MAINS.visPause; return; }
+    if ((J.n -= dt) > 0 || (dou ? !main1Libre() || (S.tet && S.tet.on && !S.tet.avec) : pris && S.tet && S.tet.on)) return;
+    var gr = J.g <= 0 && (dou || !pris), L = gr ? MAINS.grands : MAINS.petits; if (gr) J.g = rnd(MAINS.grandPause[0], MAINS.grandPause[1]);
     J.k = L[Math.floor(Math.random() * L.length)]; J.t = 0; J.d = !S.assis; J.c = pris ? 1 : S.tet && S.tet.on ? 0 : Math.floor(Math.random() * (J.k === 4 ? 3 : 2));   /* tétine portée : la main droite y reste */
   }
-  function mainCoucou(J) { var o = MAINS[J.k]; return !!o && !((o.une || o.hors) && J.c === 1); }   /* le geste prend-il la main du coucou (0) ? */
+  function mainCoucou(J) { var o = MAINS[J.k]; if (S.dou && S.dou.on) return false; return !!o && !((o.une || o.hors) && J.c === 1); }   /* le geste prend-il la main du coucou (0) ? */
   function mainsU(J, o) { return lisse(Math.max(0, Math.min(1, J.t / o.e, (o.d - J.t) / o.e))); }
   function ventrePoids() {   /* [part main 0, part main 1, frottement] ; le coucou reprend sa main */
     var J = S.mb, o = J && MAINS[J.k]; if (!o || !o.ventre) return null;
@@ -1536,7 +1682,7 @@
         if (J.k === 2 && !c) tourne('os_pied0', X, D.tape * u);
         if (J.k === 3) { tourne('os_pied' + c, X, D.pointe * u); S.dH = D.haut * u; }
       }
-      if (!m || (m.une && c !== M.c) || (c && tet)) return;
+      if (!m || (m.une && c !== M.c) || (c && tet && !S.tet.sol)) return;
       var U = mainsU(M, m) * W * (c ? 1 : 1 - lisse(S.aG)), b = Math.sin(2 * Math.PI * M.t / m.f), a = D[M.k].pose.map(function (x, i) { return U * (x + D[M.k].osc[i] * b + (i === 1 && M.k === 2 && CACHE.jaN.value < 0 ? CACHE.ecN : 0)); });
       tourne('os_bras' + c, X, a[0]); tourne('os_bras' + c, Z, s * a[1]); tourne('os_avant' + c, X, a[2]); tourne('os_avant' + c, Z, s * a[3]); tourne('os_main' + c, X, a[4]); tourne('os_main' + c, Y, s * a[5]);
     });
@@ -1549,8 +1695,8 @@
     S.aG = dehors ? Math.min(1, (S.aG || 0) + dt / ASSISE.geste) : Math.max(0, (S.aG || 0) - dt / ASSISE.geste);
     var ca = S.acts.calin, caD = ca && ca.time < ca.getClip().duration - ASSISE.geste;   /* câlin : les deux mains quittent les cuisses, puis y reviennent */
     S.cG = caD ? Math.min(1, (S.cG || 0) + dt / ASSISE.geste) : Math.max(0, (S.cG || 0) - dt / ASSISE.geste);
-    var C = A * (1 - lisse(S.cG)), B = C * (1 - lisse(S.aG)), tet = !!(S.tet && S.tet.on);
-    function part(n) { return /^os_(bras|avant|main)0$/.test(n) ? B : /^os_(bras|avant|main)1$/.test(n) ? C : A; }
+    var C = A * (1 - lisse(S.cG)), B = C * (1 - lisse(S.aG)), tet = !!(S.tet && S.tet.on && !S.tet.sol), C1 = S.tet && S.tet.sol ? C * (1 - lisse(S.tet.W)) : C;   /* C1 : la main lâche la tétine (en bouche) et retrouve la pose assise */
+    function part(n) { return /^os_(bras|avant|main)0$/.test(n) ? B : /^os_(bras|avant|main)1$/.test(n) ? C1 : A; }
     function tourne(n, ax, ang) {
       var r = aRest.filter(function (x) { return x.n === n; })[0]; if (!r || !r.b.parent) return;
       r.b.parent.getWorldQuaternion(q).invert(); r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(ax.clone().applyQuaternion(q), ang * part(n)));
@@ -1594,17 +1740,17 @@
   function lacher(dt, pret) {
     var o = ECOUTE, L = S.lache || (S.lache = { c: 1, m: 1, v: 0, t: 0, n: o.mPrem });
     if (L.t > 0) { L.t -= dt; L.v = Math.min(1, L.v + dt / o.mDesc); if (!pret) L.t = 0; }
-    else { L.v = Math.max(0, L.v - dt / o.mMont); var bf = (S.bT * o.bpm / 60) % 1; if (pret && !L.v && (L.n -= dt) <= 0 && bf > 0.4 && bf < 0.6) { L.c = S.tet && S.tet.on ? 0 : Math.random() < 0.5 ? 0 : 1; L.m = L.m ? 0 : 1; L.t = o.mTemps * 60 / o.bpm; L.n = o.mMin + Math.random() * o.mVar; } }   /* départ juste avant un temps (la main arrive dessus), durée en temps ; en bas puis en l'air, chacun son tour */
+    else { L.v = Math.max(0, L.v - dt / o.mMont); var bf = (S.bT * o.bpm / 60) % 1; if (pret && !L.v && (L.n -= dt) <= 0 && bf > 0.4 && bf < 0.6) { L.c = S.dou && S.dou.on ? 1 : S.tet && S.tet.on ? 0 : Math.random() < 0.5 ? 0 : 1; L.m = L.m ? 0 : 1; L.t = o.mTemps * 60 / o.bpm; L.n = o.mMin + Math.random() * o.mVar; } }   /* départ juste avant un temps (la main arrive dessus), durée en temps ; en bas puis en l'air, chacun son tour */
     if (!pret && !L.v) L.n = o.mPrem;
     L.k = L.v * L.v * (3 - 2 * L.v); return L;
   }
   function ecouteMaj(dt) {
     var v = S.eT, on = enEcoute(); boucheEcoute(dt, on); if (!v && !on) return;
     v = on ? Math.min(1, v + dt / ECOUTE.mont) : Math.max(0, v - dt / ECOUTE.desc); S.eT = v; if (!v) majTenue();   /* mains en bas : le casque « avec la musique » peut partir */
-    var E = v * v * (3 - 2 * v), L = lacher(dt, on && v === 1), Ec = [E * (1 - (L.c ? 0 : L.k)), E * (1 - (L.c ? L.k : 0))]; if (S.tet && S.tet.on) Ec[1] = 0;   /* tétine portée : la main droite reste à la tétine */
-    eRest.forEach(function (r) { var e = Ec[r.c]; r.b.quaternion.slerp(r.cible, e); if (r.off) r.b.position.addScaledVector(r.off, e); });
+    var E = v * v * (3 - 2 * v), L = lacher(dt, on && v === 1), Ec = [E * (1 - (L.c ? 0 : L.k)), E * (1 - (L.c ? L.k : 0))]; var lW = S.tet && S.tet.on ? (S.tet.sol ? 1 - lisse(S.tet.W) : 0) : 1; if (S.tet && S.tet.on && !S.tet.sol) Ec[1] = 0; if (S.dou && S.dou.on) Ec[0] = 0;   /* tétine portée : la main droite reste à la tétine */
+    eRest.forEach(function (r) { var e = Ec[r.c]; r.b.quaternion.slerp(r.cible, e); if (r.off) r.b.position.addScaledVector(r.off, r.c ? e * lW : e); });
     if (L.m && L.k && brasH[L.c]) brasH[L.c].b.quaternion.slerp(brasH[L.c].q, L.k * E);   /* variante : la main lâchée monte en l'air */
-    eMs.forEach(function (m) { var d = m.morphTargetDictionary; m.morphTargetInfluences[d.ecoute0] = Ec[0]; m.morphTargetInfluences[d.ecoute1] = Ec[1]; });
+    eMs.forEach(function (m) { var d = m.morphTargetDictionary; m.morphTargetInfluences[d.ecoute0] = Ec[0]; m.morphTargetInfluences[d.ecoute1] = Ec[1] * lW; });
   }
   /* Écoute : de temps en temps (après bPrem s, puis toutes les bMin à bMin+bVar s) la bouche de joie s'ouvre bDuree s par-dessus le visage tenu.
      La bouche est une SUITE de formes (neutre → ouv1…ouv10 → rire) qui se remplacent une à une : on rejoue le temps du clip de la joie
@@ -2205,7 +2351,7 @@
     function coucou() {   /* assise : attend la fin d'un geste qui prend sa main (il le coupait), puis MAINS.avant s ; jambes et autre main restent libres (demande utilisateur) */
       if (!S || S.dead) return;
       S.att = !!(S.acts.calin || S.mb && (mainCoucou(S.mb) || S.mb.r < MAINS.avant)); if (S.att) { S.timers.push(setTimeout(coucou, 400)); return; }
-      if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT ) jouer('salut');
+      if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT) { if (S.dou && S.dou.on && (S.c1n = !S.c1n)) S.c1 = true; else jouer('salut'); }   /* doudou : une fois l'autre main, une fois le doudou */
     }
     every(34000, 46000, coucou);   /* salut : aussi pendant une expression (il ne bouge que le corps) ; triste : ralenti avec le reste */
   }
