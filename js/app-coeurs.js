@@ -64,8 +64,8 @@
     decal = Date.parse(d.maintenant) - Date.now();
     pose({ n: [d.girl, d.boy], fin: d.bonus_fin ? Date.parse(d.bonus_fin) : 0, nb: [d.nb_girl, d.nb_boy] });
     if (attente && i >= 0) ajoute(i, attente);
-    /* mon compteur du jour suit le serveur (autre téléphone) */
-    if (i >= 0 && typeof _getDailyCount === 'function' && E.nb[i] > _getDailyCount()) {
+    /* mon compteur du jour suit le serveur, à la hausse (autre téléphone) comme à la baisse (remise à zéro) */
+    if (i >= 0 && typeof _getDailyCount === 'function' && E.nb[i] !== _getDailyCount()) {
       try { localStorage.setItem(_heartTodayKey(), E.nb[i]); } catch (e) {}
       if (window._updateSpamBar) window._updateSpamBar(E.nb[i]);
     }
