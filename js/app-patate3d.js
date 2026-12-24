@@ -350,10 +350,10 @@
       g.setIndex(q[0]); noeP.tun.push(m); if (m.material.name === 'noe_corps') noelFond(TH, m);
       if (m.material.name === 'noe_four') {   /* col : avancé de CONTACT.col vers nous, la manche posée contre lui passe dessous ; un bras vraiment devant reste devant */
         m.userData.four = [m.material.onBeforeCompile, m.material.customProgramCacheKey]; var fc = m.material.onBeforeCompile, kc = m.material.customProgramCacheKey, mc = m.material = m.material.clone(); mc.name = 'noe_four';
-        mc.onBeforeCompile = function (sh) { fc.call(this, sh); sh.uniforms.uCol = CACHE.col; sh.uniforms.uEcB = COLB.b; sh.uniforms.uEcA = COLB.a; sh.uniforms.uEcH = COLB.h; sh.uniforms.uEcW = COLB.w; sh.uniforms.uEcR = COLB.r;
-          sh.vertexShader = 'uniform vec2 uCol;uniform vec3 uEcB[6];uniform vec3 uEcA;uniform vec3 uEcH;uniform vec2 uEcW;uniform vec3 uEcR;\nfloat ecS(vec3 p,vec3 a,vec3 b){vec3 e=b-a;return distance(p,a+e*clamp(dot(p-a,e)/dot(e,e),0.0,1.0));}\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nif(position.y>-0.2){vec3 pE=mvPosition.xyz;bool gE=position.x<0.0055;float wE=gE?uEcW.x:uEcW.y;float dE=gE?min(ecS(pE,uEcB[0],uEcB[1]),ecS(pE,uEcB[1],uEcB[2])):min(ecS(pE,uEcB[3],uEcB[4]),ecS(pE,uEcB[4],uEcB[5]));vec3 iE=uEcA+uEcH*dot(pE-uEcA,uEcH)-pE;pE+=normalize(iE)*uEcR.z*wE*(1.0-smoothstep(uEcR.x,uEcR.y,dE));mvPosition=vec4(pE,1.0);gl_Position=projectionMatrix*mvPosition;vec4 pC=projectionMatrix*vec4(pE*(1.0-(gE?uCol.x:uCol.y)/length(pE)),1.0);gl_Position.z=pC.z/pC.w*gl_Position.w;}'); };
+        mc.onBeforeCompile = function (sh) { fc.call(this, sh); sh.uniforms.uCol = CACHE.col; sh.uniforms.uEcB = COLB.b; sh.uniforms.uEcA = COLB.a; sh.uniforms.uEcH = COLB.h; sh.uniforms.uEcW = COLB.w; sh.uniforms.uEcR = COLB.r; sh.uniforms.uEcC = COLB.c;
+          sh.vertexShader = 'uniform vec2 uCol;uniform vec3 uEcB[6];uniform vec3 uEcA;uniform vec3 uEcH;uniform vec2 uEcW;uniform vec3 uEcR;uniform vec3 uEcC;\nfloat ecS(vec3 p,vec3 a,vec3 b){vec3 e=b-a;return distance(p,a+e*clamp(dot(p-a,e)/dot(e,e),0.0,1.0));}\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nif(position.y>-0.2){vec3 pE=mvPosition.xyz;bool gE=position.x<0.0055;float wE=gE?uEcW.x:uEcW.y,cE=abs(position.x-0.0055),mE=smoothstep(-uEcC.x,uEcC.x,position.x-0.0055);float dE=gE?min(ecS(pE,uEcB[0],uEcB[1]),ecS(pE,uEcB[1],uEcB[2])):min(ecS(pE,uEcB[3],uEcB[4]),ecS(pE,uEcB[4],uEcB[5]));vec3 iE=uEcA+uEcH*dot(pE-uEcA,uEcH)-pE;pE+=normalize(iE)*uEcR.z*wE*(1.0-smoothstep(uEcR.x,uEcR.y,dE))*smoothstep(uEcC.y,uEcC.z,cE);mvPosition=vec4(pE,1.0);gl_Position=projectionMatrix*mvPosition;vec4 pC=projectionMatrix*vec4(pE*(1.0-mix(uCol.x,uCol.y,mE)/length(pE)),1.0);gl_Position.z=pC.z/pC.w*gl_Position.w;}'); };
         m.onBeforeRender = colBras;
-        mc.customProgramCacheKey = function () { return kc.call(this) + '|col2'; };
+        mc.customProgramCacheKey = function () { return kc.call(this) + '|col3'; };
       }
       q.forEach(function (t, n) {
         if (!n || !t.length) return;
@@ -393,7 +393,7 @@
     noelAssise();
   }
   /* col de Noël : là où passe un bras levé ou replié, il s'écrase contre le corps SOUS la manche (il la transperçait). Bras (épaule, coude, poignet) et axe du corps donnés dans le repère de la caméra. r : rayon tout écrasé, rayon intact, profondeur */
-  var COLB = { b: { value: null }, a: { value: null }, h: { value: null }, w: { value: [0, 0] }, r: { value: [0.09, 0.105, 0] }, haut: [0, 0], hs: [0, 0.2], av: { value: 0.01 }, bravo: 0.1 /* profondeur en applaudissant : ailleurs 0, le pochoir suffit (colPochoir) */ };
+  var COLB = { b: { value: null }, a: { value: null }, h: { value: null }, w: { value: [0, 0] }, r: { value: [0.09, 0.105, 0] }, c: { value: [0.06, 0.16, 0.24] } /* milieu du col : raccord des deux moitiés (sinon fente), puis début et fin de l'écrasement (jamais au centre) */, haut: [0, 0], hs: [0, 0.2], av: { value: 0.01 }, bravo: 0.1 /* profondeur en applaudissant : ailleurs 0, le pochoir suffit (colPochoir) */ };
   function colBras(re, sc, cam) {
     var V = T.THREE.Vector3, i; if (!COLB.b.value) { COLB.b.value = []; for (i = 0; i < 6; i++) COLB.b.value.push(new V()); COLB.a.value = new V(); COLB.h.value = new V(); }
     COLB.o = COLB.o || {}; ['os_bras', 'os_avant', 'os_main'].forEach(function (n, k) { [0, 1].forEach(function (c) { var o = T.root.getObjectByName(n + c); if (o) COLB.b.value[c * 3 + k].setFromMatrixPosition(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse); }); });
@@ -2004,7 +2004,7 @@
   function assise(oui, vite) {   /* vite : sans montée (fondu de la cuisine) */
     if (!S || S.dead || !T) return;
     S.assis = !!oui; bavoirDevant(); if (oui) S.saut = -1;
-    if (vite) { S.aT = oui ? 1 : 0; if (!oui) { S.jb = S.mb = null; OMBRE_A.value = 0; assiseRepos(true); } piedsMaj(); }
+    if (vite) { S.aT = oui ? 1 : 0; if (!oui) { S.jb = S.mb = null; OMBRE_A.value = 0; priseRepos(); assiseRepos(true); /* prises d'abord : rendues après, elles laissaient les bras à moitié assis, debout */ } piedsMaj(); }
   }
   /* avant le mixer : chaque os reprend sa dernière pose DU MIXER (il n'écrit que ce qui change : sinon la pose saute d'une image à l'autre) */
   function assiseRepos(fin) { aRest.forEach(function (r) { if (r.mq) { r.b.position.copy(r.mp); r.b.quaternion.copy(r.mq); } if (fin) r.mq = r.mp = null; }); }
