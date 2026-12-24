@@ -61,7 +61,12 @@
   }
   function image(n, b) { return '<image href="' + IMG + n + '.webp" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }
   function svg(id, z, t) { return '<svg id="' + id + '" width="1193" height="1200" viewBox="-400 -200 1193 1200" style="z-index:' + z + '" aria-hidden="true">' + t + '</svg>'; }
-  function decor() { var D = DESSINS; return svg('slDecor', 0, D.defs + piece() + D.guirlande + D.photos + D.aqua + D.plante + D.canape + D.tele + D.tapis + '<rect class="sl-voile" x="-400" y="-200" width="1193" height="1200"/><g id="slOmbre"></g><g id="slAssise" opacity="0">' + [[0, 0, 58, 22, 0.42], [-1, 6, 40, 12, 0.7]].map(function (o) { return '<ellipse rx="' + o[2] + '" ry="' + o[3] + '" transform="translate(' + o[0] + ' ' + o[1] + ') rotate(10)" fill="url(#sOmb)" opacity="' + o[4] + '"/>'; }).join('') + '</g><g class="sl-lampes">' + D.guirlande.replace(/<path[^>]*>/, '').replace(/id="gGuirlande"/, '') + '</g>'); }
+  function assiseOmbre() {   /* patate assise : ombres dessinées dans le plan du coussin (u le long du canapé, v vers nous), coupées au bord avant */
+    var o = pr(SIEGE[0], H1, SIEGE[1]), f = function (u, v) { var a = [SIEGE[0] + u * co - v * si, SIEGE[1] - u * si - v * co], q = pr(a[0], H1, a[1]); return [(q[0] - o[0]) / 10, (q[1] - o[1]) / 10]; }, U = f(10, 0), V = f(0, 10);
+    return '<radialGradient id="sAss"><stop offset="0" stop-color="#7d5f62"/><stop offset=".45" stop-color="#7d5f62" stop-opacity=".72"/><stop offset=".75" stop-color="#7d5f62" stop-opacity=".25"/><stop offset="1" stop-color="#7d5f62" stop-opacity="0"/></radialGradient><clipPath id="slBord"><rect x="-60" y="-60" width="120" height="84"/></clipPath><g id="slAssise" style="mix-blend-mode:multiply" opacity="0" transform="matrix(' + U.concat(V, o).map(function (n) { return n.toFixed(4); }).join(' ') + ')"><g clip-path="url(#slBord)">' +
+      [[4, -3, 33, 27, 0.8], [-24, 18, 11, 7, 0.55], [9, 15, 13, 8, 0.55]].map(function (e) { return '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="url(#sAss)" opacity="' + e[4] + '"/>'; }).join('') + '</g></g>';
+  }
+  function decor() { var D = DESSINS; return svg('slDecor', 0, D.defs + piece() + D.guirlande + D.photos + D.aqua + D.plante + D.canape + D.tele + D.tapis + '<rect class="sl-voile" x="-400" y="-200" width="1193" height="1200"/><g id="slOmbre"></g>' + assiseOmbre() + '<g class="sl-lampes">' + D.guirlande.replace(/<path[^>]*>/, '').replace(/id="gGuirlande"/, '') + '</g>'); }
 
   /* ---------- boutons, menu des jeux ---------- */
   var ICO = {
@@ -88,7 +93,7 @@
   }
 
   /* ---------- état ---------- */
-  var page = null, scene = null, vue = null, slot = null, actif = false, trois = false, zone = '', parTele = false, base = { k: 1, x: 0 }, tick = null;
+  var page = null, scene = null, vue = null, slot = null, actif = false, trois = false, zone = '', avantJeux = '', base = { k: 1, x: 0 }, tick = null;
   var yam = { assis: false, avant: null, p: [0, 0], k: 1 }, choisi = { canape: 1, tele: 1 }, soins = { poissons: '', plante: '' }, lecture = 0, ecrit = 0, repas = 0, arrose = false, edition = false, bx = 0, by = 0;
   function p3() { return trois && window.yamP3d; }
 
@@ -146,7 +151,7 @@
     var p = pr(M.X, M.h + 2 * (1 - M.s), M.Z), k = 0.53 * KO * ech(M.Z), T = p[1] - 1 + 10 * M.s - (194 - 18 * M.s) * k, g = pr(M.X, 2, M.Z), o = $('slOmbre'), f = Math.max(0, 1 - M.h / 34) * (1 - M.s);
     yam.p = p; yam.k = k; slot.style.transform = 'translate(' + p[0].toFixed(2) + 'px,' + T.toFixed(2) + 'px) scale(' + k.toFixed(4) + ')';
     o.setAttribute('transform', 'translate(' + g[0].toFixed(2) + ' ' + g[1].toFixed(2) + ') scale(' + (k / K0).toFixed(3) + ') translate(-196.5 -606.600)'); o.setAttribute('opacity', f.toFixed(2));
-    var a = pr(M.X, M.h, M.Z), q = $('slAssise'); q.setAttribute('transform', 'translate(' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) + ') scale(' + (k / K0).toFixed(3) + ')'); q.setAttribute('opacity', Math.max(0, 5 * M.s - 4).toFixed(2));   /* ombre sur l'assise, sinon elle paraît flotter */
+    $('slAssise').setAttribute('opacity', Math.max(0, 5 * M.s - 4).toFixed(2));
     if (vue3) { vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.bouge = !!Q.length && !Q[0].calme; }
   }
   function tourner(cap, dt, max) { var d = ecart(M.cap, cap), r = d * (1 - Math.exp(-dt * 8)), m = max * dt; r = Math.max(-m, Math.min(m, r)); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
@@ -261,13 +266,13 @@
     if (k > 1.6 && /gTele|gCanape|gPatate/.test(id)) poser(2);   /* patate en gros plan : image deux fois plus fine */
     poserVue(W / 2 - (b[0] + b[2] / 2) * k, (z0 + z1) / 2 - dy - (b[1] + b[3] / 2) * k, k);
   }
-  function jeux() { parTele = zone === 'gEcran'; zoom('gTele'); }
+  function jeux() { avantJeux = zone === 'gEcran' || zone === 'gCanape' ? zone : ''; zoom('gTele'); }
   function modifier(on) {   /* crayon du haut, comme dans la cuisine : la patate s'efface, un contour blanc clignote autour du canapé et de la télé ; « Valider » pour finir */
     edition = !!on; page.classList.toggle('edite', edition); if (window.yamCuisine && window.yamCuisine.crayon) window.yamCuisine.crayon(edition);
     if (edition && (zone === 'gCanape' || zone === 'gEcran')) { boutons(); contour(); } else if (zone) zoom(''); else { boutons(); contour(); }
   }
-  function finJeux() { zoom(parTele ? 'gEcran' : ''); }   /* le retour ramène d'où on vient */
-  function boutons() { choix(); $('sLever').hidden = edition || !yam.assis || !!(zone && zone !== 'gCanape'); $('sJouer').hidden = edition || !!zone && zone !== 'gEcran'; }
+  function finJeux() { zoom(avantJeux); }   /* le retour ramène d'où on vient */
+  function boutons() { choix(); $('sLever').hidden = edition || !yam.assis || !!(zone && zone !== 'gCanape'); $('sJouer').hidden = edition || !!zone && zone !== 'gEcran' && zone !== 'gCanape'; }
   function contour() {   /* fin contour blanc = « touche ici » : l'écran, et l'aquarium ou la plante quand c'est le moment */
     [].forEach.call(page.querySelectorAll('.sHalo'), function (e) { e.remove(); });
     if (edition) {   /* mode Modifier : contour des deux meubles qu'on peut changer (images contour-*, marge de 3,2) */

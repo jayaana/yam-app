@@ -774,7 +774,7 @@
       if (SAL) { js *= SAL.sq || 1; if (marche()) bal -= MARCHE.dandine * Math.cos(SAL.pas) * marche(); }   /* salon : écrasement du saut, dandinement de la marche */
       var jx = 1 / Math.sqrt(js);   /* volume gardé : écrasée = plus large, étirée = plus fine ; pieds fixes (box.min.y) */
       root.scale.set(jx, js, jx); root.position.y = jy + box.min.y * (1 - js);
-      if (omA) { omA.visible = !!S.aT; omA.material.opacity = OMBRE_A.value; }
+      if (omA) { omA.visible = !!S.aT && !SAL; /* au salon : l'ombre est dans l'axe du canapé (js/app-salon.js, assiseOmbre) */ omA.material.opacity = OMBRE_A.value; }
       cacheMaj(); if (S.aT || piedM.length || braD.length || (S.tet && S.tet.t)) piedsMaj(); else if (S.vE || (accObj.gan && accObj.gan.userData.dev)) brasMaj();   /* Accueil, jamais assise : les gants avancent aussi avec la main sur le ventre, puis reviennent */
       if (S.dH) root.position.y += S.dH;   /* debout, sur la pointe des pieds */
       if (S.aT) root.position.y -= ASSISE.baisse * S.aT * S.aT * (3 - 2 * S.aT);   /* assise : le corps descend jusqu'au sol */
