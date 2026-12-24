@@ -204,6 +204,18 @@
     return parseInt(fmt.format(new Date(t)), 10);
   }
   function nuit() { var h = heure(maintenant()); return h >= 22 || h < 8; }
+  function moment() {   /* heure et jour de la patate, pour les soins du salon (js/app-salon.js) */
+    return { h: heure(maintenant()), jour: new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: fmtTz }).format(new Date(maintenant())) };
+  }
+  var themeSuivi = false;
+  function suivreTheme() {   /* cuisine et salon : une seule écoute */
+    if (themeSuivi || !('MutationObserver' in window)) return; themeSuivi = true;
+    new MutationObserver(function () { if (nuit()) choixNuit = true; if (ouverte) rendreScene(); else if (veille) assortir(sombreIci()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+  function sombreIci() {   /* nuit : sombre d'office, sauf si le thème a été changé à la main */
+    var n = nuit(); if (!n) choixNuit = false;   /* le jour revient : la nuit suivante sera de nouveau sombre d'office */
+    return (n && !choixNuit) || document.documentElement.getAttribute('data-theme') === 'dark';
+  }
   var choixNuit = false;   /* vrai quand le thème a été changé à la main pendant la nuit : il l'emporte alors sur le sombre d'office */
   var REVEIL = 25;   /* faim au réveil (8 h) : la nuit, elle descend doucement jusque-là, jamais plus bas. Même calcul que patate_baisse (serveur) et app-coeurs.js */
   function faim() {   /* faim du serveur, vidée depuis : 100 en 12 h le jour (8 h - 22 h) */
@@ -583,7 +595,7 @@
     el.addEventListener('pointerup', lacher);
     el.addEventListener('pointercancel', lacher);
     el.addEventListener('dragstart', function (e) { e.preventDefault(); });   /* souris : pas le glissement d'image du navigateur */
-    if ('MutationObserver' in window) new MutationObserver(function () { if (nuit()) choixNuit = true; if (ouverte) rendreScene(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    suivreTheme();
     hote.appendChild(el);
     window.addEventListener('resize', ajuster);
   }
@@ -708,8 +720,7 @@
     veut(poses.fenetre || 'fenetre'); veut(choisi);
     if (attente.length) { var vu = ++attenteN; Promise.all(attente.map(charger1)).then(function () { if (vu === attenteN) rendreScene(); }); return; }
     var n = nuit(), m = q('.cui-meubles'), html = '', p;
-    if (!n) choixNuit = false;   /* le jour revient : la nuit suivante sera de nouveau sombre d'office */
-    var sombre = (n && !choixNuit) || document.documentElement.getAttribute('data-theme') === 'dark';   /* nuit : sombre d'office, sauf si le thème a été changé à la main */
+    var sombre = sombreIci();
     el.classList.toggle('nuit', sombre);
     assortir(sombre);
     affame(!!etat && !occupe && !edition && faim() < FAIM_BASSE);
@@ -818,7 +829,7 @@
 
   /* entête, barre du haut et zone sûre de l'iPhone (peinte par <html>) de la même couleur */
   function assortir(sombre) {
-    var page = el.closest('.mzl-page'); if (page) page.classList.toggle('cui-sombre', sombre);
+    var page = document.getElementById('mzlPage'); if (page) page.classList.toggle('cui-sombre', sombre);
     document.documentElement.toggleAttribute('data-yam-cui', sombre);
   }
 
@@ -1246,7 +1257,7 @@
     }
   }
 
-  /* ---------- salon : même barre du haut (niveau, pièces) ; « Modifier » grisé tant que le nouveau salon n'est pas fait ---------- */
+  /* ---------- salon : même barre du haut (niveau, pièces, « Modifier » : js/app-salon.js) ---------- */
   var salon = null;
   function barreSalon(hote) {
     if (!salon) {
@@ -1255,12 +1266,16 @@
         '<div class="cui-haut">' +
           '<div class="cui-niv" hidden><b></b><span><i></i></span></div>' +
           '<div class="cui-solde" aria-label="Pièces">' + I.piece + '<b></b></div>' +
-          '<button type="button" class="cui-rond cui-crayon" aria-label="Modifier la pièce" disabled>' + I.crayon + '</button>' +
+          '<button type="button" class="cui-rond cui-crayon" aria-label="Modifier la pièce">' + I.crayon + '</button>' +
         '</div>';   /* le niveau n'ouvre rien ici : les paliers du salon montreront les objets de décoration */
     }
     if (salon.parentNode !== hote) hote.appendChild(salon);
     salon.hidden = false;
     rendreSalon();
+  }
+  function crayonSalon(on) {
+    var c = salon && salon.querySelector('.cui-crayon'); if (!c) return;
+    c.classList.toggle('ok', on); c.innerHTML = on ? I.coche + 'Valider' : I.crayon; c.setAttribute('aria-label', on ? 'Terminer' : 'Modifier la pièce');
   }
   function rendreSalon() {
     if (!salon) return;
@@ -1275,11 +1290,13 @@
     if (veille) { veille.classList.remove('faim'); if (window.yamP3d && window.yamP3d.faim) window.yamP3d.faim(false); }
     veille = slot || null;
     if (salon) salon.hidden = true;
+    if (!ouverte) assortir(!!veille && sombreIci());
     if (!veille) return;
+    suivreTheme();
     barreSalon(veille.closest('.mzl-view'));
     if (!veille.querySelector('.cui-faim')) veille.insertAdjacentHTML('beforeend', GARGOUILLIS);
     regarder();
-    veilleT = setInterval(function () { if (!document.hidden) regarder(); }, 60000);
+    veilleT = setInterval(function () { if (!document.hidden) { assortir(sombreIci()); regarder(); } }, 60000);
   }
   function regarder() {   /* la faim vient du serveur : l'autre a pu nourrir Yam */
     var slot = veille; if (!cid()) return;
@@ -1464,5 +1481,5 @@
       etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1, xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
       if (window.yamP3dStade) window.yamP3dStade(); }).catch(function () {});
   })(0);
-  window.yamCuisine = { ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, niveau: niveau, bebe: function () { return !!etat && niveau() < ENFANT; } };
+  window.yamCuisine = { crayon: crayonSalon, moment: moment, pieces: function () { return etat ? etat.pieces : null; }, ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, niveau: niveau, bebe: function () { return !!etat && niveau() < ENFANT; } };
 })();

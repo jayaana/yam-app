@@ -1,0 +1,381 @@
+/* ============================================================
+   app-salon.js — le salon de la patate (onglet « Salon », ouvert par js/app-maison-labo.js)
+   Pièce tournée de 21°. Toucher un objet = sa vue (zooms FIXES, un par zone) ; la loupe ou un toucher à côté = toute la pièce.
+   Objets : images assets/salon/*.webp, posées en unités de la scène (393 x 793). Le reste du décor (DESSINS) est du dessin fini.
+   Commun au couple, table patate_meubles (la cuisine ignore ces lignes) : sal-canape, sal-tele (modèle), sal-poissons, sal-plante (dernier soin).
+   ============================================================ */
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg', IMG = 'assets/salon/';
+  function $(i) { return document.getElementById(i); }
+
+  /* ---------- perspective : une seule pour toute la pièce ---------- */
+  var DZ = 700, F = 1630, H = 800, Y0 = -470, CX = -120, CZ = 889, KO = 1.14, KS = 1.02, TH = 21 * Math.PI / 180, co = Math.cos(TH), si = Math.sin(TH);
+  function ech(Z) { return F / (Z + DZ); }
+  function pr(X, h, Z) { var s = ech(Z); return [196.5 + X * s, Y0 + (H - h) * s]; }
+  function sol(u, v) { return [CX + u * co - v * si, CZ - u * si - v * co]; }   /* u : le long du mur du fond, v : vers nous */
+  function pu(u, h, v) { var q = sol(u, v); return pr(q[0], h, q[1]); }
+  function ch(p) { return 'M' + p.map(function (a) { return a[0].toFixed(1) + ' ' + a[1].toFixed(1); }).join('L') + 'Z'; }
+  function piece() {   /* murs, boiserie, parquet, soleil : couleurs --sl-* (css/maison-labo.css) */
+    function fond(a, h0, b, h1) { return ch([pu(a, h1, 0), pu(b, h1, 0), pu(b, h0, 0), pu(a, h0, 0)]); }
+    function cote(a, h0, b, h1) { return ch([pu(0, h1, a), pu(0, h1, b), pu(0, h0, b), pu(0, h0, a)]); }
+    function mur(f, b) {
+      var t = '<path class="sl-mur" d="' + f(0, 0, b, 640) + '"/>', r = '', c = '', i;
+      for (i = 0; i < b; i += 28) r += f(i, 74, Math.min(b, i + 14), 640);
+      for (i = 6; i < b; i += 44) c += f(i, 18, i + 36, 61);
+      return t + '<path class="sl-raie" d="' + r + '"/><path class="sl-pan" d="' + f(0, 0, b, 72) + '"/><path d="' + c + '" class="sl-creux"/><path class="sl-clair" d="' + f(0, 70, b, 76) + '"/><path class="sl-plinthe" d="' + f(0, 0, b, 10) + '"/><path d="' + f(0, 9, b, 10.5) + '" style="fill:var(--sl-creux)"/>';
+    }
+    var p = ['', '', '', ''], L = 27, N = 150, c, r;
+    for (c = 0; c < 34; c++) for (r = -1; r < 7; r++) {
+      var v0 = Math.max(0, r * N + (c * 67) % N), v1 = Math.min(r * N + (c * 67) % N + N, (CZ - (c + 1) * L * si - 200) / co);
+      if (v1 > v0) p[((c * 3 + r * 5) % 4 + 4) % 4] += ch([pu(c * L, 0, v0), pu(c * L + L, 0, v0), pu(c * L + L, 0, v1), pu(c * L, 0, v1)]);
+    }
+    return '<g id="slPiece"><rect x="-400" y="360" width="1193" height="640" style="fill:var(--sl-bois1)"/>' + p.map(function (d, i) { return '<path d="' + d + '" style="fill:var(--sl-bois' + i + ');stroke:var(--sl-joint)" stroke-width=".9" stroke-linejoin="round"/>'; }).join('') +
+      mur(fond, 620) + mur(cote, 420) + '<path d="' + cote(0, 0, 420, 640) + '" fill="#8a4a3c" opacity=".1"/>' +
+      '<g class="sl-soleil"><path d="' + ch([pu(262, 330, 0), pu(330, 330, 0), pu(270, 76, 0), pu(202, 76, 0)]) + ch([pu(345, 330, 0), pu(413, 330, 0), pu(353, 76, 0), pu(285, 76, 0)]) + '" fill="#fff" opacity=".2"/><path d="' + ch([pu(215, 0, 150), pu(330, 0, 150), pu(255, 0, 330), pu(120, 0, 330)]) + '" fill="#fff6d8" opacity=".22"/></g>' +
+      '<path d="' + ch([pu(0, 0, -4), pu(620, 0, -4), pu(620, 0, 14), pu(14, 0, 14), pu(14, 0, 420), pu(-4, 0, 420)]) + '" fill="#5b2c1e" opacity=".22" filter="url(#sFlou)"/></g>';
+  }
+
+  /* ---------- objets ---------- */
+  var MODELES = {   /* b : place de l'image ; ecr, mat : contour de l'écran peint et repère de son dessin */
+    canape: [{ i: 'canape', b: [102, 294.63, 182.5, 154.87] }, { i: 'canape2', b: [104.14, 302.78, 179.5, 147.15] }, { i: 'canape3', b: [104.36, 302.78, 179.29, 147.15] }, { i: 'canape4', b: [100.93, 295.7, 184.0, 153.37] }],
+    tele: [{ i: 'tele', b: [-22.3, 255, 113.3, 217.7], ecr: '8.86,322.05 9.12,318.77 9.37,317.76 9.62,317.00 10.13,315.74 11.13,313.97 17.44,307.66 42.42,283.41 57.82,268.51 59.58,267.00 60.85,265.99 62.36,265.99 62.86,266.49 63.12,267.00 63.37,272.30 63.37,322.56 63.12,327.61 62.36,329.88 62.11,330.39 61.35,331.65 31.07,363.72 13.91,381.65 12.65,382.92 11.64,383.68 11.13,383.93 9.87,383.93 9.62,383.68 9.37,383.17 9.12,382.41 8.86,368.02', mat: '0.7366 -0.7121 0.0000 1.6824 8.7376 316.0583' }, { i: 'tele2', b: [-22.3, 255.26, 113.3, 217.2], ecr: '16.18,337.72 16.43,328.63 16.69,325.85 16.94,324.08 17.19,322.82 17.95,319.79 18.96,317.77 21.48,313.47 25.52,308.93 28.55,305.65 51.00,283.17 54.03,280.64 56.56,278.62 57.82,278.62 58.57,279.38 59.08,280.64 59.33,281.40 59.58,282.66 59.84,285.44 60.09,290.24 60.09,316.76 59.84,324.33 59.58,327.11 59.33,329.64 58.83,331.91 57.57,335.19 57.06,336.20 56.30,337.47 55.29,338.98 47.47,347.82 34.35,361.46 24.26,371.56 20.98,374.34 19.21,375.60 18.71,375.86 18.45,375.86 17.95,375.60 17.44,375.10 16.94,373.84 16.69,372.57 16.43,369.04 16.18,357.92', mat: '0.5933 -0.5957 0.0000 1.4704 16.0555 318.0005' }]
+  };
+  var CONTOURS = { gAqua: ['contour-aquarium', [293.6, 281.8, 119.6, 162.71], 'gAqua'], gPlante: ['contour-plante', [304.8, 112.78, 67.8, 115.54], 'sArro'] };
+  var JOUETS = { zJouetsG: ['jOurs', 'jAnneaux', 'jBallon'], zJouetsD: ['jTrain', 'jCubes'] };
+  var DESSINS = {   /* ordre = du fond vers nous */
+    defs: '<defs><filter id="sFlou" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter><radialGradient id="sg0" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#ffe397"/><stop offset="0.5" stop-color="#ffd45e"/><stop offset="1" stop-color="#bd9b40"/></radialGradient><radialGradient id="sg1" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#ffc0ad"/><stop offset="0.5" stop-color="#ff9e7f"/><stop offset="1" stop-color="#bd725a"/></radialGradient><radialGradient id="sg2" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#bae2da"/><stop offset="0.5" stop-color="#93d2c6"/><stop offset="1" stop-color="#6a9a91"/></radialGradient><radialGradient id="sg3" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#ffb687"/><stop offset="0.5" stop-color="#ff8f45"/><stop offset="1" stop-color="#bd662d"/></radialGradient><radialGradient id="sg4" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#ffe388"/><stop offset="0.5" stop-color="#ffd447"/><stop offset="1" stop-color="#bd9b2f"/></radialGradient><radialGradient id="sg5" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#f7a0ad"/><stop offset="0.5" stop-color="#f36b7f"/><stop offset="1" stop-color="#b34b5a"/></radialGradient><radialGradient id="sOmb"><stop offset="0" stop-color="#5b2c1e"/><stop offset=".55" stop-color="#5b2c1e" stop-opacity=".8"/><stop offset="1" stop-color="#5b2c1e" stop-opacity="0"/></radialGradient></defs>',
+    guirlande: '<g id="gGuirlande"><path d="M80.0 25.9L90.3 34.4L100.6 41.5L111.0 47.1L121.5 51.1L132.0 53.7L142.6 54.7L153.2 54.3L163.9 52.2L174.6 48.6L185.4 43.5L196.2 36.8L207.1 28.5L218.0 39.4L229.0 48.8L240.1 56.7L251.2 63.0L262.4 67.9L273.6 71.1L284.9 72.8L296.3 73.0L307.7 71.5L319.1 68.4L330.7 63.7L342.3 57.4L355.3 66.6L368.5 74.1L381.7 80.1L395.0 84.6L408.4 87.4L421.9 88.6L435.4 88.2L449.1 86.1L462.8 82.3L476.6 76.9L490.4 69.8" fill="none" stroke="#a8705a" stroke-width="1.600"/><circle cx="90.3" cy="40.6" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="90.3" cy="40.6" r="3.800" fill="url(#sg0)"/><circle cx="111.0" cy="53.3" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="111.0" cy="53.3" r="3.800" fill="url(#sg1)"/><circle cx="132.0" cy="59.9" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="132.0" cy="59.9" r="3.800" fill="url(#sg2)"/><circle cx="153.2" cy="60.5" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="153.2" cy="60.5" r="3.800" fill="url(#sg0)"/><circle cx="174.6" cy="55.0" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="174.6" cy="55.0" r="3.800" fill="url(#sg1)"/><circle cx="196.2" cy="43.1" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="196.2" cy="43.1" r="3.800" fill="url(#sg2)"/><circle cx="218.0" cy="45.8" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="218.0" cy="45.8" r="3.800" fill="url(#sg0)"/><circle cx="240.1" cy="63.1" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="240.1" cy="63.1" r="3.800" fill="url(#sg1)"/><circle cx="262.4" cy="74.3" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="262.4" cy="74.3" r="3.800" fill="url(#sg2)"/><circle cx="284.9" cy="79.3" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="284.9" cy="79.3" r="3.800" fill="url(#sg0)"/><circle cx="307.7" cy="78.0" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="307.7" cy="78.0" r="3.800" fill="url(#sg1)"/><circle cx="330.7" cy="70.3" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="330.7" cy="70.3" r="3.800" fill="url(#sg2)"/><circle cx="355.3" cy="73.1" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="355.3" cy="73.1" r="3.800" fill="url(#sg0)"/><circle cx="381.7" cy="86.8" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="381.7" cy="86.8" r="3.800" fill="url(#sg1)"/><circle cx="408.4" cy="94.0" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="408.4" cy="94.0" r="3.800" fill="url(#sg2)"/><circle cx="435.4" cy="94.9" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="435.4" cy="94.9" r="3.800" fill="url(#sg0)"/><circle cx="462.8" cy="89.1" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="462.8" cy="89.1" r="3.800" fill="url(#sg1)"/><circle cx="490.4" cy="76.6" r="9" fill="#ffe9a8" opacity=".35"/><circle cx="490.4" cy="76.6" r="3.800" fill="url(#sg2)"/></g>',
+    photos: '<g id="gPhotos"><path d="M99.2 111.5L151.7 118.9L151.7 193.2L99.2 184.9Z" fill="#5b2c1e" opacity="0.2" filter="url(#sFlou)"/><path d="M144.6 187.0L144.9 186.7L146.9 184.8L146.7 185.0Z" fill="#af8b6a" stroke="#af8b6a" stroke-width=".8"/><path d="M144.9 186.7L145.1 186.4L147.1 184.4L146.9 184.8Z" fill="#ad8a69" stroke="#ad8a69" stroke-width=".8"/><path d="M145.1 186.4L145.2 186.0L147.2 184.1L147.1 184.4Z" fill="#ac8968" stroke="#ac8968" stroke-width=".8"/><path d="M145.2 186.0L145.2 185.6L147.2 183.7L147.2 184.1Z" fill="#ac8968" stroke="#ac8968" stroke-width=".8"/><path d="M145.2 185.6L145.2 116.5L147.2 114.7L147.2 183.7Z" fill="#ac8968" stroke="#ac8968" stroke-width=".8"/><path d="M145.2 116.5L145.2 116.1L147.2 114.3L147.2 114.7Z" fill="#b5916d" stroke="#b5916d" stroke-width=".8"/><path d="M145.2 116.1L145.1 115.7L147.1 113.9L147.2 114.3Z" fill="#c9a079" stroke="#c9a079" stroke-width=".8"/><path d="M145.1 115.7L144.9 115.3L146.9 113.5L147.1 113.9Z" fill="#dbaf84" stroke="#dbaf84" stroke-width=".8"/><path d="M144.9 115.3L144.6 114.9L146.7 113.2L146.9 113.5Z" fill="#e8ba8e" stroke="#e8ba8e" stroke-width=".8"/><path d="M144.6 114.9L144.4 114.6L146.4 112.9L146.7 113.2Z" fill="#eabf96" stroke="#eabf96" stroke-width=".8"/><path d="M144.4 114.6L144.0 114.4L146.0 112.6L146.4 112.9Z" fill="#ebc39c" stroke="#ebc39c" stroke-width=".8"/><path d="M144.0 114.4L143.7 114.2L145.7 112.5L146.0 112.6Z" fill="#ecc6a1" stroke="#ecc6a1" stroke-width=".8"/><path d="M143.7 114.2L143.3 114.1L145.3 112.4L145.7 112.5Z" fill="#edc8a4" stroke="#edc8a4" stroke-width=".8"/><path d="M143.3 114.1L95.6 107.5L97.7 105.8L145.3 112.4Z" fill="#edc8a5" stroke="#edc8a5" stroke-width=".8"/><path d="M95.6 107.5L95.2 107.5L97.4 105.8L97.7 105.8Z" fill="#edc8a5" stroke="#edc8a5" stroke-width=".8"/><path d="M95.2 107.5L94.9 107.5L97.0 105.8L97.4 105.8Z" fill="#edc7a3" stroke="#edc7a3" stroke-width=".8"/><path d="M94.9 107.5L94.5 107.7L96.7 106.0L97.0 105.8Z" fill="#ecc59f" stroke="#ecc59f" stroke-width=".8"/><path d="M94.5 107.7L94.2 107.9L96.4 106.2L96.7 106.0Z" fill="#ebc199" stroke="#ebc199" stroke-width=".8"/><path d="M93.7 177.6L93.7 178.0L93.8 178.4L94.0 178.8L94.2 179.1L94.5 179.4L94.9 179.7L95.2 179.8L95.6 179.9L143.3 187.4L143.7 187.4L144.0 187.4L144.4 187.2L144.6 187.0L144.9 186.7L145.1 186.4L145.2 186.0L145.2 185.6L145.2 116.5L145.2 116.1L145.1 115.7L144.9 115.3L144.6 114.9L144.4 114.6L144.0 114.4L143.7 114.2L143.3 114.1L95.6 107.5L95.2 107.5L94.9 107.5L94.5 107.7L94.2 107.9L94.0 108.2L93.8 108.5L93.7 108.9L93.7 109.3Z" fill="#e8b98c" stroke="#eecba9" stroke-width="1" stroke-linejoin="round"/><path d="M97.5 175.6L97.5 175.7L97.5 175.8L97.5 175.9L97.6 175.9L97.7 176.0L97.8 176.1L97.8 176.1L97.9 176.2L140.9 182.8L141.0 182.8L141.1 182.8L141.1 182.8L141.2 182.7L141.3 182.7L141.3 182.6L141.3 182.5L141.4 182.4L141.4 118.6L141.3 118.5L141.3 118.4L141.3 118.3L141.2 118.2L141.1 118.1L141.1 118.0L141.0 118.0L140.9 118.0L97.9 112.0L97.8 111.9L97.8 112.0L97.7 112.0L97.6 112.1L97.5 112.1L97.5 112.2L97.5 112.3L97.5 112.4Z" fill="#fffaf3"/><g transform="matrix(0.948 0.134 0.000 1.036 101.244 116.560) scale(0.38 0.54)"><rect width="100" height="100" fill="#ffd9a0"/><circle cx="70" cy="34" r="15" fill="#fff3c4"/><path d="M0 100V72q26-26 52-6t48-12v46z" fill="#8cc6a0"/></g><path d="M158.4 113.6L216.4 121.6L216.4 171.5L158.4 162.8Z" fill="#5b2c1e" opacity="0.2" filter="url(#sFlou)"/><path d="M209.4 165.2L209.6 165.0L211.5 163.0L211.2 163.3Z" fill="#c0b7ad" stroke="#c0b7ad" stroke-width=".8"/><path d="M209.6 165.0L209.8 164.6L211.7 162.7L211.5 163.0Z" fill="#bfb6ac" stroke="#bfb6ac" stroke-width=".8"/><path d="M209.8 164.6L209.9 164.2L211.8 162.3L211.7 162.7Z" fill="#bdb4ab" stroke="#bdb4ab" stroke-width=".8"/><path d="M209.9 164.2L209.9 163.8L211.8 161.9L211.8 162.3Z" fill="#bdb4aa" stroke="#bdb4aa" stroke-width=".8"/><path d="M209.9 163.8L209.9 119.2L211.8 117.4L211.8 161.9Z" fill="#bdb4aa" stroke="#bdb4aa" stroke-width=".8"/><path d="M209.9 119.2L209.9 118.7L211.8 117.0L211.8 117.4Z" fill="#c7beb4" stroke="#c7beb4" stroke-width=".8"/><path d="M209.9 118.7L209.8 118.3L211.7 116.5L211.8 117.0Z" fill="#dcd2c7" stroke="#dcd2c7" stroke-width=".8"/><path d="M209.8 118.3L209.6 117.9L211.5 116.1L211.7 116.5Z" fill="#f1e6d9" stroke="#f1e6d9" stroke-width=".8"/><path d="M209.6 117.9L209.4 117.6L211.2 115.8L211.5 116.1Z" fill="#fff3e7" stroke="#fff3e7" stroke-width=".8"/><path d="M209.4 117.6L209.1 117.3L210.9 115.5L211.2 115.8Z" fill="#fff4e8" stroke="#fff4e8" stroke-width=".8"/><path d="M209.1 117.3L208.7 117.0L210.6 115.2L210.9 115.5Z" fill="#fff5ea" stroke="#fff5ea" stroke-width=".8"/><path d="M208.7 117.0L208.3 116.9L210.2 115.1L210.6 115.2Z" fill="#fff5eb" stroke="#fff5eb" stroke-width=".8"/><path d="M208.3 116.9L208.0 116.8L209.8 115.0L210.2 115.1Z" fill="#fff6eb" stroke="#fff6eb" stroke-width=".8"/><path d="M208.0 116.8L154.9 109.4L156.9 107.7L209.8 115.0Z" fill="#fff6ec" stroke="#fff6ec" stroke-width=".8"/><path d="M154.9 109.4L154.5 109.4L156.5 107.7L156.9 107.7Z" fill="#fff6eb" stroke="#fff6eb" stroke-width=".8"/><path d="M154.5 109.4L154.1 109.5L156.2 107.8L156.5 107.7Z" fill="#fff5eb" stroke="#fff5eb" stroke-width=".8"/><path d="M154.1 109.5L153.8 109.7L155.8 107.9L156.2 107.8Z" fill="#fff5ea" stroke="#fff5ea" stroke-width=".8"/><path d="M153.8 109.7L153.5 109.9L155.5 108.1L155.8 107.9Z" fill="#fff4e9" stroke="#fff4e9" stroke-width=".8"/><path d="M153.0 155.3L153.0 155.8L153.1 156.2L153.3 156.6L153.5 156.9L153.8 157.2L154.1 157.5L154.5 157.6L154.9 157.7L208.0 165.7L208.3 165.7L208.7 165.6L209.1 165.5L209.4 165.2L209.6 165.0L209.8 164.6L209.9 164.2L209.9 163.8L209.9 119.2L209.9 118.7L209.8 118.3L209.6 117.9L209.4 117.6L209.1 117.3L208.7 117.0L208.3 116.9L208.0 116.8L154.9 109.4L154.5 109.4L154.1 109.5L153.8 109.7L153.5 109.9L153.3 110.2L153.1 110.5L153.0 110.9L153.0 111.3Z" fill="#fff3e6" stroke="#fff6ec" stroke-width="1" stroke-linejoin="round"/><path d="M156.8 153.3L156.8 153.4L156.9 153.5L156.9 153.6L157.0 153.7L157.1 153.8L157.1 153.8L157.2 153.9L157.3 153.9L205.5 161.0L205.6 161.0L205.7 161.0L205.7 161.0L205.8 160.9L205.9 160.9L205.9 160.8L206.0 160.7L206.0 160.6L206.0 121.3L206.0 121.2L205.9 121.1L205.9 121.0L205.8 120.9L205.7 120.8L205.7 120.7L205.6 120.7L205.5 120.7L157.3 114.0L157.2 114.0L157.1 114.0L157.1 114.0L157.0 114.1L156.9 114.2L156.9 114.2L156.8 114.3L156.8 114.4Z" fill="#fffaf3"/><g transform="matrix(0.975 0.136 0.000 1.051 160.723 118.658) scale(0.42 0.3)"><rect width="100" height="100" fill="#f9c3bc"/><path d="M50 78C14 54 22 26 38 28q9 1 12 10 3-9 12-10c16-2 24 26-12 50z" fill="#d95a62"/></g><path d="M158.4 170.1L200.5 176.5L200.5 226.3L158.4 219.4Z" fill="#5b2c1e" opacity="0.2" filter="url(#sFlou)"/><path d="M193.5 220.1L193.7 219.8L195.6 217.7L195.4 218.0Z" fill="#b36557" stroke="#b36557" stroke-width=".8"/><path d="M193.7 219.8L193.9 219.5L195.8 217.4L195.6 217.7Z" fill="#b26456" stroke="#b26456" stroke-width=".8"/><path d="M193.9 219.5L194.0 219.1L195.9 217.0L195.8 217.4Z" fill="#b16455" stroke="#b16455" stroke-width=".8"/><path d="M194.0 219.1L194.1 218.7L196.0 216.6L195.9 217.0Z" fill="#b06355" stroke="#b06355" stroke-width=".8"/><path d="M194.1 218.7L194.1 174.2L196.0 172.2L196.0 216.6Z" fill="#b06355" stroke="#b06355" stroke-width=".8"/><path d="M194.1 174.2L194.0 173.8L195.9 171.8L196.0 172.2Z" fill="#ba695a" stroke="#ba695a" stroke-width=".8"/><path d="M194.0 173.8L193.9 173.3L195.8 171.4L195.9 171.8Z" fill="#ce7463" stroke="#ce7463" stroke-width=".8"/><path d="M193.9 173.3L193.7 172.9L195.6 171.0L195.8 171.4Z" fill="#e17f6d" stroke="#e17f6d" stroke-width=".8"/><path d="M193.7 172.9L193.5 172.6L195.4 170.6L195.6 171.0Z" fill="#ee8876" stroke="#ee8876" stroke-width=".8"/><path d="M193.5 172.6L193.2 172.3L195.1 170.3L195.4 170.6Z" fill="#ef907f" stroke="#ef907f" stroke-width=".8"/><path d="M193.2 172.3L192.8 172.0L194.8 170.1L195.1 170.3Z" fill="#f09787" stroke="#f09787" stroke-width=".8"/><path d="M192.8 172.0L192.5 171.9L194.4 169.9L194.8 170.1Z" fill="#f19c8d" stroke="#f19c8d" stroke-width=".8"/><path d="M192.5 171.9L192.1 171.8L194.0 169.8L194.4 169.9Z" fill="#f2a091" stroke="#f2a091" stroke-width=".8"/><path d="M192.1 171.8L154.9 166.1L156.9 164.2L194.0 169.8Z" fill="#f2a192" stroke="#f2a192" stroke-width=".8"/><path d="M154.9 166.1L154.5 166.1L156.5 164.2L156.9 164.2Z" fill="#f2a091" stroke="#f2a091" stroke-width=".8"/><path d="M154.5 166.1L154.1 166.2L156.2 164.3L156.5 164.2Z" fill="#f19e8f" stroke="#f19e8f" stroke-width=".8"/><path d="M154.1 166.2L153.8 166.3L155.8 164.4L156.2 164.3Z" fill="#f19a8a" stroke="#f19a8a" stroke-width=".8"/><path d="M153.8 166.3L153.5 166.5L155.5 164.6L155.8 164.4Z" fill="#f09483" stroke="#f09483" stroke-width=".8"/><path d="M153.0 212.0L153.0 212.4L153.1 212.8L153.3 213.2L153.5 213.6L153.8 213.9L154.1 214.1L154.5 214.3L154.9 214.4L192.1 220.5L192.5 220.5L192.8 220.4L193.2 220.3L193.5 220.1L193.7 219.8L193.9 219.5L194.0 219.1L194.1 218.7L194.1 174.2L194.0 173.8L193.9 173.3L193.7 172.9L193.5 172.6L193.2 172.3L192.8 172.0L192.5 171.9L192.1 171.8L154.9 166.1L154.5 166.1L154.1 166.2L153.8 166.3L153.5 166.5L153.3 166.8L153.1 167.2L153.0 167.5L153.0 167.9Z" fill="#ee8673" stroke="#f2a496" stroke-width="1" stroke-linejoin="round"/><path d="M156.8 210.0L156.8 210.1L156.9 210.2L156.9 210.3L157.0 210.4L157.1 210.5L157.1 210.5L157.2 210.6L157.3 210.6L189.6 215.8L189.7 215.8L189.8 215.8L189.9 215.8L190.0 215.7L190.0 215.7L190.1 215.6L190.1 215.5L190.1 215.4L190.1 176.2L190.1 176.1L190.1 176.0L190.0 175.9L190.0 175.8L189.9 175.7L189.8 175.7L189.7 175.6L189.6 175.6L157.3 170.7L157.2 170.7L157.1 170.7L157.1 170.7L157.0 170.8L156.9 170.9L156.9 171.0L156.8 171.0L156.8 171.1Z" fill="#fffaf3"/><g transform="matrix(0.975 0.149 0.000 1.051 160.723 175.422) scale(0.26 0.3)"><rect width="100" height="100" fill="#bfe3ea"/><path d="M0 74q25-12 50 0t50 0v26H0z" fill="#6db7c9"/><path d="M34 66h34l-8 12H42zM50 28v36M50 30l20 28H50z" fill="#fff" stroke="#fff" stroke-width="2"/></g><path d="M223.4 139.6L275.0 146.9L275.0 216.9L223.4 208.7Z" fill="#5b2c1e" opacity="0.2" filter="url(#sFlou)"/><path d="M268.2 210.3L268.4 210.0L270.1 207.9L269.9 208.2Z" fill="#ad8a69" stroke="#ad8a69" stroke-width=".8"/><path d="M268.4 210.0L268.5 209.6L270.2 207.5L270.1 207.9Z" fill="#ac8968" stroke="#ac8968" stroke-width=".8"/><path d="M268.5 209.6L268.5 209.2L270.2 207.1L270.2 207.5Z" fill="#ac8968" stroke="#ac8968" stroke-width=".8"/><path d="M268.5 209.2L268.5 144.5L270.2 142.6L270.2 207.1Z" fill="#ac8968" stroke="#ac8968" stroke-width=".8"/><path d="M268.5 144.5L268.5 144.1L270.2 142.2L270.2 142.6Z" fill="#b5916d" stroke="#b5916d" stroke-width=".8"/><path d="M268.5 144.1L268.4 143.7L270.1 141.8L270.2 142.2Z" fill="#c9a079" stroke="#c9a079" stroke-width=".8"/><path d="M268.4 143.7L268.2 143.3L269.9 141.4L270.1 141.8Z" fill="#dbaf84" stroke="#dbaf84" stroke-width=".8"/><path d="M268.2 143.3L267.9 142.9L269.6 141.0L269.9 141.4Z" fill="#e8ba8e" stroke="#e8ba8e" stroke-width=".8"/><path d="M267.9 142.9L267.6 142.6L269.3 140.7L269.6 141.0Z" fill="#eabf96" stroke="#eabf96" stroke-width=".8"/><path d="M267.6 142.6L267.2 142.3L269.0 140.5L269.3 140.7Z" fill="#ebc39c" stroke="#ebc39c" stroke-width=".8"/><path d="M267.2 142.3L266.9 142.2L268.6 140.3L269.0 140.5Z" fill="#ecc6a1" stroke="#ecc6a1" stroke-width=".8"/><path d="M266.9 142.2L266.5 142.1L268.2 140.2L268.6 140.3Z" fill="#edc8a4" stroke="#edc8a4" stroke-width=".8"/><path d="M266.5 142.1L219.9 135.5L221.8 133.6L268.2 140.2Z" fill="#edc8a5" stroke="#edc8a5" stroke-width=".8"/><path d="M219.9 135.5L219.5 135.4L221.4 133.6L221.8 133.6Z" fill="#edc8a5" stroke="#edc8a5" stroke-width=".8"/><path d="M219.5 135.4L219.2 135.5L221.0 133.7L221.4 133.6Z" fill="#edc7a3" stroke="#edc7a3" stroke-width=".8"/><path d="M219.2 135.5L218.8 135.7L220.7 133.8L221.0 133.7Z" fill="#ecc59f" stroke="#ecc59f" stroke-width=".8"/><path d="M218.8 135.7L218.5 135.9L220.4 134.0L220.7 133.8Z" fill="#ebc199" stroke="#ebc199" stroke-width=".8"/><path d="M217.9 201.2L218.0 201.7L218.1 202.1L218.3 202.5L218.5 202.8L218.8 203.1L219.2 203.4L219.5 203.6L219.9 203.7L266.5 211.0L266.9 211.0L267.2 211.0L267.6 210.8L267.9 210.6L268.2 210.3L268.4 210.0L268.5 209.6L268.5 209.2L268.5 144.5L268.5 144.1L268.4 143.7L268.2 143.3L267.9 142.9L267.6 142.6L267.2 142.3L266.9 142.2L266.5 142.1L219.9 135.5L219.5 135.4L219.2 135.5L218.8 135.7L218.5 135.9L218.3 136.2L218.1 136.5L218.0 136.9L217.9 137.3Z" fill="#e8b98c" stroke="#eecba9" stroke-width="1" stroke-linejoin="round"/><path d="M221.9 199.2L221.9 199.3L222.0 199.4L222.0 199.5L222.1 199.6L222.2 199.7L222.2 199.7L222.3 199.8L222.4 199.8L263.9 206.3L264.0 206.3L264.1 206.3L264.2 206.3L264.3 206.2L264.3 206.1L264.4 206.1L264.4 206.0L264.4 205.9L264.4 146.6L264.4 146.5L264.4 146.4L264.3 146.3L264.3 146.2L264.2 146.1L264.1 146.1L264.0 146.0L263.9 146.0L222.4 140.1L222.3 140.1L222.2 140.1L222.2 140.1L222.1 140.2L222.0 140.3L222.0 140.3L221.9 140.4L221.9 140.5Z" fill="#fffaf3"/><g transform="matrix(1.006 0.145 0.000 1.067 225.942 144.855) scale(0.34 0.48)"><rect width="100" height="100" fill="#f6e3c0"/><circle cx="36" cy="50" r="17" fill="#e9a777"/><circle cx="66" cy="50" r="17" fill="#d98c5f"/><path d="M8 100q10-32 28-32t24 32M42 100q8-32 26-32t26 32z" fill="#ee8673"/></g></g>',
+    aqua: '<g id="gAqua"><path d="M307 399L415 421L404 446L292 423Z" fill="#5b2c1e" opacity="0.28" filter="url(#sFlou)"/><g><image href="assets/salon/aquarium.webp" x="295.8" y="284" width="115.2" height="158.3" preserveAspectRatio="none"/></g><g id="sEau" transform="matrix(1.149 0.203 0.000 1.196 305.267 301.310)"><g transform="translate(20 20)"><g class="sp" style="animation-duration:9s;--l:34px"><g transform="scale(1)"><path d="M-6 0l-7-5q2 5 0 10z" fill="#d97534"/><ellipse rx="8" ry="5.200" fill="url(#sg3)"/><path d="M-1-4q3-5 6-3l-1 4z" fill="#e67c37"/><circle cx="4" cy="-1" r="1.700" fill="#fff"/><circle cx="4.500" cy="-1" r=".9" fill="#3a2a26"/></g></g></g><g transform="translate(30 32)"><g class="sp" style="animation-duration:12s;--l:26px"><g transform="scale(0.8)"><path d="M-6 0l-7-5q2 5 0 10z" fill="#d9b336"/><ellipse rx="8" ry="5.200" fill="url(#sg4)"/><path d="M-1-4q3-5 6-3l-1 4z" fill="#e6bd39"/><circle cx="4" cy="-1" r="1.700" fill="#fff"/><circle cx="4.500" cy="-1" r=".9" fill="#3a2a26"/></g></g></g><g transform="translate(14 38)"><g class="sp" style="animation-duration:7s;--l:44px"><g transform="scale(0.65)"><path d="M-6 0l-7-5q2 5 0 10z" fill="#ce5668"/><ellipse rx="8" ry="5.200" fill="url(#sg5)"/><path d="M-1-4q3-5 6-3l-1 4z" fill="#da5b6e"/><circle cx="4" cy="-1" r="1.700" fill="#fff"/><circle cx="4.500" cy="-1" r=".9" fill="#3a2a26"/></g></g></g></g></g>',
+    plante: '<g id="gPlante"><path d="M311.9 223.0L414.0 239.2L419.0 262.8L319.1 246.5Z" fill="#5b2c1e" opacity="0.24" filter="url(#sFlou)"/><path d="M323.8 242.8L323.9 242.6L328.9 235.6L328.8 235.7Z" fill="#895f3d" stroke="#895f3d" stroke-width=".8"/><path d="M323.9 242.6L324.0 242.4L328.9 235.3L328.9 235.6Z" fill="#885e3d" stroke="#885e3d" stroke-width=".8"/><path d="M324.0 242.4L324.0 242.2L329.0 235.1L328.9 235.3Z" fill="#875e3d" stroke="#875e3d" stroke-width=".8"/><path d="M324.0 242.2L324.0 228.4L329.0 221.4L329.0 235.1Z" fill="#875e3d" stroke="#875e3d" stroke-width=".8"/><path d="M324.0 228.4L324.0 228.1L328.9 221.2L329.0 221.4Z" fill="#8f6340" stroke="#8f6340" stroke-width=".8"/><path d="M324.0 228.1L323.9 227.9L328.9 220.9L328.9 221.2Z" fill="#9e6e47" stroke="#9e6e47" stroke-width=".8"/><path d="M323.9 227.9L323.8 227.7L328.8 220.7L328.9 220.9Z" fill="#ad784d" stroke="#ad784d" stroke-width=".8"/><path d="M323.8 227.7L323.6 227.4L328.6 220.5L328.8 220.7Z" fill="#b88255" stroke="#b88255" stroke-width=".8"/><path d="M323.6 227.4L323.5 227.3L328.4 220.3L328.6 220.5Z" fill="#bd8a61" stroke="#bd8a61" stroke-width=".8"/><path d="M323.5 227.3L323.3 227.1L328.2 220.2L328.4 220.3Z" fill="#c1916b" stroke="#c1916b" stroke-width=".8"/><path d="M323.3 227.1L323.0 227.0L328.0 220.1L328.2 220.2Z" fill="#c49772" stroke="#c49772" stroke-width=".8"/><path d="M323.0 227.0L322.8 226.9L327.8 220.0L328.0 220.1Z" fill="#c69a77" stroke="#c69a77" stroke-width=".8"/><path d="M322.8 226.9L320.4 226.6L325.4 219.6L327.8 220.0Z" fill="#c79b78" stroke="#c79b78" stroke-width=".8"/><path d="M320.4 226.6L320.1 226.5L325.1 219.6L325.4 219.6Z" fill="#c79b78" stroke="#c79b78" stroke-width=".8"/><path d="M320.1 226.5L319.9 226.6L324.9 219.6L325.1 219.6Z" fill="#c59874" stroke="#c59874" stroke-width=".8"/><path d="M319.9 226.6L319.7 226.7L324.7 219.7L324.9 219.6Z" fill="#c3946f" stroke="#c3946f" stroke-width=".8"/><path d="M319.7 226.7L319.5 226.8L324.5 219.9L324.7 219.7Z" fill="#bf8e66" stroke="#bf8e66" stroke-width=".8"/><path d="M319.5 226.8L319.4 227.0L324.4 220.0L324.5 219.9Z" fill="#bb865c" stroke="#bb865c" stroke-width=".8"/><path d="M319.2 241.4L319.2 241.6L319.3 241.9L319.4 242.1L319.5 242.3L319.7 242.5L319.9 242.7L320.1 242.8L320.4 242.8L322.8 243.2L323.0 243.3L323.3 243.2L323.5 243.1L323.6 243.0L323.8 242.8L323.9 242.6L324.0 242.4L324.0 242.2L324.0 228.4L324.0 228.1L323.9 227.9L323.8 227.7L323.6 227.4L323.5 227.3L323.3 227.1L323.0 227.0L322.8 226.9L320.4 226.6L320.1 226.5L319.9 226.6L319.7 226.7L319.5 226.8L319.4 227.0L319.3 227.2L319.2 227.4L319.2 227.6Z" fill="#b77f52" stroke="#c99f7d" stroke-width="1" stroke-linejoin="round"/><path d="M392.4 254.0L392.5 253.8L396.9 246.5L396.7 246.7Z" fill="#895f3d" stroke="#895f3d" stroke-width=".8"/><path d="M392.5 253.8L392.6 253.6L396.9 246.3L396.9 246.5Z" fill="#885e3d" stroke="#885e3d" stroke-width=".8"/><path d="M392.6 253.6L392.6 253.4L397.0 246.0L396.9 246.3Z" fill="#875e3d" stroke="#875e3d" stroke-width=".8"/><path d="M392.6 253.4L392.6 239.3L397.0 232.2L397.0 246.0Z" fill="#875e3d" stroke="#875e3d" stroke-width=".8"/><path d="M392.6 239.3L392.6 239.1L396.9 231.9L397.0 232.2Z" fill="#8f6340" stroke="#8f6340" stroke-width=".8"/><path d="M392.6 239.1L392.5 238.8L396.9 231.7L396.9 231.9Z" fill="#9e6e47" stroke="#9e6e47" stroke-width=".8"/><path d="M392.5 238.8L392.4 238.6L396.7 231.4L396.9 231.7Z" fill="#ad784d" stroke="#ad784d" stroke-width=".8"/><path d="M392.4 238.6L392.2 238.4L396.6 231.2L396.7 231.4Z" fill="#b88255" stroke="#b88255" stroke-width=".8"/><path d="M392.2 238.4L392.1 238.2L396.4 231.0L396.6 231.2Z" fill="#bd8a61" stroke="#bd8a61" stroke-width=".8"/><path d="M392.1 238.2L391.8 238.0L396.2 230.9L396.4 231.0Z" fill="#c1916b" stroke="#c1916b" stroke-width=".8"/><path d="M391.8 238.0L391.6 237.9L396.0 230.8L396.2 230.9Z" fill="#c49772" stroke="#c49772" stroke-width=".8"/><path d="M391.6 237.9L391.4 237.9L395.7 230.7L396.0 230.8Z" fill="#c69a77" stroke="#c69a77" stroke-width=".8"/><path d="M391.4 237.9L388.9 237.5L393.3 230.3L395.7 230.7Z" fill="#c79b78" stroke="#c79b78" stroke-width=".8"/><path d="M388.9 237.5L388.6 237.5L393.0 230.3L393.3 230.3Z" fill="#c79b78" stroke="#c79b78" stroke-width=".8"/><path d="M388.6 237.5L388.4 237.5L392.8 230.3L393.0 230.3Z" fill="#c59874" stroke="#c59874" stroke-width=".8"/><path d="M388.4 237.5L388.2 237.6L392.6 230.4L392.8 230.3Z" fill="#c3946f" stroke="#c3946f" stroke-width=".8"/><path d="M388.2 237.6L388.0 237.7L392.4 230.6L392.6 230.4Z" fill="#bf8e66" stroke="#bf8e66" stroke-width=".8"/><path d="M388.0 237.7L387.8 237.9L392.2 230.7L392.4 230.6Z" fill="#bb865c" stroke="#bb865c" stroke-width=".8"/><path d="M387.6 252.5L387.7 252.8L387.7 253.0L387.8 253.3L388.0 253.5L388.2 253.7L388.4 253.8L388.6 254.0L388.9 254.0L391.4 254.4L391.6 254.4L391.8 254.4L392.1 254.3L392.2 254.2L392.4 254.0L392.5 253.8L392.6 253.6L392.6 253.4L392.6 239.3L392.6 239.1L392.5 238.8L392.4 238.6L392.2 238.4L392.1 238.2L391.8 238.0L391.6 237.9L391.4 237.9L388.9 237.5L388.6 237.5L388.4 237.5L388.2 237.6L388.0 237.7L387.8 237.9L387.7 238.1L387.7 238.3L387.6 238.5Z" fill="#b77f52" stroke="#c99f7d" stroke-width="1" stroke-linejoin="round"/><path d="M403.8 245.0L404.0 244.6L411.6 231.7L411.4 232.1Z" fill="#a17e57" stroke="#a17e57" stroke-width=".8"/><path d="M404.0 244.6L404.2 244.1L411.7 231.2L411.6 231.7Z" fill="#a07d56" stroke="#a07d56" stroke-width=".8"/><path d="M404.2 244.1L404.2 243.6L411.8 230.7L411.7 231.2Z" fill="#a07c56" stroke="#a07c56" stroke-width=".8"/><path d="M404.2 243.6L404.2 241.1L411.8 228.2L411.8 230.7Z" fill="#a07c56" stroke="#a07c56" stroke-width=".8"/><path d="M404.2 241.1L404.2 240.6L411.7 227.7L411.8 228.2Z" fill="#a9835b" stroke="#a9835b" stroke-width=".8"/><path d="M404.2 240.6L404.0 240.1L411.6 227.2L411.7 227.7Z" fill="#bb9164" stroke="#bb9164" stroke-width=".8"/><path d="M404.0 240.1L403.8 239.6L411.4 226.7L411.6 227.2Z" fill="#cc9f6e" stroke="#cc9f6e" stroke-width=".8"/><path d="M403.8 239.6L403.5 239.1L411.1 226.3L411.4 226.7Z" fill="#d9aa77" stroke="#d9aa77" stroke-width=".8"/><path d="M403.5 239.1L403.1 238.7L410.7 225.9L411.1 226.3Z" fill="#dbb080" stroke="#dbb080" stroke-width=".8"/><path d="M403.1 238.7L402.7 238.4L410.3 225.6L410.7 225.9Z" fill="#deb488" stroke="#deb488" stroke-width=".8"/><path d="M402.7 238.4L402.2 238.2L409.8 225.4L410.3 225.6Z" fill="#dfb88e" stroke="#dfb88e" stroke-width=".8"/><path d="M402.2 238.2L401.7 238.1L409.3 225.3L409.8 225.4Z" fill="#e0ba91" stroke="#e0ba91" stroke-width=".8"/><path d="M401.7 238.1L300.7 222.0L309.9 209.8L409.3 225.3Z" fill="#e1bb93" stroke="#e1bb93" stroke-width=".8"/><path d="M300.7 222.0L300.2 222.0L309.5 209.7L309.9 209.8Z" fill="#e0bb92" stroke="#e0bb92" stroke-width=".8"/><path d="M300.2 222.0L299.8 222.1L309.0 209.8L309.5 209.7Z" fill="#e0b990" stroke="#e0b990" stroke-width=".8"/><path d="M299.8 222.1L299.3 222.2L308.6 210.0L309.0 209.8Z" fill="#deb68b" stroke="#deb68b" stroke-width=".8"/><path d="M299.3 222.2L299.0 222.5L308.2 210.2L308.6 210.0Z" fill="#ddb284" stroke="#ddb284" stroke-width=".8"/><path d="M299.0 222.5L298.7 222.8L307.9 210.6L308.2 210.2Z" fill="#daad7c" stroke="#daad7c" stroke-width=".8"/><path d="M298.3 226.7L298.3 227.2L298.5 227.7L298.7 228.1L299.0 228.6L299.3 228.9L299.8 229.2L300.2 229.4L300.7 229.6L401.7 245.8L402.2 245.8L402.7 245.8L403.1 245.6L403.5 245.3L403.8 245.0L404.0 244.6L404.2 244.1L404.2 243.6L404.2 241.1L404.2 240.6L404.0 240.1L403.8 239.6L403.5 239.1L403.1 238.7L402.7 238.4L402.2 238.2L401.7 238.1L300.7 222.0L300.2 222.0L299.8 222.1L299.3 222.2L299.0 222.5L298.7 222.8L298.5 223.2L298.3 223.7L298.3 224.2Z" fill="#d8a874" stroke="#e2be97" stroke-width="1" stroke-linejoin="round"/><g id="sArro"><image href="assets/salon/arrosoir.webp" x="351.7" y="198.8" width="54" height="34.2" preserveAspectRatio="none"/></g><image href="assets/salon/pot.webp" x="307.2" y="115.2" width="63" height="110.7" preserveAspectRatio="none"/><g id="sFeuil"><image href="assets/salon/feuilles.webp" x="307.2" y="115.2" width="63" height="110.7" preserveAspectRatio="none"/></g></g>',
+    canape: '<g id="gCanape"><path d="M140 380L281 408L249 457L102 425Z" fill="#5b2c1e" opacity="0.28" filter="url(#sFlou)"/><image href="assets/salon/canape.webp" x="102" y="294.630" width="182.5" height="154.870" preserveAspectRatio="none"/></g>',
+    tele: '<g id="gTele"><path d="M-23 464L49 384L97 394L31 474Z" fill="#5b2c1e" opacity="0.28" filter="url(#sFlou)"/><image href="assets/salon/tele.webp" x="-22.3" y="255" width="113.3" height="217.7" preserveAspectRatio="none"/><clipPath id="sEcr"><polygon points="8.86,322.05 9.12,318.77 9.37,317.76 9.62,317.00 10.13,315.74 11.13,313.97 17.44,307.66 42.42,283.41 57.82,268.51 59.58,267.00 60.85,265.99 62.36,265.99 62.86,266.49 63.12,267.00 63.37,272.30 63.37,322.56 63.12,327.61 62.36,329.88 62.11,330.39 61.35,331.65 31.07,363.72 13.91,381.65 12.65,382.92 11.64,383.68 11.13,383.93 9.87,383.93 9.62,383.68 9.37,383.17 9.12,382.41 8.86,368.02"/></clipPath><g clip-path="url(#sEcr)"><g transform="matrix(0.737 -0.712 0.000 1.682 8.738 316.058)"><path d="M0 34q12-9 24 0t24 0 26-4v12H0z" fill="#69b890"/><circle cx="58" cy="11" r="5" fill="#fff3b8"/><path d="M12 14h10M17 9v10" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/><path d="M33 13l10 7-10 7z" fill="#fff"/><path d="M3 3h22L9 40H3z" fill="#fff" opacity=".14"/></g></g></g>',
+    tapis: '<g id="gTapis"><path d="M335.4 613.1L331.9 598.8L325.2 585.3L315.7 572.7L303.5 561.4L289.1 551.5L272.9 543.2L255.1 536.6L236.2 531.9L216.5 529.0L196.5 528.0L176.5 529.0L156.8 531.9L137.9 536.6L120.1 543.2L103.9 551.5L89.5 561.4L77.3 572.7L67.8 585.3L61.1 598.8L57.6 613.1L57.5 627.7L60.8 642.3L67.8 656.6L78.2 670.2L92.0 682.5L108.8 693.3L128.3 702.0L149.8 708.6L172.8 712.6L196.5 713.9L220.2 712.6L243.2 708.6L264.7 702.0L284.2 693.3L301.0 682.5L314.8 670.2L325.2 656.6L332.2 642.3L335.5 627.7Z" fill="#5b2c1e" opacity="0.16" filter="url(#sFlou)"/><path d="M332.1 611.3L328.7 597.4L322.2 584.2L312.9 571.9L301.1 560.9L287.1 551.2L271.2 543.1L253.8 536.6L235.3 532.0L216.1 529.2L196.5 528.2L176.9 529.2L157.7 532.0L139.2 536.6L121.8 543.1L105.9 551.2L91.9 560.9L80.1 571.9L70.8 584.2L64.3 597.4L60.9 611.3L60.8 625.5L64.1 639.8L70.9 653.7L81.2 666.8L94.6 678.8L111.1 689.3L130.0 697.8L151.0 704.2L173.4 708.0L196.5 709.4L219.6 708.0L242.0 704.2L263.0 697.8L281.9 689.3L298.4 678.8L311.8 666.8L322.1 653.7L328.9 639.8L332.2 625.5Z" fill="#e7b691"/><path d="M332.1 608.6L328.7 594.7L322.2 581.5L312.9 569.3L301.1 558.3L287.1 548.6L271.2 540.5L253.8 534.1L235.3 529.5L216.1 526.7L196.5 525.7L176.9 526.7L157.7 529.5L139.2 534.1L121.8 540.5L105.9 548.6L91.9 558.3L80.1 569.3L70.8 581.5L64.3 594.7L60.9 608.6L60.8 622.8L64.1 637.0L70.9 650.9L81.2 664.0L94.6 676.0L111.1 686.4L130.0 694.9L151.0 701.2L173.4 705.1L196.5 706.4L219.6 705.1L242.0 701.2L263.0 694.9L281.9 686.4L298.4 676.0L311.8 664.0L322.1 650.9L328.9 637.0L332.2 622.8Z" fill="#fff0dc"/><path d="M315.1 608.6L312.4 596.4L306.9 584.8L298.8 574.1L288.5 564.3L276.3 555.8L262.4 548.6L247.1 542.9L230.8 538.7L213.8 536.2L196.5 535.4L179.2 536.2L162.2 538.7L145.9 542.9L130.6 548.6L116.7 555.8L104.5 564.3L94.2 574.1L86.1 584.8L80.6 596.4L77.9 608.6L78.0 621.0L81.1 633.4L87.2 645.4L96.2 656.8L108.1 667.1L122.4 676.0L138.9 683.4L157.1 688.8L176.5 692.1L196.5 693.2L216.5 692.1L235.9 688.8L254.1 683.4L270.6 676.0L284.9 667.1L296.8 656.8L305.8 645.4L311.9 633.4L315.0 621.0Z" fill="#f6b9a6"/><path d="M301.3 608.6L299.0 597.8L294.2 587.6L287.2 578.0L278.2 569.3L267.4 561.7L255.0 555.2L241.5 550.1L227.0 546.4L211.9 544.2L196.5 543.4L181.1 544.2L166.0 546.4L151.5 550.1L138.0 555.2L125.6 561.7L114.8 569.3L105.8 578.0L98.8 587.6L94.0 597.8L91.7 608.6L92.0 619.5L94.8 630.4L100.3 641.0L108.4 650.9L118.9 659.9L131.5 667.7L146.0 674.1L162.0 678.8L179.0 681.7L196.5 682.6L214.0 681.7L231.0 678.8L247.0 674.1L261.5 667.7L274.1 659.9L284.6 650.9L292.7 641.0L298.2 630.4L301.0 619.5Z" fill="#fff0dc"/><path d="M258.1 608.6L257.0 602.2L254.4 596.1L250.5 590.4L245.3 585.1L238.9 580.5L231.7 576.5L223.6 573.4L214.9 571.1L205.8 569.7L196.5 569.3L187.2 569.7L178.1 571.1L169.4 573.4L161.3 576.5L154.1 580.5L147.7 585.1L142.5 590.4L138.6 596.1L136.0 602.2L134.9 608.6L135.3 615.0L137.2 621.3L140.6 627.4L145.5 633.1L151.7 638.2L159.1 642.6L167.5 646.2L176.7 648.8L186.5 650.4L196.5 650.9L206.5 650.4L216.3 648.8L225.5 646.2L233.9 642.6L241.3 638.2L247.5 633.1L252.4 627.4L255.8 621.3L257.7 615.0Z" fill="#fbdccb"/></g>',
+    jouets: '<g id="gJouets"><g id="jCubes"><image href="assets/salon/cubes.webp" x="330.84" y="596.92" width="50.32" height="64.38" preserveAspectRatio="none"/></g><g id="jOurs"><image href="assets/salon/ours.webp" x="1" y="540.66" width="49.6" height="62.64" preserveAspectRatio="none"/></g><g id="jAnneaux"><image href="assets/salon/anneaux.webp" x="10.79" y="625.868" width="35.52" height="61.632" preserveAspectRatio="none"/></g><g id="jTrain"><image href="assets/salon/train.webp" x="160.396" y="657.192" width="86.108" height="72.808" preserveAspectRatio="none"/></g><g id="jBallon"><image href="assets/salon/ballon.webp" x="79.103" y="619.575" width="32.895" height="32.725" preserveAspectRatio="none"/></g></g>'
+  };
+  /* ombres au sol : ovales plats au contact, relevés sur la base de chaque image [x, y, demi-largeur, demi-hauteur, angle] ; dégradé, pas de flou (coupé net sur les petites formes, et lourd) */
+  var OMBRES = { jOurs: [[26, 599, 28, 6.5, 0]], jAnneaux: [[28, 680, 22, 11.5, 0]], jBallon: [[95, 650.5, 14, 4.5, 0]], jCubes: [[347, 655, 17, 8, -8], [369, 646, 15, 8, 5]], jTrain: [[204, 714, 46, 10, -21]], yam: [[195, 592, 38, 9, 0]] };
+  function ombre(id) {   /* une tache nette au contact, une plus large et légère autour */
+    return '<g id="o' + id + '">' + OMBRES[id].map(function (o) { return [[1.3, 0.28], [1, 0.5]].map(function (n) { return '<ellipse rx="' + (o[2] * n[0]).toFixed(1) + '" ry="' + (o[3] * n[0]).toFixed(1) + '" transform="translate(' + o[0] + ' ' + o[1] + ') rotate(' + o[4] + ')" fill="url(#sOmb)" opacity="' + n[1] + '"/>'; }).join(''); }).join('') + '</g>';
+  }
+  function image(n, b) { return '<image href="' + IMG + n + '.webp" x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" preserveAspectRatio="none"/>'; }
+  function svg(id, z, t) { return '<svg id="' + id + '" width="1193" height="1200" viewBox="-400 -200 1193 1200" style="z-index:' + z + '" aria-hidden="true">' + t + '</svg>'; }
+  function decor() { var D = DESSINS; return svg('slDecor', 0, D.defs + piece() + D.guirlande + D.photos + D.aqua + D.plante + D.canape + D.tele + D.tapis + '<rect class="sl-voile" x="-400" y="-200" width="1193" height="1200"/><g id="slOmbre"></g><g id="slAssise" opacity="0">' + [[0, 0, 58, 22, 0.42], [-1, 6, 40, 12, 0.7]].map(function (o) { return '<ellipse rx="' + o[2] + '" ry="' + o[3] + '" transform="translate(' + o[0] + ' ' + o[1] + ') rotate(10)" fill="url(#sOmb)" opacity="' + o[4] + '"/>'; }).join('') + '</g><g class="sl-lampes">' + D.guirlande.replace(/<path[^>]*>/, '').replace(/id="gGuirlande"/, '') + '</g>'); }
+
+  /* ---------- boutons, menu des jeux ---------- */
+  var ICO = {
+    manette: '<svg viewBox="0 0 32 23" aria-hidden="true"><path d="M8 2h16q6 0 7 9 1 10-4 10-3 0-5-5H10q-2 5-5 5-5 0-4-10Q2 2 8 2z" fill="#fff"/><path d="M10 6.500v6M7 9.500h6" stroke="#d4306f" stroke-width="2.400" stroke-linecap="round"/><circle cx="21" cy="11.500" r="1.900" fill="#d4306f"/><circle cx="25" cy="7.500" r="1.900" fill="#d4306f"/></svg>',
+    piece: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e2952a"/><circle cx="12" cy="11.300" r="9.700" fill="#ffd257"/><path d="M12 17C5.500 12.700 7 7.500 10 7.800q1.400.2 2 1.700.6-1.500 2-1.700c3-.3 4.500 4.900-2 9.200z" fill="#f0a52f"/></svg>'
+  };
+  var CONSOLE = '<svg id="gManette" viewBox="0 0 100 52"><rect x="2" y="5" width="96" height="46" rx="15" fill="#2d2523" opacity=".25"/><rect x="0" y="0" width="100" height="47" rx="15" fill="#4a3d3b"/><path d="M15 0h9v47h-9Q0 47 0 32V15Q0 0 15 0z" fill="#4fb3bf"/><path d="M85 0h-9v47h9q15 0 15-15V15Q100 0 85 0z" fill="#ee6a63"/><path d="M8 7q3-4 9-4h62" stroke="#fff" stroke-width="2.500" stroke-linecap="round" fill="none" opacity=".45"/><path d="M50 32c-11-7-8-16-3.500-15.500Q49 17 50 19.500q1-2.500 3.500-3C58 16 61 25 50 32z" fill="#ffd9cf"/></svg>';
+  function boutonsHtml() {
+    return '<button id="sLever" type="button" aria-label="Se lever"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 12.500V3.500M11.800 7.500L16 3.300l4.200 4.200" fill="none" stroke="#d4306f" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.500 19v-2.500a3 3 0 0 1 3-3h1M23.500 19v-2.500a3 3 0 0 0-3-3h-1" fill="none" stroke="#e8806f" stroke-width="2.800" stroke-linecap="round"/><path d="M4 19.500a2.700 2.700 0 0 1 5.400 0V21h13.200v-1.500a2.700 2.700 0 0 1 5.400 0V25a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#f08c7a"/><path d="M8 27v2M24 27v2" stroke="#a8653f" stroke-width="2.600" stroke-linecap="round"/></svg></button>' +
+      '<button id="sJouer" type="button">' + ICO.manette + 'Jouer</button>' +
+      '<button id="sRetour" type="button" aria-label="Retour"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+      '<button id="sLoupe" type="button" aria-label="Dézoomer"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"/><path d="M15.800 15.800L21 21M7.300 10.500h6.400"/></svg></button><div id="sMods"></div><div id="sPts" hidden></div>';
+  }
+  function jeuxHtml() {
+    function im(n, x, y, w, r) { return '<image href="assets/cuisine/' + n + '.webp" x="' + x + '" y="' + y + '" width="' + w + '" height="' + w + '"' + (r ? ' transform="rotate(' + r + ' ' + (x + w / 2) + ' ' + (y + w / 2) + ')"' : '') + '/>'; }
+    function pot(id, tr, l) { return '<g transform="' + tr + '"><clipPath id="' + id + '"><path d="M4 20q0-8 8-10h26q8 2 8 10v52q0 9-9 9H13q-9 0-9-9z"/></clipPath><path d="M4 20q0-8 8-10h26q8 2 8 10v52q0 9-9 9H13q-9 0-9-9z" fill="#fff" opacity=".6"/><g clip-path="url(#' + id + ')">' + l.map(function (c, i) { return '<rect x="0" y="' + (66 - i * 16) + '" width="50" height="17" fill="' + c + '"/>'; }).join('') + '<path d="M36 0h14v90H36z" fill="#7a3a28" opacity=".13"/><path d="M9 22h6v50H9z" fill="#fff" opacity=".5"/></g><path d="M4 20q0-8 8-10h26q8 2 8 10v52q0 9-9 9H13q-9 0-9-9z" fill="none" stroke="#fff" stroke-width="3"/><rect x="7" y="3" width="36" height="9" rx="4.500" fill="#fff"/><rect x="7" y="8" width="36" height="4" rx="2" fill="#e6cfc2"/></g>'; }
+    function cous(x, y, c, f, r) { var d = '<path d="M-30-9Q0-15 30-9 34 0 30 9 0 14-30 9-34 0-30-9z" fill="'; return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' + d + f + '" transform="translate(0 4)"/>' + d + c + '"/><path d="M-24-6Q-4-10 14-8" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".55"/></g>'; }
+    function carte(t, art, fond, encre) { return '<div class="jx-c" style="background:linear-gradient(' + fond + ')"><div class="jx-a"><svg viewBox="0 0 150 122" aria-hidden="true">' + art + '</svg></div><b style="color:' + encre + '">' + t + '</b><button type="button" class="jx-b">Bientôt</button></div>'; }
+    return '<div id="jx"><div class="jx-p">' + ICO.piece + '<span></span></div><h2>À quoi on joue ?</h2><div class="jx-l">' +
+      carte('Fusion', im('pasteque', 28, 6, 96, -6) + im('pomme', 2, 62, 50, -10) + im('fraises', 100, 66, 46, 8) + im('banane', 104, 6, 42, 10), '#7fcf95,#d5f3c9', '#2f7d4d') +
+      carte('Bocaux', '<path d="M72 26q-12 2-13 20" fill="none" stroke="#ffd257" stroke-width="9" stroke-linecap="round"/>' + pot('pB', 'translate(32 36)', ['#ee5a63', '#ff9d4d', '#ffd257']) + pot('pA', 'translate(76 4) rotate(-58 25 40) translate(6 14)', ['#4fb3bf', '#4fb3bf', '#ffd257']), '#7fcfe0,#d6f3f3', '#1f7488') +
+      carte('Saute-patate', cous(44, 102, '#4fb3bf', '#41939d', -4) + cous(104, 74, '#ff9d4d', '#d1813f', 5) + cous(50, 46, '#ee5a63', '#c34a51', -6) + '<path d="M104 56Q98 18 66 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/><path d="M104 0l5 10 11 1.500-8 8 2 11-10-5-10 5 2-11-8-8 11-1.500z" fill="#ffd257" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>', '#ffc766,#ffeebf', '#b4620f') +
+      carte('Tour de gâteaux', im('gateau', 46, 66, 62) + im('gateau', 36, 34, 62, -4) + im('gateau', 50, 0, 62, 7), '#ff9fae,#ffe0df', '#c23a5c') + '</div></div>';
+  }
+
+  /* ---------- état ---------- */
+  var page = null, scene = null, vue = null, slot = null, actif = false, trois = false, zone = '', parTele = false, base = { k: 1, x: 0 }, tick = null;
+  var yam = { assis: false, avant: null, p: [0, 0], k: 1 }, choisi = { canape: 1, tele: 1 }, soins = { poissons: '', plante: '' }, lecture = 0, ecrit = 0, repas = 0, arrose = false, edition = false, bx = 0, by = 0;
+  function p3() { return trois && window.yamP3d; }
+
+  /* ---------- commun au couple ---------- */
+  function cid() { var u = typeof yamGetUser === 'function' ? yamGetUser() : null; return u ? u.couple_id : null; }
+  function lire() {
+    var c = cid(), n = ++lecture, e = ecrit; if (!c || typeof sb2Fetch !== 'function') return;
+    sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&place=in.(sal-canape,sal-tele,sal-poissons,sal-plante)&select=place,meuble').then(function (rows) {
+      if (!actif || n !== lecture || e !== ecrit || !Array.isArray(rows)) return;   /* une écriture d'ici a la priorité */
+      rows.forEach(function (r) {
+        var m = /^sal-(canape|tele)-(\d)$/.exec(r.meuble), s = /^sal-(poissons|plante)-([\d-]+)$/.exec(r.meuble);
+        if (m && r.place === 'sal-' + m[1] && MODELES[m[1]][m[2] - 1]) { if (choisi[m[1]] !== +m[2]) modele(m[1], +m[2]); }
+        else if (s && r.place === 'sal-' + s[1]) soins[s[1]] = s[2];
+      });
+      choix(); contour();
+    }).catch(function (x) { console.warn('[salon]', x && x.message); });
+  }
+  function ecrire(quoi, valeur) {
+    var c = cid(); ecrit++; if (!c || typeof sb2Upsert !== 'function') return;
+    sb2Upsert('patate_meubles', { couple_id: c, place: 'sal-' + quoi, meuble: 'sal-' + quoi + '-' + valeur, updated_at: new Date().toISOString() })
+      .then(function (ok) { if (!ok) throw new Error('refus'); })
+      .catch(function () { if (window.showToast) window.showToast('Changement non enregistré', 'soon', 2200); });
+  }
+  /* poissons : deux repas par jour (8 h - 15 h, 15 h - 22 h) ; plante : une fois par jour ; la nuit, rien */
+  function tour(quoi) {
+    var m = window.yamCuisine && window.yamCuisine.moment ? window.yamCuisine.moment() : null; if (!m || m.h < 8 || m.h >= 22) return '';
+    return quoi === 'poissons' ? m.jour + '-' + (m.h < 15 ? 1 : 2) : m.jour;
+  }
+  function pret(z) { var q = { gAqua: 'poissons', gPlante: 'plante' }[z], t = q && tour(q); return !!t && soins[q] !== t; }
+  function fini(q) { soins[q] = tour(q) || soins[q]; ecrire(q, soins[q]); contour(); }
+
+  /* ---------- modèles ---------- */
+  function modele(q, n) {
+    var g = $(q === 'canape' ? 'gCanape' : 'gTele'), m = MODELES[q][n - 1], i = g.querySelector('image:not(.sHalo image)'); choisi[q] = n;
+    ['x', 'y', 'width', 'height'].forEach(function (k, j) { i.setAttribute(k, m.b[j]); }); i.setAttribute('href', IMG + m.i + '.webp');
+    if (q === 'tele') { g.querySelector('#sEcr polygon').setAttribute('points', m.ecr); g.querySelector('g[clip-path] > g').setAttribute('transform', 'matrix(' + m.mat + ')'); }
+  }
+  function choix() {   /* pastilles en haut à droite, en mode Modifier, pendant la vue du canapé ou de la télé */
+    var q = edition && { gCanape: 'canape', gEcran: 'tele' }[zone];
+    $('sMods').innerHTML = q ? MODELES[q].map(function (m, i) { return '<button type="button" class="sMod' + (choisi[q] === i + 1 ? ' on' : '') + '" data-q="' + q + '" data-n="' + (i + 1) + '" aria-label="Modèle ' + (i + 1) + '"><img alt="" src="' + IMG + m.i + '.webp"></button>'; }).join('') : '';
+  }
+
+  /* ---------- la patate : elle marche dans la pièce, se tourne, s'assoit au canapé et se relève ----------
+     M = où elle est vraiment : X, Z au sol, h hauteur, cap (0 = face à nous), s (0 debout, 1 assise), mar / pas / sq = marche, phase des pas, écrasement (lus par js/app-patate3d.js).
+     yam.assis = ce qu'on lui demande ; but = où elle va. File Q : marcher, tourner, asseoir, lever. */
+  var CENTRE = [0, 508, 0], SIEGE = sol(153, 75 + 14 * KS), DEVANT = sol(152, 128), CAPS = -0.42, H1 = 39.5 * KS, K0 = 0.53 * KO * ech(508);
+  /* balades : place, cap, puis ce qu'elle y fait (jamais deux fois de suite la même chose) : aquarium, télé, jouets de gauche, de droite */
+  var COINS = [[70, 665, 2.3, ['salut', 'salut', 'joie', 'expr_surprise']], [-46, 622, -2.1, ['expr_surprise', 'joie', 'expr_rire']], [-50, 508, -1, ['jOurs', 'jBallon', 'jAnneaux', 'expr_rire', 'salut']], [55, 505, 0.9, ['jCubes', 'jTrain', 'expr_rire', 'salut']]];
+  var CENTRES = ['tour', 'salut', 'joie', 'expr_malicieux', 'bravo'];   /* et au milieu, de face (applaudir : de face seulement, ses mains paraissent énormes de côté) */
+  var M = { X: 0, Z: 508, h: 0, cap: 0, s: 0, mar: 0, pas: 0, sq: 1 }, Q = [], but = CENTRE, vue3 = null, net3 = 1, der = 0, raf = 0, balade = 0, chauffe = 0, dernier = '';
+  function doux(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function calme() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches); }
+  function ecart(a, b) { var d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; }
+  function dessiner() {
+    var p = pr(M.X, M.h + 2 * (1 - M.s), M.Z), k = 0.53 * KO * ech(M.Z), T = p[1] - 1 + 10 * M.s - (194 - 18 * M.s) * k, g = pr(M.X, 2, M.Z), o = $('slOmbre'), f = Math.max(0, 1 - M.h / 34) * (1 - M.s);
+    yam.p = p; yam.k = k; slot.style.transform = 'translate(' + p[0].toFixed(2) + 'px,' + T.toFixed(2) + 'px) scale(' + k.toFixed(4) + ')';
+    o.setAttribute('transform', 'translate(' + g[0].toFixed(2) + ' ' + g[1].toFixed(2) + ') scale(' + (k / K0).toFixed(3) + ') translate(-196.5 -606.600)'); o.setAttribute('opacity', f.toFixed(2));
+    var a = pr(M.X, M.h, M.Z), q = $('slAssise'); q.setAttribute('transform', 'translate(' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) + ') scale(' + (k / K0).toFixed(3) + ')'); q.setAttribute('opacity', Math.max(0, 5 * M.s - 4).toFixed(2));   /* ombre sur l'assise, sinon elle paraît flotter */
+    if (vue3) { vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.bouge = !!Q.length && !Q[0].calme; }
+  }
+  function tourner(cap, dt, max) { var d = ecart(M.cap, cap), r = d * (1 - Math.exp(-dt * 8)), m = max * dt; r = Math.max(-m, Math.min(m, r)); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
+  function pas(w, dt) { M.mar += (w - M.mar) * (1 - Math.exp(-dt * 10)); }
+  function marcher(X, Z, V) {   /* elle se tourne vers où elle va, puis avance ; un pas = 24 (longueur de ses jambes), donc les pieds ne glissent pas */
+    var v = 0; return function (dt) {
+      var x = X - M.X, z = M.Z - Z, d = Math.hypot(x, z); if (d < 0.8) { M.X = X; M.Z = Z; return true; }
+      var c = Math.atan2(x, z), t = tourner(c, dt, 7.5), g = Math.min(V * Math.max(0, Math.cos(ecart(M.cap, c))), d * 8 + 12); v += Math.max(-420 * dt, Math.min(300 * dt, g - v)); var n = Math.min(d, v * dt);
+      M.X += x / d * n; M.Z -= z / d * n; M.pas += n * Math.PI / 24; pas(Math.min(1, v / 60 + t / 7), dt);
+    };
+  }
+  function face(cap) { return function (dt) { var t = tourner(cap, dt, 6.5); pas(Math.min(0.6, t / 5), dt); if (Math.abs(ecart(M.cap, cap)) < 0.03 && M.mar < 0.06) { M.cap = cap; M.mar = 0; return true; } }; }
+  function saute(assis) {   /* petit saut pour monter sur le canapé (à reculons) ou en descendre : s'écrase, saute, se pose */
+    var c0 = null, t = 0, parti = false, pose = false, A = assis ? DEVANT : SIEGE, B = assis ? SIEGE : DEVANT, f = function (dt) {
+      t += dt; pas(0, dt); var u = Math.max(0, Math.min(1, (t - 0.15) / 0.42)), e = doux(u), w = assis ? e : 1 - e, q = Math.max(0, t - 0.57);
+      if (u > 0 && !parti) { parti = true; window.yamP3d.assise(assis); if (!assis) secousse(); }
+      M.X = A[0] + (B[0] - A[0]) * e; M.Z = A[1] + (B[1] - A[1]) * e; M.s = w; M.h = H1 * w + 20 * Math.sin(Math.PI * u); if (c0 === null) c0 = M.cap; M.cap = c0 + (CAPS - c0) * doux(t / 0.3);
+      M.sq = t < 0.15 ? 1 - 0.09 * doux(t / 0.15) : u < 1 ? 0.91 + 0.09 * doux(u * 4) + 0.04 * Math.sin(Math.PI * u) : 1 - 0.1 * Math.sin(q * 15) * Math.exp(-q * 9);
+      if (u === 1 && !pose) { pose = true; if (assis) secousse(); }
+      if (t > 1) { M.sq = 1; return true; }
+    }; f.saut = true; return f;
+  }
+  function attendre() { return !window.yamP3d.pret || window.yamP3d.pret(true); }   /* un geste en cours se termine (vite) avant qu'elle parte */
+  function regarder(d) {   /* assise : elle se tourne un peu vers nous pendant qu'elle nous regarde, puis revient dans l'axe du canapé */
+    if (Q.length || !yam.assis || zone === 'gTele') return; var t = 0, f = function (dt) { t += dt; tourner(t < d + 0.4 ? -0.18 : CAPS, dt, 0.8); if (t > d + 1.4) { M.cap = CAPS; return true; } }; f.calme = true; Q.push(f); lancer();
+  }
+  function surElle() { var t = 0, c0 = M.cap; return function (dt) { t += dt; M.cap = c0 + 2 * Math.PI * doux(t / 1.3); M.pas += dt * 9; pas(t < 1.1 ? 0.6 : 0, dt); if (t > 1.4) { M.cap = c0; M.mar = 0; return true; } }; }   /* un tour sur elle-même */
+  function faire(L) {   /* une chose de la liste, différente de la précédente */
+    var l = L.filter(function (n) { return n !== dernier; }), n = l[Math.floor(Math.random() * l.length)], P = window.yamP3d; if (!P.geste) return; dernier = n;
+    if (n === 'tour') { if (P.pret()) { Q.push(surElle()); lancer(); } }
+    else if (GESTES[n]) { montrer(n); setTimeout(function () { if (actif && !Q.length) P.geste(Math.random() < 0.5 ? 'expr_rire' : 'expr_surprise'); }, 350); }
+    else P.geste(n);
+  }
+  function montrer(id) {   /* le jouet qu'elle regarde : contour blanc qui apparaît puis s'efface ; il ne bouge jamais tout seul (demande utilisateur : « ça fait peur ») */
+    var i = $(id).querySelector('image'), b = ['x', 'y', 'width', 'height'].map(function (k) { return +i.getAttribute(k); }), g;
+    i.insertAdjacentHTML('beforebegin', '<g class="sVu" opacity="0">' + image('contour-' + id.slice(1).toLowerCase(), [b[0] - 3.2, b[1] - 3.2, b[2] + 6.4, b[3] + 6.4]) + '</g>'); g = i.previousElementSibling;
+    g.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 3200, easing: 'ease-in-out' }).onfinish = partir(g);
+  }
+  function secousse() { var g = $('gCanape').querySelector('image:not(.sHalo image)'); if (g && g.animate) g.animate([{ transform: 'none' }, { transform: 'scale(1.012,.972)' }, { transform: 'scale(.996,1.01)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }   /* le canapé s'enfonce un peu */
+  function image3(now) {
+    raf = 0; if (!actif || !Q.length) return; var dt = Math.min(0.05, Math.max(0.001, (now - (der || now - 16)) / 1000)); der = now;
+    if (Q[0](dt)) Q.shift(); dessiner();
+    if (Q.length) raf = requestAnimationFrame(image3); else { der = 0; M.pas = 0; poser(); flaner(); if (COINS.indexOf(but) >= 0 && !yam.assis && !zone && !edition) setTimeout(function () { if (actif && !zone && !Q.length && COINS.indexOf(but) >= 0) faire(but[3]); }, 600); }
+  }
+  function lancer() { der = 0; clearTimeout(balade); if (!raf) raf = requestAnimationFrame(image3); }
+  function vider() { Q = Q[0] && Q[0].saut ? [Q[0]] : []; }   /* un saut commencé va toujours au bout */
+  function placer(vite) {   /* vite : tout de suite, sans marcher (arrivée dans la pièce, sans 3D, « réduire les animations ») */
+    var a = yam.assis, c = but, haut3 = Q[0] && Q[0].saut ? Q[0].fin : M.s > 0.5;
+    if (vite || !trois || !p3() || calme()) {
+      Q = []; M.X = a ? SIEGE[0] : c[0]; M.Z = a ? SIEGE[1] : c[1]; M.h = a ? H1 : 0; M.s = a ? 1 : 0; M.cap = a ? CAPS : c[2]; M.mar = 0; M.sq = 1; M.pas = 0;
+      if (p3()) window.yamP3d.assise(a, true);
+    } else {
+      var V = zone === 'gTele' ? 150 : zone || a ? 112 : haut3 ? 95 : 64;
+      vider(); if (!Q.length) Q.push(attendre);
+      if (a && !haut3) { Q.push(marcher(DEVANT[0], DEVANT[1], V), face(CAPS)); saut(true); }
+      if (!a) { if (haut3) saut(false); Q.push(marcher(c[0], c[1], V), face(c[2])); }
+    }
+    poser(); dessiner(); if (Q.length) lancer(); else flaner();
+  }
+  function saut(assis) { var f = saute(assis); f.fin = assis; Q.push(f); }
+  function flaner() {   /* debout et tranquille : de temps en temps, un petit tour dans la pièce, puis retour au milieu */
+    clearTimeout(balade); if (!actif || !trois || yam.assis || calme()) return;
+    function partir1() {
+      if (!actif || yam.assis || Q.length) return;
+      if (zone || edition || document.hidden) return flaner();
+      if (window.yamP3d.pret && !window.yamP3d.pret()) { balade = setTimeout(partir1, 700); return; }   /* elle finit son geste d'abord */
+      if (but === CENTRE && Math.random() < 0.4) { faire(CENTRES); if (!Q.length) flaner(); return; }
+      var L = COINS.filter(function (c) { return c !== yam.der; }); if (but === CENTRE) yam.der = but = L[Math.floor(Math.random() * L.length)]; else but = CENTRE;
+      placer();
+    }
+    balade = setTimeout(partir1, but === CENTRE ? 9000 + Math.random() * 8000 : 4000 + Math.random() * 2500);
+  }
+  function arrivee() { var a = yam.assis, c = a ? SIEGE : but; return { p: pr(c[0], a ? H1 : 2, c[1]), k: 0.53 * KO * ech(c[1]) }; }   /* où elle sera : la vue s'y place tout de suite, elle y entre en marchant */
+  function poser(net) {   /* ce que la patate 3D doit savoir (js/app-patate3d.js, salon) ; casque et console une fois assise */
+    if (net) net3 = net; if (!p3() || !window.yamP3d.salon) return; var j = zone === 'gTele' && M.s === 1 && !Q.length;
+    vue3 = { cap: M.cap, penche: 0.1, jeux: j, net: net3, mains: j ? tenir : null, mar: M.mar, pas: M.pas, sq: M.sq, bouge: !!Q.length && !Q[0].calme, signe: regarder }; window.yamP3d.salon(vue3);
+    var m = $('gManette'); if (!j && m) m.remove(); if (j && !m) slot.insertAdjacentHTML('beforeend', CONSOLE);
+  }
+  function tenir(ax, ay, bx, by) {   /* console entre les deux mains (positions de 0 à 1 dans l'image de la patate) */
+    var m = $('gManette'), c = $('p3dCanvas'); if (!m || !c) return;
+    var rs = slot.getBoundingClientRect(), rc = c.getBoundingClientRect(), f = 170 / rs.width, x0 = (rc.left - rs.left) * f, y0 = (rc.top - rs.top) * f, w = rc.width * f, h = rc.height * f;
+    ax = x0 + ax * w; bx = x0 + bx * w; ay = y0 + ay * h; by = y0 + by * h;
+    var L = Math.max(50, Math.hypot(ax - bx, ay - by) * 1.35), an = Math.atan2(by - ay, bx - ax) * 180 / Math.PI; if (Math.abs(an) > 90) an += 180;
+    m.style.width = L + 'px'; m.style.height = L * 0.52 + 'px'; m.style.left = ((ax + bx) / 2 - L / 2) + 'px'; m.style.top = ((ay + by) / 2 - L * 0.26) + 'px'; m.style.transform = 'rotate(' + an.toFixed(1) + 'deg)';
+  }
+
+  /* ---------- vues ---------- */
+  function boite(id) {
+    if (id === 'gEcran') id = 'gTele';
+    if (JOUETS[id]) { var a = JOUETS[id].map(boite), x = 1e9, y = 1e9, X = -1e9, Y = -1e9; a.forEach(function (r) { x = Math.min(x, r[0]); y = Math.min(y, r[1]); X = Math.max(X, r[0] + r[2]); Y = Math.max(Y, r[1] + r[3]); }); return [x, y, X - x, Y - y]; }
+    var o = scene.getBoundingClientRect(), k = o.width / 393, r = $(id).getBoundingClientRect(); return [(r.left - o.left) / k, (r.top - o.top) / k, r.width / k, r.height / k];
+  }
+  function poserVue(x, y, k) { scene.style.left = '0px'; scene.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')'; }
+  function zoom(id, vite) {
+    zone = id || ''; net3 = 1; page.classList.toggle('zoome', !!id); page.classList.toggle('jeux', id === 'gTele');
+    if (id === 'gTele') { if (yam.avant == null) yam.avant = yam.assis; yam.assis = trois; }
+    else { if (yam.avant != null) yam.assis = yam.avant; yam.avant = null; }
+    if (id === 'gCanape' && !edition) yam.assis = trois;
+    if (id === 'gPatate') { but = yam.assis || M.s ? CENTRE : [M.X, M.Z, 0]; yam.assis = false; } else if (yam.assis || !id && but !== CENTRE && COINS.indexOf(but) < 0) but = CENTRE;   /* on la touche : elle s'arrête où elle est et se tourne vers nous */
+    placer(vite); boutons(); ranger(); cadrer(); contour();
+    if (id === 'gTele') { var n = window.yamCuisine && window.yamCuisine.pieces ? window.yamCuisine.pieces() : null; page.querySelector('.jx-p').hidden = n == null; page.querySelector('.jx-p span').textContent = n == null ? '' : n; }
+  }
+  function cadrer() {
+    if (!zone) { poserVue(base.x, 0, base.k); return; }
+    var id = zone, haut = parseFloat(getComputedStyle(page).paddingTop) || 54, D = haut - 54, W = page.clientWidth, HT = page.clientHeight, dy = vue.getBoundingClientRect().top - page.getBoundingClientRect().top, a = arrivee(), b;
+    b = id === 'gTele' ? [a.p[0] - 95 * a.k, a.p[1] - 161 * a.k, 190 * a.k, 197 * a.k] : id === 'gPatate' ? [a.p[0] - 73 * a.k, a.p[1] - 208 * a.k, 146 * a.k, 220 * a.k] : boite(id);
+    if (id === 'gCanape') { b[1] -= 30; b[3] += 30; }
+    if (JOUETS[id]) {   /* jouets : même intensité des deux côtés, posés en bas de l'écran, sans dépasser le bord gauche de la pièce */
+      var kj = 1.394 * Math.max(1, base.k / 0.861); poserVue(Math.min(base.x / base.k * kj, W / 2 - (b[0] + b[2] / 2) * kj), HT - 56 - dy - (b[1] + b[3]) * kj, kj); return;
+    }
+    var z0 = D + (id === 'gTele' ? 92 : 116), z1 = id === 'gTele' ? D + 316 : HT - 60, k = Math.min((W - 28) / b[2], (z1 - z0) / b[3], { gAqua: 3.4, gPatate: 1.7, gEcran: 2.2 }[id] || 2.7);
+    if (k > 1.6 && /gTele|gCanape|gPatate/.test(id)) poser(2);   /* patate en gros plan : image deux fois plus fine */
+    poserVue(W / 2 - (b[0] + b[2] / 2) * k, (z0 + z1) / 2 - dy - (b[1] + b[3] / 2) * k, k);
+  }
+  function jeux() { parTele = zone === 'gEcran'; zoom('gTele'); }
+  function modifier(on) {   /* crayon du haut, comme dans la cuisine : la patate s'efface, un contour blanc clignote autour du canapé et de la télé ; « Valider » pour finir */
+    edition = !!on; page.classList.toggle('edite', edition); if (window.yamCuisine && window.yamCuisine.crayon) window.yamCuisine.crayon(edition);
+    if (edition && (zone === 'gCanape' || zone === 'gEcran')) { boutons(); contour(); } else if (zone) zoom(''); else { boutons(); contour(); }
+  }
+  function finJeux() { zoom(parTele ? 'gEcran' : ''); }   /* le retour ramène d'où on vient */
+  function boutons() { choix(); $('sLever').hidden = edition || !yam.assis || !!(zone && zone !== 'gCanape'); $('sJouer').hidden = edition || !!zone && zone !== 'gEcran'; }
+  function contour() {   /* fin contour blanc = « touche ici » : l'écran, et l'aquarium ou la plante quand c'est le moment */
+    [].forEach.call(page.querySelectorAll('.sHalo'), function (e) { e.remove(); });
+    if (edition) {   /* mode Modifier : contour des deux meubles qu'on peut changer (images contour-*, marge de 3,2) */
+      if (!zone) ['canape', 'tele'].forEach(function (q) { var m = MODELES[q][choisi[q] - 1], b = m.b; $(q === 'canape' ? 'gCanape' : 'gTele').querySelector('image').insertAdjacentHTML('beforebegin', '<g class="sHalo">' + image('contour-' + m.i, [b[0] - 3.2, b[1] - 3.2, b[2] + 6.4, b[3] + 6.4]) + '</g>'); });
+      return;
+    }
+    if (zone === 'gEcran') { var e = '<polygon points="' + MODELES.tele[choisi.tele - 1].ecr + '" stroke-width="'; $('gTele').insertAdjacentHTML('beforeend', '<g class="sHalo" fill="none" stroke="#fff" stroke-linejoin="round">' + e + '5" opacity=".45"/>' + e + '2"/></g>'); return; }
+    if (CONTOURS[zone] && !repas && !arrose && pret(zone)) $(CONTOURS[zone][2]).insertAdjacentHTML('beforebegin', '<g class="sHalo">' + image(CONTOURS[zone][0], CONTOURS[zone][1]) + '</g>');
+  }
+
+  /* ---------- toucher ---------- */
+  function touche(id, x, y, m) { var b = $(id).getBoundingClientRect(); return x > b.left - m && x < b.right + m && y > b.top - m && y < b.bottom + m; }
+  function cible(x, y) {
+    var r = scene.getBoundingClientRect(), k = r.width / 393, X = (x - r.left) / k, Y = (y - r.top) / k, a = yam, n = null, s = 1e9;
+    if (!a.assis && Math.abs(X - a.p[0]) < 69 * a.k && Y > a.p[1] - 203 * a.k && Y < a.p[1] + 7 * a.k) return 'gPatate';
+    ['gAqua', 'gTele', 'gPhotos', 'gPlante', 'gCanape'].concat(JOUETS.zJouetsG, JOUETS.zJouetsD).forEach(function (id) { var b = $(id).getBoundingClientRect(); if (touche(id, x, y, 4) && b.width * b.height < s) { s = b.width * b.height; n = id; } });
+    return n === 'gTele' ? 'gEcran' : JOUETS.zJouetsG.indexOf(n) >= 0 ? 'zJouetsG' : JOUETS.zJouetsD.indexOf(n) >= 0 ? 'zJouetsD' : n;
+  }
+  function clic(e) {
+    if (!actif) return; var t = e.target, x = e.clientX, y = e.clientY, m, c; if (!t.closest) return;
+    if ((m = t.closest('.sMod'))) { if (choisi[m.dataset.q] !== +m.dataset.n) { modele(m.dataset.q, +m.dataset.n); ecrire(m.dataset.q, m.dataset.n); choix(); contour(); } return; }
+    if (t.closest('.jx-b')) { if (window.showToast) window.showToast('Bientôt disponible 🚧', 'soon', 1800); return; }
+    if (t.closest('.cui-crayon')) return modifier(!edition);
+    if (t.closest('#sRetour')) return finJeux();
+    if (t.closest('#sLoupe')) return zoom('');
+    if (t.closest('#sJouer')) return jeux();
+    if (t.closest('#sLever')) { yam.assis = false; but = CENTRE; if (zone) zoom(''); else { placer(); boutons(); } return; }
+    if (t.closest('.mzl-top') || t.closest('.cui-haut') || t.closest('.jx-l') || Math.hypot(x - bx, y - by) > 12) return;
+    if (edition) { c = zone ? '' : touche('gTele', x, y, 4) ? 'gEcran' : touche('gCanape', x, y, 4) ? 'gCanape' : ''; if (zone || c) zoom(c); return; }
+    if (!zone) { if ((c = cible(x, y))) zoom(c); return; }
+    if (zone === 'gTele') return finJeux();
+    if (zone === 'gEcran' && touche('gTele', x, y, 4)) return jeux();
+    /* en vue : seuls les jouets, et l'aquarium ou la plante si c'est le moment, agissent ; TOUT le reste ramène à la pièce */
+    if (JOUETS[zone] && (c = JOUETS[zone].filter(function (id) { return touche(id, x, y, 4); })[0])) return jouet(c);
+    if (zone === 'gAqua' && (repas || pret(zone)) && touche(zone, x, y, 14)) return repas ? donner(x, y) : nourrir();
+    if (zone === 'gPlante' && arrose) return;
+    if (zone === 'gPlante' && pret(zone) && touche(zone, x, y, 14)) return arroser();
+    zoom('');
+  }
+
+  /* ---------- actions ---------- */
+  function partir(n) { return function () { n.remove(); }; }
+  function coeurs(id) {
+    var b = $(id).getBoundingClientRect(), r = page.getBoundingClientRect(), i, d;
+    for (i = 0; i < 5; i++) {
+      d = document.createElement('div'); d.className = 'sCoeur'; d.innerHTML = '<svg width="30" height="28" viewBox="0 0 30 28"><path d="M15 26C-4 14 1 1 9 2q4.500.5 6 5 1.500-4.500 6-5c8-1 13 12-6 24z" fill="#ee5a63" stroke="#fff" stroke-width="2.500"/></svg>';
+      d.style.left = (b.left - r.left + b.width * (0.15 + i * 0.16)) + 'px'; d.style.top = (b.top - r.top + b.height * 0.3) + 'px'; page.appendChild(d);
+      d.animate([{ transform: 'translateY(20px) scale(.4)', opacity: 0 }, { transform: 'translateY(-20px) scale(1)', opacity: 1, offset: 0.35 }, { transform: 'translateY(-90px) scale(1)', opacity: 0 }], { duration: 1500, delay: i * 110, easing: 'ease-out' }).onfinish = partir(d);
+    }
+  }
+  function points() { $('sPts').hidden = !repas; $('sPts').innerHTML = [1, 2, 3].map(function (i) { return '<i' + (repas > i ? ' class="on"' : '') + '></i>'; }).join(''); }
+  function ranger() { repas = 0; points(); var p = $('sPot'); if (p) p.remove(); }
+  function nourrir() {   /* la boîte arrive ; ensuite chaque toucher dans l'eau donne à manger, trois fois */
+    repas = 1; contour(); points();
+    $('sEau').insertAdjacentHTML('beforeend', '<g id="sPot"><g transform="translate(40 -11) rotate(150)"><rect x="-7" y="-9" width="14" height="18" rx="2.500" fill="#ee6a63"/><rect x="-7.500" y="-11" width="15" height="4.500" rx="1.800" fill="#fff6ec"/><path d="M-4 1q4-4 7 0l2-2v5l-2-2q-3 4-7-1z" fill="#ffe08a"/></g></g>');
+    $('sPot').animate([{ transform: 'translateY(-25px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 350, easing: 'ease-out' });
+  }
+  function donner(X, Y) {
+    if (repas > 3) return; var eau = $('sEau'), x = Math.max(10, Math.min(70, new DOMPoint(X, Y).matrixTransform(eau.getScreenCTM().inverse()).x)), i, c, y; repas++; points();
+    $('sPot').firstChild.setAttribute('transform', 'translate(' + x.toFixed(1) + ' -11) rotate(150)'); $('sPot').animate([0, -3, 2, -3, 2, 0].map(function (v) { return { transform: 'translateY(' + v + 'px)' }; }), { duration: 420 });
+    for (i = 0; i < 7; i++) {
+      c = document.createElementNS(NS, 'circle'); y = 14 + Math.random() * 16; c.setAttribute('cx', x - 9 + i * 3); c.setAttribute('cy', y); c.setAttribute('r', 1.1); c.setAttribute('fill', ['#b8622e', '#e2954a', '#d9483f'][i % 3]); eau.appendChild(c);
+      c.animate([{ transform: 'translateY(' + -y + 'px)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: 'translateY(0)', opacity: 1, offset: 0.75 }, { transform: 'translateY(2px)', opacity: 0 }], { duration: 1500 + i * 70, fill: 'both' }).onfinish = partir(c);
+    }
+    [].forEach.call(eau.querySelectorAll('.sp'), function (f, n) {   /* les poissons viennent manger, puis reprennent leur nage là où elle commence */
+      var av = f.getAnimations().filter(function (a) { return a.id === 'mange'; })[0], t0 = getComputedStyle(f).transform, m = new DOMMatrix(t0 === 'none' ? '' : t0), p = f.parentNode.transform.baseVal.consolidate().matrix, dx = x - p.e + (n - 1) * 11, dy = 21 + n * 4 - p.f, s1 = dx < m.e ? -1 : 1, s2 = dx > 0 ? -1 : 1; if (av) av.cancel();
+      function T(a, b, s) { return 'translate(' + a.toFixed(1) + 'px,' + b.toFixed(1) + 'px) scaleX(' + s + ')'; }
+      var a = f.animate([{ transform: T(m.e, m.f, s1) }, { transform: T(dx, dy, s1), offset: 0.3 }, { transform: T(dx, dy + 1.5, s1), offset: 0.5 }, { transform: T(dx, dy, s1), offset: 0.68 }, { transform: T(dx, dy, s2), offset: 0.7 }, { transform: T(0, 0, s2) }], { duration: 2600, easing: 'ease-in-out' }); a.id = 'mange';
+      a.onfinish = function () { f.getAnimations().forEach(function (o) { if (o !== a) o.currentTime = 0; }); };
+    });
+    if (repas > 3) { fini('poissons'); setTimeout(function () { if (zone !== 'gAqua') return; coeurs('gAqua'); ranger(); }, 1700); }
+  }
+  function arroser() {
+    arrose = true; contour(); var A = $('sArro'), P = $('sFeuil'), b = P.getBBox(), h = 'translate(4px,-88px)', i, c;
+    A.animate([{ transform: 'none' }, { transform: h, offset: 0.22 }, { transform: h + ' rotate(-38deg)', offset: 0.34 }, { transform: h + ' rotate(-38deg)', offset: 0.75 }, { transform: h, offset: 0.84 }, { transform: 'none' }], { duration: 2800, easing: 'ease-in-out' });
+    P.animate([{ transform: 'none' }, { transform: 'scale(1.05,.95)', offset: 0.45 }, { transform: 'scale(.96,1.1)', offset: 0.8 }, { transform: 'none' }], { duration: 3000 });
+    for (i = 0; i < 14; i++) {
+      c = document.createElementNS(NS, 'ellipse'); c.setAttribute('cx', b.x + b.width * (0.25 + 0.5 * ((i * 5) % 7) / 6)); c.setAttribute('cy', b.y + 12); c.setAttribute('rx', 1.5); c.setAttribute('ry', 2.6); c.setAttribute('fill', '#5fbfe0'); c.style.opacity = 0; P.parentNode.appendChild(c);
+      c.animate([{ transform: 'translateY(-14px)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translateY(' + b.height * 0.75 + 'px)', opacity: 0 }], { duration: 650, delay: 950 + i * 80, easing: 'ease-in' }).onfinish = partir(c);
+    }
+    fini('plante'); setTimeout(function () { arrose = false; if (zone === 'gPlante') coeurs('gPlante'); }, 2900);
+  }
+  var GESTES = { jBallon: [1300, 'none', 'translateY(-46px)', 'none', 'translateY(-24px)', 'none', 'translateY(-9px)', 'none'], jTrain: [1600, 'none', 'translate(-24px,13px)', 'translate(-24px,13px)', 'none'], jOurs: [1100, 'none', 'rotate(-11deg)', 'rotate(10deg)', 'rotate(-7deg)', 'rotate(5deg)', 'none'],
+    jAnneaux: [750, 'none', 'scale(1.1,.86)', 'translateY(-16px) scale(.95,1.07)', 'scale(1.06,.93)', 'none'], jCubes: [750, 'none', 'scale(1.08,.88)', 'translateY(-14px) rotate(5deg)', 'scale(1.05,.94)', 'none'] };
+  function jouet(id) {
+    var g = $(id), G = GESTES[id]; if (g.getAnimations().length) return;
+    (id === 'jTrain' ? [g, $('ojTrain')] : [g]).forEach(function (e) { e.animate(G.slice(1).map(function (t) { return { transform: t, easing: 'ease-in-out' }; }), { duration: G[0] }); });   /* le train roule avec son ombre ; les autres sautent, l'ombre reste au sol */
+  }
+
+  /* ---------- entrée, sortie (js/app-maison-labo.js) ---------- */
+  function monter(pg) {
+    page = pg; scene = $('mzlScene'); vue = $('mzlView'); slot = $('mzlSlotS');
+    scene.insertAdjacentHTML('afterbegin', decor()); slot.insertAdjacentHTML('afterend', svg('slDevant', 4, ['jCubes', 'jOurs', 'jAnneaux', 'jTrain', 'jBallon'].map(ombre).join('') + DESSINS.jouets));
+    page.insertAdjacentHTML('beforeend', jeuxHtml() + boutonsHtml());
+    page.addEventListener('pointerdown', function (e) { bx = e.clientX; by = e.clientY; });
+    page.addEventListener('click', clic);
+    page.querySelector('.jx-l').addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });   /* la page bloque le défilement : la liste des jeux, elle, défile */
+    document.addEventListener('visibilitychange', function () { if (actif && !document.hidden) lire(); });
+  }
+  function entrer(avec3d) {   /* avec3d : la vraie patate 3D est dans la scène (sinon la dessinée, qui reste debout) */
+    actif = true; trois = !!avec3d; yam.assis = false; yam.avant = null; arrose = false; modifier(false); but = CENTRE; M.s = 0; slot.style.left = slot.style.top = '0px'; slot.style.transformOrigin = '50% 0'; $('slOmbre').innerHTML = ombre('yam'); scene.classList.remove('anime'); zoom('', true); clearTimeout(chauffe); if (trois) chauffe = setTimeout(function () { if (actif && p3() && !yam.assis && !Q.length && M.s === 0) { window.yamP3d.assise(true, true); window.yamP3d.assise(false, true); } }, 900);   /* formes de la pose assise calculées d'avance (0,25 s la première fois), sinon l'image se bloquait quand elle s'assoit */
+    scene.getBoundingClientRect(); scene.classList.add('anime');
+    lire(); clearInterval(tick); tick = setInterval(function () { if (!document.hidden) { lire(); if (!repas) contour(); } }, 60000);
+  }
+  function sortir() {
+    if (!actif) return; modifier(false); actif = false; Q = []; vue3 = null; cancelAnimationFrame(raf); raf = 0; clearTimeout(balade); clearTimeout(chauffe); clearInterval(tick); zone = ''; page.classList.remove('zoome', 'jeux'); ranger(); var m = $('gManette'); if (m) m.remove();
+    if (p3()) { if (window.yamP3d.salon) window.yamP3d.salon(null); window.yamP3d.assise(false, true); }
+  }
+  function ajuster(k, x) { base = { k: k, x: x }; if (!actif) return; scene.classList.remove('anime'); cadrer(); scene.getBoundingClientRect(); scene.classList.add('anime'); }   /* taille de l'écran changée */
+  window.yamSalon = { monter: monter, entrer: entrer, sortir: sortir, ajuster: ajuster };
+})();

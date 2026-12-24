@@ -250,6 +250,7 @@
   }
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
     if (!T) return; var t = stade(tenueGet()); neige(!!t.noe);
+    if (SAL && SAL.jeux) { delete t.dou; delete t.del; delete t.tet; t.cqe = t.cqe || 'blanc'; t.cqeMus = false; }   /* salon, écran des jeux : casque sur les oreilles, mains libres pour la console (tenue enregistrée inchangée) */
     Object.keys(CAT).forEach(function (k) {
       if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : vn && CAT[vn].f ? vn : CAT[k].fC && CAT[k].fC[c] ? k + '_' + c : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha' || !!CAT[k].fC;   /* q : nom du fichier à charger */
       if (!c) { if (o) o.visible = false; return; }
@@ -713,7 +714,7 @@
       var r0 = Array.from(t0.values.slice(0, 4)), r1 = Array.from(t1.values.slice(0, 4)), q = t0.createInterpolant().evaluate(BRAS_T), up0 = [q[0], q[1], q[2], q[3]], up1 = [q[0], -q[1], -q[2], q[3]], D = SAUTS * SAUT_FIN + (SAUTS - 1) * SAUT_PAUSE, tk = [0, 0.15, D - 0.05, D + 0.25];
       clips.bras_haut = new THREE.AnimationClip('bras_haut', D + 0.25, [new THREE.QuaternionKeyframeTrack(t0.name, tk, [].concat(r0, up0, up0, r0)), new THREE.QuaternionKeyframeTrack(t1.name, tk, [].concat(r1, up1, up1, r1))]);
     })();
-    T = { THREE: THREE, renderer: renderer, scene: scene, cam: cam, mixer: mixer, clips: clips, names: names, root: root, baseY: 0 };
+    T = { THREE: THREE, renderer: renderer, scene: scene, cam: cam, mixer: mixer, clips: clips, names: names, root: root, baseY: 0, lum: { key: key, fill: fill, rim: rim, k: [key.intensity, fill.intensity, rim.intensity], p: key.position.clone(), c: key.color.clone() } };
     S = { routine: true, grain: true, grainU: grainU, actifs: [], sortants: [], acts: {}, timers: [], dead: false, raf: 0, base: null, baseKey: '', visible: true, hum: 'repos', tenir: null, saut: -1, sautN: 0, ecoute: false, musE: false, eT: 0, bT: 0 };
     on = true; loading = false; btn.classList.add('on'); btn.textContent = '3D'; document.body.classList.add('p3d-on'); window.__p3d = { T: T, PELU: PELU, CORPS: CORPS, peluche: peluche, GLTF: function () { return GLTF; }, S: S, jouer: jouer, majPeau: majPeau, fondus: fondus, finir: function () { finir(); }, GRAIN_F: GRAIN_F, ecoute: ecoute, ECOUTE: ECOUTE, ASSISE: function () { return ASSISE; }, CACHE: CACHE, FROT: FROT, frotPrep: frotPrep, NET: NET, NET: NET, BRAVO: BRAVO, CHOC: CHOC, FEUILLE: FEUILLE, SOUFFLE: SOUFFLE, LARME: LARME, LARMES: LARMES, LARD: LARD, LARB: LARB, SUCC: function () { return SUCC; }, DEBOUT: function () { return DEBOUT; }, JAMBES: function () { return JAMBES; }, MAINS: function () { return MAINS; }, BRA: function () { return BRA; }, EPAL: function () { return EPAL.value; }, EPAR: function () { return EPAR.value; }, DOU: function (r) { if (r) douPrep(); return DOU; }, TET: function (r) { if (r) tetPrep(accObj.tet); return TETP; } };
     tetRest = {}; TET_OS.forEach(function (n) { var b = gltf.scene.getObjectByName(n); if (b) tetRest[n] = { b: b, p: b.position.clone(), q: b.quaternion.clone() }; });   /* pose d'origine du fichier (celle des réglages de la tétine) */
@@ -745,7 +746,7 @@
     }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
-    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, frotter: frotter, frotte: function () { return !!(S && !S.dead && S.mb && S.mb.k === 5); }, applaudir: applaudir };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
+    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, salon: salon, geste: geste, pret: pret, frotter: frotter, frotte: function () { return !!(S && !S.dead && S.mb && S.mb.k === 5); }, applaudir: applaudir };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
     (function boucle(now) {
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
@@ -759,7 +760,7 @@
       if (S.eT || S.fT || S.vT || S.yT) ecouteRepos();
       if (S.aT || S.assis || S.dG) assiseRepos();
       if (S.l1) { main1Repos(); S.l1 = false; }
-      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); majPeau();
+      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); regardTenu(dt); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
@@ -770,6 +771,7 @@
         var pa = Math.min(1, bf / 0.2), pu = bf < 0.2 ? pa * pa * (3 - 2 * pa) : Math.exp(-(bf - 0.2) * 6), bo = Math.sin(Math.PI * bf); js *= 1 - (pu - 0.4 * bo * bo) * ECOUTE.ecr * eb;
         piedsTape(sd, bf, eb); if (S.tet && S.tet.on && S.tet.sol) tetBouche(S.tet, true);   /* la danse du bras vient d'être ajoutée : la tétine est recalée sur la bouche (sinon elle suivait la main) */
       } else S.bT = 0;
+      if (SAL) { js *= SAL.sq || 1; if (marche()) bal -= MARCHE.dandine * Math.cos(SAL.pas) * marche(); }   /* salon : écrasement du saut, dandinement de la marche */
       var jx = 1 / Math.sqrt(js);   /* volume gardé : écrasée = plus large, étirée = plus fine ; pieds fixes (box.min.y) */
       root.scale.set(jx, js, jx); root.position.y = jy + box.min.y * (1 - js);
       if (omA) { omA.visible = !!S.aT; omA.material.opacity = OMBRE_A.value; }
@@ -788,6 +790,55 @@
   }
   /* 12 déc : la page Maison emprunte LA MÊME patate (un seul canvas WebGL, même tenue) : elle la pose dans sa scène, puis la rend à l'Accueil */
   window.yamP3dPlacer = function (el) { if (!canvas || !T || !el) return false; el.appendChild(canvas); S.visible = true; return true; };
+  /* Salon (js/app-salon.js) : la pièce est tournée, la patate aussi. o = { cap, penche : angles ; jeux : casque et console ; net : 1 ou 2 (gros plan) ; mains(ax, ay, bx, by) : place des deux mains dans l'image, de 0 à 1 ; mar, pas, sq : marche, phase des pas, écrasement, bouge : elle se déplace, changés à chaque image par le salon ; signe(d) : elle nous regarde d secondes } ; null = retour normal.
+     La rotation n'existe que le temps du dessin : tous les calculs des gestes gardent la vue de face. */
+  var SAL = null, salNet = 0;
+  /* 24 déc (demande utilisateur) : lumière fixe venue de la gauche = dos presque blanc quand elle se tourne à droite. Les lumières changent un peu avec le cap pour garder les tons de la vue de face (réglé par mesure de la peau ET du haut).
+     cap : [force principale, angle ajouté, remplissage, arrière, vert, bleu de la principale] ; de face = réglage d'origine exact. */
+  var LUMC = [[-3.1416, 2.6, 0.5, 1.2, 1.2, 0.97, 1], [-2.1, 2.7, 0.35, 1.2, 1.2, 1, 1.02], [-1.57, 2.7, 0.35, 1.2, 1.2, 1, 1.02], [-0.42, 2.95, 0.05, 0.9, 1.5, 1, 1], [0, 3, 0, 0.8, 1.6, 1, 1],
+    [0.9, 2.75, 0.15, 0.95, 1.4, 0.98, 0.99], [1.57, 2.5, 0.25, 1, 1.4, 0.97, 0.98], [2.3, 2.5, 0.25, 1, 1.5, 0.97, 0.98], [3.1416, 2.6, 0.5, 1.2, 1.2, 0.97, 1]];
+  function lumiere(cap) {   /* null = réglage d'origine */
+    var L = T.lum, v = [L.k[0], 0, L.k[1], L.k[2], 1, 1], i = 1, C, Z;
+    if (cap !== null) { cap = Math.atan2(Math.sin(cap), Math.cos(cap)); while (i < LUMC.length - 1 && LUMC[i][0] < cap) i++; var a = LUMC[i - 1], b = LUMC[i], u = Math.max(0, Math.min(1, (cap - a[0]) / (b[0] - a[0]))); u = u * u * (3 - 2 * u); v = v.map(function (x, k) { return a[k + 1] + (b[k + 1] - a[k + 1]) * u; }); }
+    C = Math.cos(v[1]); Z = Math.sin(v[1]); L.key.intensity = v[0]; L.fill.intensity = v[2]; L.rim.intensity = v[3]; L.key.color.setRGB(L.c.r, L.c.g * v[4], L.c.b * v[5]);
+    L.key.position.set(L.p.x * C + L.p.z * Z, L.p.y, L.p.z * C - L.p.x * Z); L.key.updateMatrixWorld();
+  }
+  function salon(o) {
+    if (!T || !S || S.dead) return; var av = !!(SAL && SAL.jeux), R = T.root, r = T.renderer, n; SAL = o || null;
+    if (!salNet) salNet = r.getPixelRatio(); n = salNet * (o && o.net || 1); if (r.getPixelRatio() !== n) r.setPixelRatio(n);
+    T.scene.onBeforeRender = !o ? function () {} : function () { lumiere(o.cap); R.userData.px = R.position.x; R.rotation.y = o.cap; R.rotation.x = o.penche; R.position.z = -R.position.x * Math.sin(o.cap); R.position.x *= Math.cos(o.cap); R.updateMatrixWorld(true); };
+    if (!o) lumiere(null);
+    T.scene.onAfterRender = !o ? function () {} : function () {
+      if (o.mains) { var m = ['os_main0', 'os_main1'].map(function (x) { var b = R.getObjectByName(x); return b && new T.THREE.Vector3().setFromMatrixPosition(b.matrixWorld).project(T.cam); }); if (m[0] && m[1]) o.mains((m[0].x + 1) / 2, (1 - m[0].y) / 2, (m[1].x + 1) / 2, (1 - m[1].y) / 2); }
+      R.rotation.y = R.rotation.x = R.position.z = 0; R.position.x = R.userData.px || 0; R.updateMatrixWorld(true);
+    };
+    var j = !!(o && o.jeux); if (j === av) return; majTenue();
+    if (j) { S.jb = { k: 0, t: 0, n: JAMBES.prem, der: 0 }; var t0 = performance.now(); S.mb = { k: 4, n: 999, g: 999, v: 999, r: 9, c: 2, d: false, fixe: 1, get t() { return Math.min(1.1, (performance.now() - t0) / 1000); }, set t(v) {} }; }   /* mains sur le ventre, tenues : la console se place entre les deux */
+    else if (S.mb && S.mb.fixe) S.mb = { k: 4, t: 3.05, n: MAINS.prem, g: MAINS.grandPrem, v: 0, r: 9, c: 2, d: false };   /* fin du geste : les mains redescendent */
+  }
+  /* Salon, 24 déc (demande utilisateur) : gestes et marche accordés. pret() : aucun grand geste en cours, elle peut partir ; pret(true) : on veut qu'elle parte, le geste finit en accéléré. */
+  function pret(presse) {
+    if (!S || S.dead) return true; var L = ['salut', 'calin', 'bras_haut'].filter(function (n) { return S.acts[n]; });
+    if (presse) { S.c1 = false; BRAVO.veut = 0; L.forEach(function (n) { S.acts[n].timeScale = 3; }); return !L.length && S.saut < 0; }
+    return !L.length && S.saut === -1 && !S.c1 && !BRAVO.veut && !(S.mb && S.mb.k && !S.mb.fixe);
+  }
+  function geste(n) {   /* demandé par le salon (balades) : vrai si le geste part ; jamais triste, affamée ou occupée */
+    if (!S || S.dead || !T || (S.hum !== 'repos' && S.hum !== 'content') || S.faim || S.mange || enEcoute() || bouge() || !pret()) return false;
+    if (n === 'salut') { if (S.att) return false; saluer(); } else if (n === 'joie') joie(); else if (n === 'bravo') applaudir();
+    else { if (!T.clips[n] || (S.tet && S.tet.t > 0) || S.actifs.some(function (x) { return /^expr_/.test(x); })) return false; jouer(n); }
+    return true;
+  }
+  function saluer() { if (S.dou && S.dou.on && (S.c1n = !S.c1n)) S.c1 = true; else jouer('salut'); }   /* doudou : une fois l'autre main, une fois le doudou */
+  /* corps tourné par rapport à nous : les yeux reviennent vers nous et y restent d secondes ; assise, le corps se tourne un peu aussi (SAL.signe) */
+  function regardNous(d) {
+    if (!SAL || SAL.jeux || SAL.bouge || Math.abs(SAL.cap) > 1.3 || (!S.assis && Math.abs(SAL.cap) < 0.15)) return false;
+    var n = SAL.cap < 0 ? 'regard_droite' : 'regard_gauche'; if (S.rn || T.names.some(function (x) { return /^regard_/.test(x) && x !== n && S.acts[x]; })) { if (S.rn) S.rn.d = Math.max(S.rn.d, d); return !!S.rn; }
+    if (S.assis && SAL.signe) SAL.signe(d); jouer(n); S.rn = { n: n, d: d }; return true;
+  }
+  function regardTenu(dt) {
+    var r = S.rn, a = r && S.acts[r.n]; if (!r) return; if (!a) { S.rn = null; return; } if (bouge() || !SAL) r.d = 0;
+    if (a.time < a.getClip().duration * 0.45) return; r.d -= dt; a.paused = r.d > 0; if (r.d <= 0) S.rn = null;   /* yeux arrivés : clip arrêté là, puis il reprend et les ramène */
+  }
   window.yamP3dRendre = function () { var h = document.getElementById('homeMascot'); if (canvas && h && canvas.parentNode !== h.parentNode) h.parentNode.appendChild(canvas); };
   function rattache() {   /* l'Accueil peut être reconstruit (retour des Paramètres) : on remet bouton et canvas près de la mascotte */
     var h = document.getElementById('homeMascot'); if (!h) return; host = h;
@@ -1548,7 +1599,7 @@
     if (!ob) { if (X.on) { X.on = false; X.h = X.v = X.vj = X.bj = X.W = X.s = 0; X.j = X.pp = null; X.n = DOU.prem; tetDeformer(1, 1, 1, 1, 1, DP); DOU_OS.forEach(function (n) { douRest[n].b.position.copy(douRest[n].p); }); eRest.forEach(function (r) { if (r.c === 0) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); } }); } return; }   /* doudou enlevé : le bras revient au repos */
     X.on = true; X.W = Math.min(1, X.W + dt / DOU.ret); if (X.s > 0) X.s -= dt;
     var sa = S.acts.salut, fe = S.acts.bras_haut, mus = enEcoute() && S.eT > 0, tps = (S.bT || 0) * ECOUTE.bpm / 60, fin = function (a) { return a && a.time < a.getClip().duration - DOU.monte; }, haut = fin(sa) || fin(fe) || X.s > 0 || (mus && S.eT === 1 && Math.floor(tps / 8) % 2 === 1);   /* musique : l'ourson danse en mesure, 8 temps en bas, 8 temps levé */
-    var TH = T.THREE, q = new TH.Quaternion(), J = douJeu(X, dt, !haut && !X.h && !mus && !S.mange && S.saut === -1 && !S.acts.calin), but = haut ? 1 : J && J.h || 0, ph = J ? 2 * Math.PI * J.f * X.jt : 0;
+    var TH = T.THREE, q = new TH.Quaternion(), J = douJeu(X, dt, !haut && !X.h && !mus && !S.mange && S.saut === -1 && !S.acts.calin && !bouge()), but = haut ? 1 : J && J.h || 0, ph = J ? 2 * Math.PI * J.f * X.jt : 0;
     X.h = X.h < but ? Math.min(but, X.h + dt / DOU.monte) : Math.max(but, X.h - dt / DOU.monte); X.t = X.h ? X.t + dt : 0; X.m = mus ? Math.min(1, (X.m || 0) + dt / 0.6) : Math.max(0, (X.m || 0) - dt / 0.6); var pas = mus || X.m ? Math.sin(Math.PI * tps) : 0, onde = function (d) { return X.m * (0.65 * pas + 0.35) + (1 - X.m) * Math.sin(2 * Math.PI * DOU.f * X.t - d); }, F = Math.max(lisse(X.h), 0.55 * lisse(X.m));
     X.v = J && J.v ? Math.min(1, X.v + dt / DOU.vMonte) : Math.max(0, X.v - dt / DOU.vMonte); if (J && J.v) X.vj += (J.v - J.serre * (0.5 - 0.5 * Math.cos(ph)) - X.vj) * Math.min(1, dt * 6);   /* serre : petites pressions contre le ventre */
     X.bj += ((J ? J.b * Math.sin(ph) : 0) - X.bj) * Math.min(1, dt * 9);
@@ -1621,6 +1672,7 @@
     if (J.k) { J.t += dt; if (J.t >= MAINS[J.k].d) { J.k = 0; J.n = rnd(MAINS.pause[0], MAINS.pause[1]); } return; }
     if (!gestePret() || S.faim || S.fT || S.eT || enEcoute() || (S.jb && S.jb.k) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
     var dou = !!(S.dou && S.dou.on), pris = S.aG || S.acts.salut || S.att || dou;   /* coucou en cours ou qui attend : seule l'autre main (1) peut faire un petit geste */
+    if (BRAVO.veut && SAL && Math.abs(SAL.cap) > 0.15) BRAVO.veut = 0;   /* salon, tournée : pas d'applaudissement (de côté, ses mains paraissent énormes) */
     if (BRAVO.veut) {   /* applaudir : il faut les deux mains */
       if (Date.now() > BRAVO.veut || tristeTenue()) BRAVO.veut = 0;
       else { if (BRAVO.veut - Date.now() > BRAVO.attente - BRAVO.delai) return; if (dou) { if (S.acts.salut) return; BRAVO.veut = 0; S.dou.s = 2.2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }   /* doudou : pas d'applaudissement, elle remue son doudou de joie */ if (S.tet && S.tet.on && S.tet.t < 1) { S.tet.g = Math.max(S.tet.g, 1.5); return; } if (pris) return; BRAVO.veut = 0; J.k = 6; J.t = 0; J.ph = 0; J.d = !S.assis; J.c = 2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }
@@ -1653,17 +1705,31 @@
     2: { pose: [-1, -0.32, -1.5, -0.28, 0.75, -0.7], osc: [0, 0, 0, 0, 0, 0.5] },
     3: { pose: [-0.1, 0.43, 0.05, 0.07, 0.15, -0.4], osc: [0, 0.08, 0, 0.1, 0, 0] },
     cuisse: -0.6, genou: 0.1, pied: 0.1, tape: -0.4, pointe: 0.35, haut: 0.026 };
-  function gestePret() { return S.acts.calin ? false : S.assis ? S.aT === 1 && !S.mange : !S.aT && S.dW === 1; }
-  function deboutLibre() { return S.saut === -1 && !S.faim && !S.fT && !S.eT && !enEcoute() && !S.mange && !['course', 'accroupi', 'calin', 'bras_haut'].some(function (n) { return S.acts[n]; }); }
+  function bouge() { return !!(SAL && SAL.bouge); }   /* salon : en train de marcher, de sauter ou de se tourner : aucun geste ne commence */
+  function gestePret() { return bouge() || S.acts.calin ? false : S.assis ? S.aT === 1 && !S.mange : !S.aT && S.dW === 1; }
+  function deboutLibre() { return S.saut === -1 && !marche() && !S.faim && !S.fT && !S.eT && !enEcoute() && !S.mange && !['course', 'accroupi', 'calin', 'bras_haut'].some(function (n) { return S.acts[n]; }); }
   function deboutMaj(dt) {
     if (S.dW == null) S.dW = 1; S.dW = deboutLibre() ? Math.min(1, S.dW + dt / DEBOUT.fondu) : Math.max(0, S.dW - dt / DEBOUT.fondu);
     var sa = S.acts.salut, dehors = sa && sa.time < sa.getClip().duration - ASSISE.geste;
     S.aG = dehors ? Math.min(1, (S.aG || 0) + dt / ASSISE.geste) : Math.max(0, (S.aG || 0) - dt / ASSISE.geste);
     jambesMaj(dt); mainsMaj(dt);
-    var M = S.mb, J = S.jb, actif = (M.k && M.d && !MAINS[M.k].hors) || (J.k && J.d); S.dH = 0;
+    var M = S.mb, J = S.jb, ma = marche(), actif = ma || (M.k && M.d && !MAINS[M.k].hors) || (J.k && J.d); S.dH = 0;
     if (!actif) { if (S.dG) { S.dG = false; aRest.forEach(function (r) { r.mq = r.mp = null; }); } return; }
     aRest.forEach(function (r) { r.mp = (r.mp || new T.THREE.Vector3()).copy(r.b.position); r.mq = (r.mq || new T.THREE.Quaternion()).copy(r.b.quaternion); }); S.dG = true;
-    deboutPose(lisse(S.dW));
+    deboutPose(lisse(S.dW)); if (ma) marchePose(ma);
+  }
+  /* Marche (24 déc, salon seulement) : SAL.mar = force (0 à 1), SAL.pas = phase, liée à la distance parcourue (js/app-salon.js). Petits pas : une jambe avance, genou plié, pendant que l'autre pousse ; bras en balancier (sauf main prise) ; le corps se dandine (bal, dans la boucle). Part de 0 et y revient. */
+  var MARCHE = { cuisse: 0.5, genou: 0.55, pied: 0.25, bras: 0.42, haut: 0.012, dandine: 0.06 };
+  function marche() { return SAL && !S.aT ? SAL.mar || 0 : 0; }
+  function marchePose(w) {
+    var TH = T.THREE, q = new TH.Quaternion(), X = new TH.Vector3(1, 0, 0), m = MARCHE, tet = !!(S.tet && S.tet.on), dou = !!(accObj.dou && accObj.dou.visible);
+    function tourne(n, ang) { var r = aRest.filter(function (x) { return x.n === n; })[0]; if (!r || !r.b.parent) return; r.b.parent.getWorldQuaternion(q).invert(); r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(q), ang)); }
+    [0, 1].forEach(function (c) {
+      var f = SAL.pas + c * Math.PI, a = Math.sin(f), l = Math.max(0, Math.cos(f));   /* a : jambe devant (1) ou derrière (-1) ; l : elle avance, donc levée */
+      tourne('os_cuisse' + c, -(m.cuisse * a + 0.15 * l) * w); tourne('os_jambe' + c, m.genou * l * w); tourne('os_pied' + c, (m.cuisse * a * 0.5 - m.pied * l) * w);
+      if (S.fT || (c ? tet : dou || S.aG)) return; tourne('os_bras' + c, m.bras * a * w * (1 - lisse(S.dW == null ? 0 : S.mb && S.mb.k ? S.dW : 0)));
+    });
+    S.dH += m.haut * Math.abs(Math.cos(SAL.pas)) * w;
   }
   function deboutPose(W) {
     var TH = T.THREE, q = new TH.Quaternion(), X = new TH.Vector3(1, 0, 0), Y = new TH.Vector3(0, 1, 0), Z = new TH.Vector3(0, 0, 1), M = S.mb, J = S.jb, D = DEBOUT, tet = !!(S.tet && S.tet.on);
@@ -2140,18 +2206,22 @@
     for (i = 0; i < n * n; i++) { var v = 93 + Math.floor((Math.random() + Math.random() + Math.random()) / 3 * 70); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
     var t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
+  var DOS = { value: 1 }, DOS_C = { value: [0.88, 0.3, 0.11] },
+    TEINTE = '\n#ifdef USE_COLOR\n{vec2 tP=vec2(position.x-0.0055,position.z);tP/=max(length(tP),0.001);float tA=abs(tP.x),tS=smoothstep(0.0,1.05,tP.x),tJ=smoothstep(-0.2,-0.15,position.y)*(1.0-smoothstep(-0.03,0.04,position.y))*smoothstep(0.25,0.45,tA)*(1.0-smoothstep(0.8,0.93,tA));vColor.gb=mix(vColor.gb,min(vColor.gb*vec2(0.83+0.41*tS,0.77+0.55*tS),vColor.r*vec2(0.36,0.145)),uDos*(1.0-tJ)*step(0.0,tP.y)*(1.0-smoothstep(0.295,0.31,position.y)));}\n#endif';   /* 24 déc, partout (DOS = 1 ; 0 = ancienne peau) : une seule couleur de peau. TEINTE ramène la tête et les paupières au même orangé (le côté droit était peint plus rouge, le gauche plus jaune ; joues, traits et ombres gardés), le dos reçoit DOS_C */
   var OMBRE_A = { value: 0 };   /* 22 déc : assise, ombre douce entre les jambes (0 = debout, 1 = assise) */
   var GRAIN_F = { value: [0, 0] };   /* peau lisse, SANS grain (9 déc : le grain faisait des taches de rousseur / peau sableuse) ; force du grain fin / très fin (bruit centré sur 0,5 ; l'ancien décalage qui éclaircissait la peau est gardé en facteur fixe) */
   function feutre(m, noise, gU, skU) {   /* grain de feutre fin : bruit mélangé selon trois axes dans l'espace du modèle (suit le squelette) */
     m.roughness = 0.72; if (m.sheen !== undefined) { m.sheen = 0.35; m.sheenColor.set(0xe89a6a); }   /* 11 déc : lumière de côté -> le reflet velours blanc (0.6) grisait tout le côté ombre : velours orangé plus léger ; reflet spéculaire très bas : peau mate, pas plastique */
     if (m.specularIntensity !== undefined) m.specularIntensity = 0.1;
+    if (/^paupiere/.test(m.name)) m.customProgramCacheKey = function () { return 'feutre-' + m.name; };   /* sinon partage le programme des bras (sans TEINTE) */
     m.onBeforeCompile = function (sh) {
       sh.uniforms.uGrain = { value: noise }; sh.uniforms.uGA = gU; sh.uniforms.uGF = GRAIN_F; sh.uniforms.uAss = OMBRE_A; sh.uniforms.uJam = { value: m.userData.jam ? 1 : 0 };
       if (skU) {   /* peau propre : fond COLOR_0 vers _skin (sans creux d'orbite ni ombre de bouche) selon les clés yeux fermés / bouche ouverte */
-        sh.uniforms.uWE = skU.we; sh.uniforms.uWM = skU.wm; sh.uniforms.uWS = skU.ws; sh.uniforms.uWB = skU.wb;
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _skin;attribute vec2 _fant;uniform float uWE;uniform float uWM;uniform float uWS;uniform float uWB;')
-          .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vColor.rgb, _skin.rgb, max(max(_skin.a < 0.5 ? 0.0 : (_skin.a < 1.5 ? uWE : uWM), _fant.x * uWS), _fant.y * uWB));\n#endif');
+        sh.uniforms.uWE = skU.we; sh.uniforms.uWM = skU.wm; sh.uniforms.uWS = skU.ws; sh.uniforms.uWB = skU.wb; sh.uniforms.uDos = DOS; sh.uniforms.uDosC = DOS_C;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _skin;attribute vec2 _fant;uniform float uWE;uniform float uWM;uniform float uWS;uniform float uWB;uniform float uDos;uniform vec3 uDosC;')
+          .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vColor.rgb, _skin.rgb, max(max(_skin.a < 0.5 ? 0.0 : (_skin.a < 1.5 ? uWE : uWM), _fant.x * uWS), _fant.y * uWB));\n#endif' + TEINTE + '\n#ifdef USE_COLOR\n{vec2 dP=vec2(position.x-0.0055,position.z);dP/=max(length(dP),0.001);vColor.rgb=mix(vColor.rgb,uDosC,uDos*(1.0-smoothstep(0.28,mix(0.5,0.62,smoothstep(-0.03,0.05,position.y)),dP.y))*(1.0-smoothstep(0.295,0.31,position.y)));}\n#endif');
       }
+      else if (/^paupiere/.test(m.name)) { sh.uniforms.uDos = DOS; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uDos;').replace('#include <color_vertex>', '#include <color_vertex>' + TEINTE); }
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position;vON = normal;');
       if (m.name === 'paupiere_joie') sh.vertexShader = sh.vertexShader.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\nvOP = transformed;vON = objectNormal;');   /* paupière de joie : tassée au repos, dépliée par les formes → le grain pris au repos s'étirait en rayures ; il suit ici la forme */
       if (skU && skU.pts) { sh.uniforms.uPt0 = skU.pts[0]; sh.uniforms.uPt1 = skU.pts[1]; sh.uniforms.uPt2 = skU.pts[2]; sh.uniforms.uPt3 = skU.pts[3]; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPt0;uniform vec4 uPt1;uniform vec4 uPt2;uniform vec4 uPt3;'); }
@@ -2339,6 +2409,8 @@
     var sacT = sacDe(T.names.filter(function (x) { return /^regard_/.test(x) && !/haut/.test(x); }));   /* triste : jamais vers le haut */
     every(4300, 5700, function () {
       if (enEcoute() || T.names.some(function (x) { return /^regard_/.test(x) && S.acts[x]; })) return;   /* écoute : pas de regards */
+      if (SAL && S.acts.salut) return;   /* salon, coucou : les yeux restent où ils sont */
+      if (SAL && S.hum !== 'triste' && Math.random() < 0.7 && regardNous(rnd(2.5, 4.5))) return;   /* salon, corps tourné (canapé, balade) : le plus souvent elle nous regarde */
       if (S.hum === 'triste') { if (Math.random() < 0.5) jouer(sacT(true)); return; }   /* triste : regard deux fois moins souvent */
       jouer(sacR(true));
     });
@@ -2351,8 +2423,9 @@
     every(6000, 7400, expression);
     function coucou() {   /* assise : attend la fin d'un geste qui prend sa main (il le coupait), puis MAINS.avant s ; jambes et autre main restent libres (demande utilisateur) */
       if (!S || S.dead) return;
+      if (SAL && !SAL.jeux && (bouge() || Math.abs(SAL.cap) > 1.3)) { S.timers.push(setTimeout(coucou, 1500)); return; }   /* salon : elle marche ou nous tourne le dos, le coucou attend */
       S.att = !!(S.acts.calin || S.mb && (mainCoucou(S.mb) || S.mb.r < MAINS.avant)); if (S.att) { S.timers.push(setTimeout(coucou, 400)); return; }
-      if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT) { if (S.dou && S.dou.on && (S.c1n = !S.c1n)) S.c1 = true; else jouer('salut'); }   /* doudou : une fois l'autre main, une fois le doudou */
+      if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT) { if (SAL && (!S.tet || !S.tet.t)) { regardNous(4); if (!S.actifs.some(function (n) { return /^expr_/.test(n); }) && S.hum === 'repos') jouer('expr_sourire'); } saluer(); }   /* salon : elle nous regarde et sourit en faisant coucou */
     }
     every(34000, 46000, coucou);   /* salut : aussi pendant une expression (il ne bouge que le corps) ; triste : ralenti avec le reste */
   }
