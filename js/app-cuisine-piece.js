@@ -310,7 +310,7 @@
   }
   /* menu des plats : fermé, il ne reste que la jauge et « Nourrir » ; ouvert, elle est sur sa chaise haute et la pièce se rapproche */
   function cadrer() {
-    var sc = $('mzlScene').style, k = +(/scale\(([\d.]+)/.exec(sc.transform) || [0, 1])[1], d = $('k2'), W = cp.clientWidth, x = 0, y = 0, n = voulu || (X.siege ? X.siege() : 'haute'), q = n ? pr(SIEGES[n].b[0], 60, SIEGES[n].b[1]) : pr(CENTRE[0], 60, CENTRE[1]), z = k; d.style.left = '0px';
+    var sc = $('mzlScene').style, W = cp.clientWidth, k = Math.min(+(/scale\(([\d.]+)/.exec(sc.transform) || [0, 1])[1], 0.861 * W / 393) /* jamais plus grand que la maquette : les bords restent loin des objets, même sur un écran plus haut */, d = $('k2'), x = 0, y = 0, n = voulu || (X.siege ? X.siege() : 'haute'), q = n ? pr(SIEGES[n].b[0], 60, SIEGES[n].b[1]) : pr(CENTRE[0], 60, CENTRE[1]), z = k; d.style.left = '0px';
     if (ouvert) { z = k * 1.45; x = W / 2 - q[0] * z; y = 285 - q[1] * z; } else x = (W - 393 * k) / 2; var v = X.vue && X.vue(k, W, cp.clientHeight); if (v) { x = v[0]; y = v[1]; z = v[2]; }
     d.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')';
   }
