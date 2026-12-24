@@ -306,7 +306,7 @@
      leurs pixels visibles (bit 2 du pochoir ; la paupière utilise la valeur 1) et le casque, dessiné après eux, ne se dessine pas sur ces pixels.
      Un bras caché par la tête ne marque rien : le casque reste devant lui. */
   function pochoirBras(o) { var m = o.material; m.stencilWrite = true; m.stencilRef = 2; m.stencilWriteMask = 2; m.stencilFunc = 519; m.stencilZPass = 7681; o.renderOrder = 1; }   /* 519 = Always, 7681 = Replace */
-  var SERRE = { fin: 0, h: 0.06, f: 0.2, k: [{ value: 0 }, { value: 0 }] };   /* manche courte : l'ourlet se resserre autour du bras levé ou replié (creux entre les deux) ; f : part du rayon */
+  var SERRE = { fin: 0, h: 0.06, f: 0.2, k: [{ value: 0 }, { value: 0 }] };   /* manche courte : l'ourlet se resserre en APPLAUDISSANT seulement (creux entre les deux) ; ailleurs il est déjà au plus près : la peau traversait la manche (pouf, fête) ; f : part du rayon */
   function manchesDevant(sc) {   /* 16 déc : manches du haut (triangles liés aux os du bras) séparées en un 2e maillage dessiné comme le bras, par-dessus le casque ; le corps du T-shirt reste derrière l'écouteur (au repos, l'épaule du T-shirt est en partie sous l'écouteur) */
     var TH = T.THREE, L = []; sc.traverse(function (m) { if (m.isSkinnedMesh) L.push(m); });
     L.forEach(function (m) {
@@ -419,7 +419,7 @@
   function colMaj() {   /* force par bras : 0 au repos, 1 bras levé, replié ou tenant quelque chose */
     if (!CACHE.man.value) return; T.root.updateMatrixWorld(true); var V = T.THREE.Vector3, a = new V(), b = new V(), q = new T.THREE.Vector3(0, 1, 0).transformDirection(T.root.matrixWorld);
     [0, 1].forEach(function (c) { var h = T.root.getObjectByName('os_bras' + c), e = T.root.getObjectByName('os_avant' + c); if (!h || !e) return; a.setFromMatrixPosition(h.matrixWorld); b.setFromMatrixPosition(e.matrixWorld).sub(a).normalize(); var w = lisseE(-0.6, -0.3, b.dot(q)); COLB.haut[c] = lisseE(COLB.hs[0], COLB.hs[1], b.dot(q)); COLB.dot = COLB.dot || []; COLB.dot[c] = b.dot(q); var O = c ? S.tet : S.dou;
-      COLB.w.value[c] = Math.max(w, S.vE ? S.vE[c] : 0, S.yE ? Math.min(1, 2 * S.yE[c]) : 0, S.prU ? S.prU[c] : 0, O && O.on ? lisse(O.W) : 0); CACHE.col.value[c] = CACHE.colD[0] * (1 - COLB.w.value[c]); SERRE.k[c].value = SERRE.f * COLB.w.value[c]; }); if (accObj.noe && accObj.noe.visible) colPochoir();
+      COLB.w.value[c] = Math.max(w, S.vE ? S.vE[c] : 0, S.yE ? Math.min(1, 2 * S.yE[c]) : 0, S.prU ? S.prU[c] : 0, O && O.on ? lisse(O.W) : 0); CACHE.col.value[c] = CACHE.colD[0] * (1 - COLB.w.value[c]); SERRE.k[c].value = S.bU ? SERRE.f * S.bU[c] : 0; }); if (accObj.noe && accObj.noe.visible) colPochoir();
   }
   function axeOs(m, n0, n1) { var V = T.THREE.Vector3, sk = m.skeleton, p = function (n) { return new V().setFromMatrixPosition(sk.boneInverses[sk.bones.findIndex(function (b) { return b.name === n; })].clone().invert()).applyMatrix4(m.bindMatrixInverse); }, A = p(n0), d = p(n1).sub(A).normalize(), u = new V(0, 0, 1).addScaledVector(d, -d.z).normalize(); return { A: A, d: d, u: u, v: new V().crossVectors(d, u) }; }
   function tours(m, t, X, garder) {   /* rayon mini et maxi autour de l'os, par secteur, lissés */
