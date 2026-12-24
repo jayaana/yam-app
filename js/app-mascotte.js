@@ -1,41 +1,11 @@
 /* ============================================================
    app-mascotte.js — mascotte (patate) de l'Accueil + page « Maison »
-   Rendu : Accueil = patate 3D (js/app-patate3d.js) ; Maison = images (js/app-photos.js). Ce fichier décide de l'humeur
-   (fête / musique avec casque / triste / repos), de la tenue et du casque (communs au couple),
+   Rendu : UNE seule patate, la 3D de js/app-patate3d.js, à l'Accueil comme dans la Maison. Ce fichier décide de l'humeur
+   (fête / musique avec casque / triste / repos), lit et envoie la tenue 3D commune au couple,
    de la jauge de cœurs et de la page Maison.
    ============================================================ */
 (function () {
   'use strict';
-  var KEY_TENUE = 'yam_mascotte_tenue', KEY_CASQUE = 'yam_mascotte_casque';
-  var TENUES = [
-    { id: 'rouge', name: 'Rouge Noël', col: '#d63a3a' },
-    { id: 'jaune', name: 'Jaune', col: '#f5c542' },
-    { id: 'vert',  name: 'Crème', col: '#cbb691' },
-    { id: 'nu',    name: 'Aucun', col: '#e8c9a0' }
-  ];
-  var CASQUES = [
-    { id: 'blanc', name: 'Casque blanc', col: '#ffffff' },
-    { id: 'noir',  name: 'Casque noir', col: '#222222' }
-  ];
-  /* Listes de tenues et de casques = fichier assets/mascotte/img/index.json écrit par l'outil photos (ajouter une tenue = relancer l'outil, aucun code).
-     Les listes ci-dessus restent seulement le secours si le fichier est absent. */
-  fetch('assets/mascotte/img/index.json').then(function (r) { return r.json(); }).then(function (I) {
-    if (!I || !I.tenues || !I.casques) return;
-    function maj(dst, src) { dst.length = 0; src.forEach(function (o) { dst.push({ id: o.id, name: o.nom, col: o.col }); }); }
-    maj(TENUES, I.tenues); maj(CASQUES, I.casques);
-    try { if (typeof sync === 'function') sync(); if (pageOpen()) renderPage(); } catch (e) {}
-  }).catch(function () {});
-
-  function get(k, def, list) {
-    try { var v = localStorage.getItem(k); for (var i = 0; i < list.length; i++) if (list[i].id === v) return v; } catch (e) {}
-    return def;
-  }
-  /* Habillage COMMUN au couple : table Supabase « mascotte » (une ligne par couple), mise à jour en direct.
-     Copie locale (localStorage) = affichage immédiat et secours si la table est absente. */
-  var shared = { tenue: null, casque: null };
-  function ok(v, list) { for (var i = 0; i < list.length; i++) if (list[i].id === v) return v; return null; }
-  function tenue() { return ok(shared.tenue, TENUES) || get(KEY_TENUE, 'rouge', TENUES); }
-  function casque() { return ok(shared.casque, CASQUES) || get(KEY_CASQUE, 'blanc', CASQUES); }
   function coupleId() { var u = (typeof yamGetUser === 'function') ? yamGetUser() : null; return u ? u.couple_id : null; }
   var lastFetch = 0;
   function pull(force) {
@@ -44,34 +14,23 @@
     /* copie locale rangée par couple : si un autre couple se connecte sur le même appareil, on oublie la tenue/casque/jauge de l'ancien */
     try {
       var lc = localStorage.getItem('yam_mascotte_couple');
-      if (lc && lc !== cid) { localStorage.removeItem(KEY_TENUE); localStorage.removeItem(KEY_CASQUE); localStorage.removeItem('yam_patate3d_tenue'); if (window.yamP3dTenue) window.yamP3dTenue({}, true); shared.tenue = null; shared.casque = null; }
+      if (lc && lc !== cid) { localStorage.removeItem('yam_patate3d_tenue'); if (window.yamP3dTenue) window.yamP3dTenue({}, true); }
+      localStorage.removeItem('yam_mascotte_tenue'); localStorage.removeItem('yam_mascotte_casque');   /* ancienne patate en images */
       if (lc !== cid) localStorage.setItem('yam_mascotte_couple', cid);
     } catch (e) {}
     if (!force && Date.now() - lastFetch < 30000) return;
     lastFetch = Date.now();
-    var q = 'couple_id=eq.' + encodeURIComponent(cid) + '&select=tenue,casque';
+    var q = 'couple_id=eq.' + encodeURIComponent(cid) + '&select=tenue3d';
     if (window.yamCoeurs) window.yamCoeurs.lire(force);   /* jauge à deux (js/app-coeurs.js) */
-    sb2Fetch('patate', q + ',tenue3d').then(function (rows) {
-      /* colonne tenue3d (patate-5-tenue3d.sql) absente : on relit sans elle */
-      return Array.isArray(rows) ? rows : sb2Fetch('patate', q);
-    }).then(function (rows) {
+    sb2Fetch('patate', q).then(function (rows) {
       var r = Array.isArray(rows) && rows[0];
       if (!window.yamP3dTenue) lastFetch = 0;   /* réponse arrivée avant js/app-patate3d.js : relue tout de suite après */
       else if (Array.isArray(rows)) window.yamTenueLue = true;   /* tenue du serveur connue : la demande de doudou peut s'afficher (js/app-cuisine.js) */
       if (!r) return;
-      shared.tenue = r.tenue; shared.casque = r.casque;
       if ('tenue3d' in r && window.yamP3dTenue) window.yamP3dTenue(r.tenue3d);   /* patate 3D : tenue commune (casquette...) */
-      /* mode photos : la tenue de l'autre/du serveur est appliquée à chaud (images repointées, patate floue le temps du chargement) */
-      if (ok(r.tenue, TENUES) && home) home.tenue(r.tenue);
-      try { if (ok(r.tenue, TENUES)) localStorage.setItem(KEY_TENUE, r.tenue); if (ok(r.casque, CASQUES)) localStorage.setItem(KEY_CASQUE, r.casque); } catch (e) {}
       sync(); if (pageOpen()) renderPage();
       if (window.yamDoudouMaj) window.yamDoudouMaj();
     });
-  }
-  function push() {
-    var cid = coupleId();
-    if (!cid || typeof sb2Upsert !== 'function') return;
-    return sb2Upsert('patate', { couple_id: cid, tenue: tenue(), casque: casque(), updated_at: new Date().toISOString() });
   }
   /* tenue de la patate 3D (js/app-patate3d.js) : commune au couple, l'autre la reçoit en direct (canal patate) */
   window.yamTenue3dPush = function (t) {
@@ -89,7 +48,6 @@
   function fete() {
     if (!homeVisible() || Date.now() < feteUntil) return;   /* fête en cours : ni coupée ni relancée par les cœurs suivants */
     feteUntil = Date.now() + FETE_MS;
-    if (home) home.calme();   /* la fête prend la place d'un saut en cours */
     sync();
     if (window.yamP3d && window.yamP3d.fete) window.yamP3d.fete();   /* patate 3D : 4 sauts, les deux bras levés */
     var btn = document.getElementById('p3dCanvas'), n = 0;   /* cœurs autour de la patate 3D */
@@ -155,8 +113,6 @@
     return !!((n && n.classList.contains('music-playing')) || (window._yamCurrentAudio && !window._yamCurrentAudio.paused));
   }
 
-  var showCasque = false;   /* aperçu du casque dans la Maison après avoir touché un casque */
-  var home = null, stage = null;   /* moteurs d'images (js/app-photos.js) : Accueil et aperçu de la Maison */
   /* Humeur de l'Accueil : fête > musique > triste > repos */
   function moodNow() {
     if (Date.now() < feteUntil || Date.now() < rappelUntil) return 'content';
@@ -166,10 +122,7 @@
   window.mascotteHumeur = moodNow;
 
   function sync() {
-    var h = document.getElementById('homeMascot');
     var vis = homeVisible();
-    if (home && !h.isConnected) { home.detruire(); home = null; }
-    if (home) home.pause(!vis);
     if (!vis && !pageOpen()) return;
     var playing = isPlaying();
     if (vis) {
@@ -180,8 +133,7 @@
     }
     if (vis) { listen(); pull(false); paintRing(); }
     if (vis && window.yamHumeur && moodNow() === 'repos') window.yamHumeur.tour();
-    if (window.yamP3d) window.yamP3d.humeur(moodNow());   /* Accueil : patate 3D (js/app-patate3d.js), plus de photos */
-    if (stage && pageOpen()) stage.humeur(showCasque ? 'ecoute' : 'repos');
+    if (window.yamP3d) window.yamP3d.humeur(moodNow());
   }
   window.mascotteSync = sync;
   window.mascotteFete = fete;
@@ -196,20 +148,10 @@
 
   document.addEventListener('visibilitychange', function () { sync(); });
 
-  /* ---- page Maison (simple : changer la tenue) ---- */
-  /* Petites icônes : petites images des vrais accessoires (assets/mascotte/img/icones/, faites par photos-outil/icones.py) ; « Aucun » = cercle barré */
-  var ICO = { vert: 2, rouge: 2, jaune: 2, blanc: 1, noir: 1 };
-  function cards(list, cur, attr, size) {
-    return list.map(function (o) {
-      var ic = '';
-      for (var i = 1; i <= (ICO[o.id] || 0); i++) ic += '<img class="mz-ico" src="assets/mascotte/img/icones/ico-' + o.id + '-' + i + '.webp" width="' + size + '" height="' + size + '" alt="" draggable="false">';
-      return '<div class="mz-card' + (o.id === cur ? ' on' : '') + '" data-' + attr + '="' + o.id + '" role="button" tabindex="0">' +
-        '<span class="mz-icos">' + (ic || '<span class="mz-none"></span>') + '</span><span class="mz-nm">' + escHtml(o.name) + '</span></div>';
-    }).join('');
-  }
+  /* ---- page Maison ---- */
   /* 12 déc : page Maison = EXTÉRIEUR. La patate 3D (la même que l'Accueil, js/app-patate3d.js) devant une façade simple,
      carte Tenue (une icône par emplacement porté) + « Modifier » (tiroir sous la patate), autocollants Entrer et Boutique.
-     Tenue 3D par emplacements : catalogue window.yamP3dCatalogue. Les anciennes listes 2D (tenue/casque) ne sont plus affichées. */
+     Tenue 3D par emplacements : catalogue window.yamP3dCatalogue. */
   /* Tiroir Modifier : ONGLET > FAMILLE (cartes, si l'onglet en a plusieurs) > objets + palette. Catalogue : window.yamP3dCatalogue (js/app-patate3d.js). */
   var tiroirOng = null, tiroirFam = null, tiroirSel = null;   /* onglet ouvert, famille ouverte (null = cartes des familles), objet dont la palette est affichée */
   function catal() { return window.yamP3dCatalogue || null; }
@@ -328,27 +270,13 @@
     '<path class="f-trait" d="M282 214c-3-4.4-10-2.8-8.6 2.2.9 3.2 8.6 7.8 8.6 7.8s7.7-4.6 8.6-7.8c1.4-5-5.6-6.6-8.6-2.2z" fill="#ff86a8" stroke-width="2.5" stroke-linejoin="round"/><circle class="f-trait" cx="308" cy="300" r="5" fill="#ffd84a" stroke-width="2.5"/>' +
     '<rect class="f-sol" x="0" y="370" width="400" height="30"/><rect class="f-rebord f-trait" x="226" y="366" width="112" height="12" rx="4" stroke-width="3"/></svg>';
   var SOON = '<span class="gu-badge-wip" aria-hidden="true">🚧</span>';
-  /* 24 déc (demande utilisateur) : fantôme = l'ancienne version du salon et de la cuisine, pour comparer. Copies figées, chargées au premier toucher.
-     À supprimer plus tard : ce bouton, js/ancienne-maison.js, js/ancienne-cuisine.js, css/ancienne-maison.css */
-  var CORPS_F = 'M56 128V66a40 40 0 0 1 80 0v62q0 7-6 4l-8-6q-5-4-9 1l-8 8q-9 8-18 0l-8-8q-4-5-9-1l-8 6q-6 3-6-4z';
-  var FANTOME = '<svg viewBox="0 0 192 192" aria-hidden="true"><defs><linearGradient id="mzFa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bfe3f2"/></linearGradient></defs>' +
-    '<g fill="none" stroke="#fff" stroke-linejoin="round"><path d="' + CORPS_F + '" stroke-width="22" fill="#fff"/><text class="mz-fa-t" x="96" y="158" stroke-width="20">Ancienne</text></g>' +
-    '<path d="' + CORPS_F + '" fill="url(#mzFa)" stroke="#a14a73" stroke-width="4" stroke-linejoin="round"/><path d="M67 92V68a29 29 0 0 1 7-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>' +
-    '<ellipse cx="82" cy="72" rx="6" ry="8.500" fill="#7a1f52"/><ellipse cx="111" cy="72" rx="6" ry="8.500" fill="#7a1f52"/><circle cx="84" cy="69" r="2.200" fill="#fff"/><circle cx="113" cy="69" r="2.200" fill="#fff"/><ellipse cx="72" cy="87" rx="6" ry="4" fill="#ff9fb4"/><ellipse cx="121" cy="87" rx="6" ry="4" fill="#ff9fb4"/><path d="M90 87q6.500 9 13 0z" fill="#f0716f" stroke="#7a1f52" stroke-width="3" stroke-linejoin="round"/>' +
-    '<text class="mz-fa-t" x="96" y="158" fill="#7a1f52" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke">Ancienne</text></svg>';
-  function ancienne(suite) {
-    if (window.yamCuisineAncienne) { suite(); return; }
-    if (ancienne.attend) return; ancienne.attend = true;
-    var l = document.createElement('link'), rate = function () { ancienne.attend = false; if (window.showToast) window.showToast('Connexion impossible', 'soon', 1800); };
-    function script(src, fin) { var s = document.createElement('script'); s.src = src; s.onload = fin; s.onerror = rate; document.head.appendChild(s); }
-    l.rel = 'stylesheet'; l.href = 'css/ancienne-maison.css'; l.onerror = rate;
-    l.onload = function () { script('js/ancienne-maison.js', function () { script('js/ancienne-cuisine.js', function () { ancienne.attend = false; suite(); }); }); };
-    document.head.appendChild(l);
+  var attente = 0;
+  function poser() {   /* la patate 3D devant la façade ; pas encore prête : dès qu'elle l'est */
+    clearTimeout(attente); var st = document.getElementById('mzStage'); if (!st || !pageOpen()) return;
+    if (!(window.yamP3dPlacer && window.yamP3dPlacer(st))) attente = setTimeout(poser, 300);
   }
   function entrerDans(maison) {   /* la MÊME patate 3D y est déplacée, puis revient devant la façade */
-    var ms = document.getElementById('mzStage'), mis = false;
-    maison.ouvrir(function () { if (mis && ms && window.yamP3dPlacer) window.yamP3dPlacer(ms); },
-      function (el) { mis = !!(window.yamP3dPlacer && window.yamP3dPlacer(el)) || mis; return mis; });
+    clearTimeout(attente); maison.ouvrir(poser, function (el) { return !!(window.yamP3dPlacer && window.yamP3dPlacer(el)); });
   }
   function buildPage() {
     if (document.getElementById('mzPage')) return;
@@ -357,7 +285,6 @@
     d.innerHTML =
       '<div class="mz-top"><div class="mz-back" id="mzBack" role="button" tabindex="0" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="mz-title">Maison</div></div>' +
       '<div class="mz-scene">' + FACADE + '<div class="mz-stage" id="mzStage"></div>' +
-        '<div class="mz-actions g"><button type="button" class="mz-stk" id="mzAncienne" aria-label="Ancienne version">' + FANTOME + '</button></div>' +
         '<div class="mz-actions">' +
         '<button type="button" class="mz-stk" id="mzEntrer" aria-label="Entrer"><img alt="" src="assets/images/game-ui/entrer.png"></button>' +
         '<button type="button" class="mz-stk mz-soon" id="mzBoutique" aria-label="Boutique (bientôt disponible)"><img alt="" src="assets/images/game-ui/boutique.png">' + SOON + '</button>' +
@@ -374,24 +301,19 @@
     var hd = document.getElementById('yamMainHeader'), pg = document.getElementById('mzPage');
     if (hd) pg.style.setProperty('--mz-top', Math.round(hd.getBoundingClientRect().bottom) + 'px');
     document.documentElement.setAttribute('data-yam-maison', '1');
-    showCasque = false;
     pg.classList.add('active');
     renderPage();
-    if (stage) { stage.detruire(); stage = null; }
-    var st = document.getElementById('mzStage');
-    /* la patate 3D de l'Accueil vient dans la scène ; si elle n'est pas prête (chargement, appareil sans WebGL) : patate simplifiée */
-    if (!(window.yamP3dPlacer && window.yamP3dPlacer(st)) && window.yamPatate) stage = window.yamPatate(st, { size: 150, still: true, tenue: tenue, casque: casque });
+    poser();
     sync();
   }
   function closeMaison() {
     var p = document.getElementById('mzPage');
+    clearTimeout(attente);
     if (p) p.classList.remove('active');
     tiroir(false);
     if (window.yamMaisonLabo) window.yamMaisonLabo.fermer();
-    if (window.yamMaisonAncienne) window.yamMaisonAncienne.fermer();
     document.documentElement.removeAttribute('data-yam-maison');
     if (window.yamP3dRendre) window.yamP3dRendre();
-    if (stage) { stage.detruire(); stage = null; }
     var e = document.getElementById('mzTenueIcos'); if (e) e.innerHTML = '';
   }
 
@@ -424,7 +346,6 @@
       if (window.yamMaisonLabo) entrerDans(window.yamMaisonLabo);
       return;
     }
-    if (t.closest('#mzAncienne')) { ancienne(function () { var p = document.getElementById('mzPage'); if (p && p.classList.contains('active')) entrerDans(window.yamMaisonAncienne); }); return; }
     if (t.closest('#mzModif')) { tiroir(true); return; }
     if (t.closest('#mzTiroirX')) { tiroir(false); return; }
     var tb = t.closest('#mzTiroir button'); if (tb) { tiroirClic(tb); return; }
@@ -434,15 +355,6 @@
       if (window.showToast) window.showToast('Bientôt disponible 🚧', 'soon', 1800);
       return;
     }
-    var c = t.closest('#mzPage .mz-card');
-    if (!c) return;
-    try {
-      if (c.getAttribute('data-tenue')) { shared.tenue = c.getAttribute('data-tenue'); localStorage.setItem(KEY_TENUE, shared.tenue); if (stage) stage.tenue(shared.tenue); if (home) home.tenue(shared.tenue); }
-      if (c.getAttribute('data-casque')) { shared.casque = c.getAttribute('data-casque'); localStorage.setItem(KEY_CASQUE, shared.casque); showCasque = true; if (stage) stage.casque(); }
-    } catch (x) {}
-    push();
-    renderPage();
-    sync();
   });
 
   document.addEventListener('DOMContentLoaded', function () { sync(); setInterval(sync, 1000); });

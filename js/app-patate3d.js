@@ -104,7 +104,7 @@
   function css() {
     var s = document.createElement('style');
     s.textContent =
-      '#homeMascot{display:none!important}' +   /* plus de patate photos à l'Accueil */
+      '#homeMascot{display:none!important}' +   /* seulement un repère de place : la patate est le canvas */
       '#p3dBtn{position:absolute;left:-6px;top:-6px;z-index:5;min-width:44px;height:36px;padding:0 12px;border:0;border-radius:18px;background:#ff6f61;color:#fff;font:700 15px/36px "Lilita One","Fredoka",sans-serif;letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.25)}' +
       '#p3dBtn.on{background:#c4352a}' +
       'html:not(.yam-fps-on) #p3dBtn,html:not(.yam-fps-on) #p3dPanel{display:none!important}' +   /* bouton « 3D » visible seulement en mode suivi des perf (appui sur le logo, app-fps.js) */
@@ -865,6 +865,7 @@
     planning();
   }
   /* 12 déc : la page Maison emprunte LA MÊME patate (un seul canvas WebGL, même tenue) : elle la pose dans sa scène, puis la rend à l'Accueil */
+  window.yamP3dPrete = function () { return !!(canvas && T); };
   window.yamP3dPlacer = function (el) { if (!canvas || !T || !el) return false; el.appendChild(canvas); S.visible = true; return true; };
   /* Salon (js/app-salon.js) : la pièce est tournée, la patate aussi. o = { cap, penche : angles ; jeux : casque et console ; net : 1 ou 2 (gros plan) ; mains(ax, ay, bx, by) : place des deux mains dans l'image, de 0 à 1 ; mar, pas, sq : marche, phase des pas, écrasement, bouge : elle se déplace, changés à chaque image par le salon ; signe(d) : elle nous regarde d secondes } ; null = retour normal.
      La rotation n'existe que le temps du dessin : tous les calculs des gestes gardent la vue de face. */

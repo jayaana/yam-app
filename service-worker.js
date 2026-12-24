@@ -4,9 +4,11 @@
 
 var CACHE_NAME = 'yam-v755';
 
-// Images de la patate (assets/mascotte/img/ : toutes les tenues, ~47 Mo) : cache durable, telechargees UNE fois.
-// Si l'outil photos regenere des images : passer ce nom a yam-mascotte-img-2 (l'ancien est supprime a l'activation).
+// Patate 3D (assets/patate3d/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
+// A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
 var IMG_CACHE = 'yam-mascotte-img-1';
+
+var PATATE = ['patate-v7f','haut-v7f','short-v7f-g8l','short-nu-h45','casquette','gants','chaussures','casque','bonnet','bavoir','tetine','noel-v1','gants-noel-v1','bonnet-noel-v1','chaussures-noel-v1','ourson-v1','elephant-v1','elephant-rose-v1'];   // modeles utilises par js/app-patate3d.js (GLB, ACC)
 
 // Assets à mettre en cache au premier chargement
 var STATIC_ASSETS = [
@@ -69,7 +71,6 @@ var STATIC_ASSETS = [
   '/yam-app/assets/roadmap/drapeau.webp',
   '/yam-app/js/app-calin.js',
   '/yam-app/js/app-decor.js',
-  '/yam-app/js/app-photos.js',
   '/yam-app/js/app-fps.js',
   '/yam-app/js/app-coeurs.js',
   '/yam-app/js/app-humeur.js',
@@ -154,9 +155,6 @@ var STATIC_ASSETS = [
   '/yam-app/assets/cuisine-da/tapis.webp',
   '/yam-app/assets/cuisine-da/tasses.webp',
   '/yam-app/assets/cuisine-da/vase.webp',
-  '/yam-app/css/ancienne-maison.css',
-  '/yam-app/js/ancienne-maison.js',
-  '/yam-app/js/ancienne-cuisine.js',
   '/yam-app/assets/cuisine/corbeille.webp',
   '/yam-app/assets/cuisine/etagere-campagne.webp',
   '/yam-app/assets/cuisine/etagere-contemporain.webp',
@@ -235,14 +233,6 @@ var STATIC_ASSETS = [
   '/yam-app/assets/cuisine/gaufres.webp',
   '/yam-app/assets/cuisine/mangue.webp',
   '/yam-app/assets/cuisine/gateau.webp',
-  '/yam-app/assets/mascotte/img/icones/ico-vert-1.webp',
-  '/yam-app/assets/mascotte/img/icones/ico-vert-2.webp',
-  '/yam-app/assets/mascotte/img/icones/ico-rouge-1.webp',
-  '/yam-app/assets/mascotte/img/icones/ico-rouge-2.webp',
-  '/yam-app/assets/mascotte/img/icones/ico-jaune-1.webp',
-  '/yam-app/assets/mascotte/img/icones/ico-jaune-2.webp',
-  '/yam-app/assets/mascotte/img/icones/ico-blanc-1.webp',
-  '/yam-app/assets/mascotte/img/icones/ico-noir-1.webp',,
   '/yam-app/decor/noel-jour.svg',
   '/yam-app/decor/noel-nuit.svg',
   '/yam-app/js/app-profile-menu.js',
@@ -290,6 +280,13 @@ self.addEventListener('activate', function(event) {
           return caches.delete(key);
         })
       );
+    }).then(function() {   // anciens modeles et ancienne patate en images : retires de l'appareil
+      return caches.open(IMG_CACHE).then(function(c) { return c.keys().then(function(ks) {
+        return Promise.all(ks.filter(function(k) {
+          var m = /\/assets\/patate3d\/(.+)\.glb\.gz/.exec(k.url);
+          return k.url.indexOf('/assets/mascotte/') !== -1 || (m && PATATE.indexOf(m[1]) < 0);
+        }).map(function(k) { return c.delete(k); }));
+      }); }).catch(function() {});
     }).then(function() {
       return self.clients.claim();
     })
@@ -315,8 +312,8 @@ self.addEventListener('fetch', function(event) {
     return;
   }
 
-  // ✅ Images de la patate : cache durable, cache d'abord, reseau seulement si absente
-  if (url.indexOf('/assets/mascotte/img/') !== -1 || url.indexOf('/assets/patate3d/') !== -1 || url.indexOf('/js/vendor/') !== -1) {
+  // ✅ Patate 3D : cache durable, cache d'abord, reseau seulement si absente
+  if (url.indexOf('/assets/patate3d/') !== -1 || url.indexOf('/js/vendor/') !== -1) {
     event.respondWith(
       caches.open(IMG_CACHE).then(function(ic) {
         var key = url.split('?')[0];

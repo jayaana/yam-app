@@ -25,11 +25,11 @@
         var fps = Math.round(frames * 1000 / (t - last));
         frames = 0; last = t;
         if (t - t0 > 3000) { n++; sum += fps; if (fps < min) min = fps; }   /* on ignore les 3 premières secondes */
-        var anims = 0, p = document.querySelector('#homeMascot .yam-photo');
+        var anims = 0;
         try { anims = document.getAnimations().filter(function (a) { return a.playState === 'running'; }).length; } catch (e) {}
         box.textContent = 'FPS ' + fps + '   moy ' + (n ? Math.round(sum / n) : '-') + '   min ' + (n ? min : '-') +
           '\nsaccades ' + jank + '   animations ' + anims +
-          '\néléments ' + document.getElementsByTagName('*').length + '   images patate ' + (p ? p.getElementsByTagName('img').length : 0) +
+          '\néléments ' + document.getElementsByTagName('*').length +
           (window.mascotteNiveau ? '\nbonheur ' + window.mascotteNiveau().toFixed(2) + ' %' : '') +
           (performance.memory ? '\nmémoire ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' Mo' : '');
       }

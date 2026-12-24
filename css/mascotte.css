@@ -1,4 +1,4 @@
-/* Mascotte en images (js/app-photos.js) : seulement l'Accueil et la page Maison. Le dessin SVG d'origine est rangé dans mascotte/photos-outil/source/ (outil photos). */
+/* Patate de l'Accueil (repère de place, la patate est le canvas 3D) et page Maison */
 #homeMascot.gh-mascot{position:relative;display:block;width:180px;height:180px}
 .mz-page{position:fixed;inset:0;z-index:9000;padding-top:var(--mz-top,54px);display:none;flex-direction:column;color:var(--gu-text);font-family:var(--gu-font-text);overflow:hidden;touch-action:none;overscroll-behavior:none;background:linear-gradient(#ffc2bb 0,#ffeaf0 230px,#ffeaf0) no-repeat #ffeaf0}
 html[data-theme="dark"] .mz-page{background:linear-gradient(#191215 0,#372b32 230px,#372b32 40%,#1f171b) no-repeat #1f171b}
@@ -14,10 +14,6 @@ html[data-yam-maison][data-theme="dark"]{background:linear-gradient(#191215,rgba
 .mz-body{padding:0 16px 24px}
 .mz-label{font-family:var(--gu-font-display);font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gu-title);margin:14px 4px 8px}
 .mz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.mz-card{border:2px solid transparent;border-radius:var(--gu-r-card);padding:8px 4px;text-align:center;font-size:13px;font-weight:700;background:var(--gu-card);cursor:pointer;color:var(--gu-text);-webkit-tap-highlight-color:transparent}
-.mz-card.on{border-color:var(--gu-accent);background:var(--gu-chip)}
-.mz-icos{display:flex;align-items:center;justify-content:center;gap:2px;height:40px;margin-bottom:4px}
-.mz-ico{display:block;overflow:hidden;flex:0 0 auto}
 .mz-nm{display:block}
 .mz-grid.c2{grid-template-columns:repeat(2,1fr)}
 .mz-none{display:block;width:26px;height:26px;border-radius:50%;border:2px dashed currentColor;opacity:.35;position:relative}
@@ -44,7 +40,7 @@ html[data-theme="dark"] .f-mur{fill:#5c3d42}html[data-theme="dark"] .f-joint{str
 .mz-actions{position:absolute;top:8px;right:10px;z-index:2;display:flex;flex-direction:column;gap:6px}   /* Entrer, Boutique : en haut à droite de la scène, au-dessus de la porte */
 .mz-stk{position:relative;width:84px;height:84px;padding:0;border:0;background:none;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent}
 .mz-stk img{display:block;width:84px;height:84px;pointer-events:none}
-.mz-actions.g{left:10px;right:auto}.mz-stk svg{display:block;width:84px;height:84px;pointer-events:none}.mz-fa-t{font:400 35px/1 var(--gu-font-display);text-anchor:middle}
+
 .mz-stk:active,.mz-stk.soon-tap{transform:scale(.92)}
 .mz-stk.mz-soon img{opacity:.6;filter:grayscale(.75)}
 .mz-stk .gu-badge-wip{position:absolute;top:2px;right:-4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;background:var(--gu-action);border:2px solid var(--gu-sticker-border);border-radius:50%;pointer-events:none}

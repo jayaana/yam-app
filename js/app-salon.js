@@ -406,7 +406,7 @@
     page.querySelector('.jx-l').addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });   /* la page bloque le défilement : la liste des jeux, elle, défile */
     document.addEventListener('visibilitychange', function () { if (actif && !document.hidden) lire(); });
   }
-  function entrer(avec3d, deCuisine) {   /* deCuisine : elle arrive par la droite ; avec3d : la vraie patate 3D est dans la scène (sinon la dessinée, qui reste debout) */
+  function entrer(avec3d, deCuisine) {   /* deCuisine : elle arrive par la droite ; avec3d : la vraie patate 3D est dans la scène (sinon pas encore chargée : pièce sans elle) */
     actif = true; trois = !!avec3d; yam.assis = false; yam.avant = null; arrose = false; modifier(false); but = CENTRE; M.s = 0; slot.style.left = slot.style.top = '0px'; slot.style.transformOrigin = '50% 0'; $('slOmbre').innerHTML = ombre('yam'); scene.classList.remove('anime'); zoom('', true); clearTimeout(chauffe); if (trois) chauffe = setTimeout(function () { if (actif && p3() && !yam.assis && !Q.length && M.s === 0) { window.yamP3d.assise(true, true); window.yamP3d.assise(false, true); } }, 900);   /* formes de la pose assise calculées d'avance (0,25 s la première fois), sinon l'image se bloquait quand elle s'assoit */
     scene.getBoundingClientRect(); scene.classList.add('anime');
     if (deCuisine && trois && p3() && !calme()) { M.X = 205; M.Z = CENTRE[1]; M.cap = -Math.PI / 2; Q = [marcher(CENTRE[0], CENTRE[1], 105), face(CENTRE[2])]; dessiner(); lancer(); }

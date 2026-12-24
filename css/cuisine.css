@@ -42,7 +42,6 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 .cui-slot{position:absolute;left:196.5px;top:417.5px;width:0;height:199px;--yk:.9}
 .cui-slot::before{content:'';position:absolute;left:-44px;top:192px;width:88px;height:14px;border-radius:50%;background:rgba(120,60,30,.22);filter:blur(3px)}
 .cui-slot #p3dCanvas{left:0;top:0;margin:0 0 0 -110px;transform:scale(var(--yk));transform-origin:50% 198.5px}
-.cui-slot .mzl-patwrap{position:absolute;left:-65px;bottom:0;width:130px;height:150px}
 .cui-slot.mache #p3dCanvas{animation:cui-mache .3s ease-in-out .5s 3}
 /* assise : le bas du corps reste posé sur l'assise */
 .cui-slot.assise.mache #p3dCanvas{animation-name:cui-mache-assise}

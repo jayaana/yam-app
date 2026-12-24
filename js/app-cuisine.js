@@ -182,7 +182,7 @@
   var COURONNE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zM5 19h14v2H5z"/></svg>';
   var PREMIUM = ['plante', 'chaise', 'chaise-bois', 'etagere-contemporain', 'cadeaux', 'sapin'];   /* débloqués, rangés sous l'onglet Premium */
   var FAVORIS = 4, menu = false, premium = false;   /* premium : la vue des objets à venir de « Mes objets » */
-  var el = null, secours = null;
+  var el = null;
   var ouverte = false, edition = false, ou = null, choisi = null, plat = null, occupe = false;
   var etat = null;        /* {faim, t (heure serveur), pieces, fuseau} */
   var decal = 0;          /* heure serveur - heure du téléphone */
@@ -1496,15 +1496,14 @@
   setInterval(dehors, 3000);
 
   /* ---------- ouverture / fermeture ---------- */
-  function ouvrir(o) {   /* o : hote (la vue du salon), placer3d(el), secours (patate dessinée) */
+  function ouvrir(o) {   /* o : hote (la vue du salon), placer3d(el) : pose la patate 3D, false si pas prête */
     veiller(null);
     if (!el) construire(o.hote);
     g = null;
     ouverte = true; plat = null; menu = false; edition = false; choisi = null; ou = null; occupe = false;
     el.classList.add('active'); paliers(false); passage(''); aVisiter = true; xpVue = xpAnim = null; xpJoue = false; clearTimeout(remplitT); clearTimeout(gagneT); gagneT = 0; q('.cui-niv').classList.remove('remplit');
     var s = piece() ? piece().slot() : q('.cui-slot'), avec3d;
-    if (secours && secours.parentNode === s) s.removeChild(secours);
-    if (!(avec3d = !!(o.placer3d && o.placer3d(s)))) { secours = o.secours || null; if (secours) s.appendChild(secours); }
+    avec3d = !!(o.placer3d && o.placer3d(s));
     if (piece()) { piece().ouvrir(avec3d); piece().lire(lire('piece') || {}); }
     premier = true; rendre(); suivreAssise(true); charger(); ecouter();
     clearInterval(tick);
