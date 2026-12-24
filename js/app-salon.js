@@ -175,8 +175,9 @@
     }; f.saut = true; return f;
   }
   function attendre() { return !window.yamP3d.pret || window.yamP3d.pret(true); }   /* un geste en cours se termine (vite) avant qu'elle parte */
+  var tourneLe = 0;   /* au plus une fois par minute, sinon trop de rotations (demande utilisateur) */
   function regarder(d) {   /* assise : elle se tourne un peu vers nous pendant qu'elle nous regarde, puis revient dans l'axe du canapé */
-    if (Q.length || !yam.assis || zone === 'gTele') return; var t = 0, va, vient, f = function (dt) { t += dt; if (t < 0.2) return; if (!va) va = dandiner(-0.18); if (t < d + 0.6) { va(dt); return; } if (!vient) vient = dandiner(CAPS); return vient(dt); }; f.calme = true; Q.push(f); lancer();
+    if (Q.length || !yam.assis || zone === 'gTele' || Date.now() - tourneLe < 60000) return; tourneLe = Date.now(); var t = 0, va, vient, f = function (dt) { t += dt; if (t < 0.2) return; if (!va) va = dandiner(-0.18); if (t < d + 0.6) { va(dt); return; } if (!vient) vient = dandiner(CAPS); return vient(dt); }; f.calme = true; Q.push(f); lancer();
   }
   /* assise, se tourner = se dandiner : deux appuis, une fesse puis l'autre ; elle ne pivote que lorsqu'elle est allégée, penche du côté de l'appui et se tasse en se reposant (d'un bloc : « un piquet cloué au sol ») */
   function dandiner(cap) {

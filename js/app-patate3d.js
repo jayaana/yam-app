@@ -829,11 +829,12 @@
     return true;
   }
   function saluer() { if (S.dou && S.dou.on && (S.c1n = !S.c1n)) S.c1 = true; else jouer('salut'); }   /* doudou : une fois l'autre main, une fois le doudou */
-  /* corps tourné par rapport à nous : les yeux reviennent vers nous et y restent d secondes ; assise, le corps se tourne un peu aussi (SAL.signe) */
-  function regardNous(d) {
+  /* corps tourné par rapport à nous : les yeux reviennent vers nous et y restent d secondes ; assise, le corps se tourne un peu aussi (SAL.signe), mais seulement pour un coucou (corps) : à chaque regard, c'était trop */
+  function regardNous(d, corps) {
     if (!SAL || SAL.jeux || SAL.bouge || Math.abs(SAL.cap) > 1.3 || (!S.assis && Math.abs(SAL.cap) < 0.15)) return false;
+    if (corps && S.assis && SAL.signe) SAL.signe(d);   /* avant les yeux : un regard déjà en cours ne doit pas empêcher le corps de se tourner */
     var n = SAL.cap < 0 ? 'regard_droite' : 'regard_gauche'; if (S.rn || T.names.some(function (x) { return /^regard_/.test(x) && x !== n && S.acts[x]; })) { if (S.rn) S.rn.d = Math.max(S.rn.d, d); return !!S.rn; }
-    if (S.assis && SAL.signe) SAL.signe(d); jouer(n); S.rn = { n: n, d: d }; return true;
+    jouer(n); S.rn = { n: n, d: d }; return true;
   }
   function regardTenu(dt) {
     var r = S.rn, a = r && S.acts[r.n]; if (!r) return; if (!a) { S.rn = null; return; } if (bouge() || !SAL) r.d = 0;
@@ -2425,7 +2426,7 @@
       if (!S || S.dead) return;
       if (SAL && !SAL.jeux && (bouge() || Math.abs(SAL.cap) > 1.3)) { S.timers.push(setTimeout(coucou, 1500)); return; }   /* salon : elle marche ou nous tourne le dos, le coucou attend */
       S.att = !!(S.acts.calin || S.mb && (mainCoucou(S.mb) || S.mb.r < MAINS.avant)); if (S.att) { S.timers.push(setTimeout(coucou, 400)); return; }
-      if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT) { if (SAL && (!S.tet || !S.tet.t)) { regardNous(4); if (!S.actifs.some(function (n) { return /^expr_/.test(n); }) && S.hum === 'repos') jouer('expr_sourire'); } saluer(); }   /* salon : elle nous regarde et sourit en faisant coucou */
+      if (libre('salut') && libre('bras_haut') && !enEcoute() && !S.eT) { if (SAL && (!S.tet || !S.tet.t)) { regardNous(4, true); if (!S.actifs.some(function (n) { return /^expr_/.test(n); }) && S.hum === 'repos') jouer('expr_sourire'); } saluer(); }   /* salon : elle nous regarde et sourit en faisant coucou */
     }
     every(34000, 46000, coucou);   /* salut : aussi pendant une expression (il ne bouge que le corps) ; triste : ralenti avec le reste */
   }
