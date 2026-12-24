@@ -268,8 +268,9 @@
         if (!os) os = [0, 1].map(function (c) { return ['os_bras', 'os_avant', 'os_main'].map(function (n) { return R.getObjectByName(n + c); }); });
         var V = T.THREE.Vector3, Qn = T.THREE.Quaternion, q = new Qn(), w = doux(M.tient);
         if (!fixe) fixe = os.map(function (l) { return l.map(function (b) { return b && b.quaternion.clone(); }); });   /* pose des bras à l'arrêt, prise avant de tirer : le balancement de la marche ne passe plus */
-        os.forEach(function (l, c) { l.forEach(function (b, i) { if (b) { garde.push([b, b.quaternion.clone()]); b.quaternion.slerp(fixe[c][i], w); } }); });
-        os.forEach(function (l, c) { var sg = c ? 1 : -1; l.forEach(function (b, i) { if (!b) return;
+        var SP = window.__p3d.S, pris = [!!(SP.dou && SP.dou.on), !!(SP.tet && SP.tet.on)];   /* la main qui tient la tétine (1) ou le doudou (0) les garde, l'autre tire seule (les deux bras tendus : la main de la tétine partait sur le front) */
+        os.forEach(function (l, c) { if (pris[c]) return; l.forEach(function (b, i) { if (b) { garde.push([b, b.quaternion.clone()]); b.quaternion.slerp(fixe[c][i], w); } }); });
+        os.forEach(function (l, c) { if (pris[c]) return; var sg = c ? 1 : -1; l.forEach(function (b, i) { if (!b) return;
           [[new V(1, 0, 0), -[TIENT.bras, TIENT.avant, TIENT.main][i]], [new V(0, 1, 0), i ? 0 : -sg * TIENT.dedans]].forEach(function (a) { if (!a[1]) return; b.parent.getWorldQuaternion(q).invert(); b.quaternion.premultiply(new Qn().setFromAxisAngle(a[0].applyQuaternion(q), a[1] * w)); }); }); });
       }
       else fixe = null;
@@ -342,8 +343,12 @@
   function modifier(o) { if (edite === o) return; edite = o; cp.classList.toggle('k2edite', o); cp.classList.remove('k2peint'); if (o) { if (ouvert) menu(false); if (voulu) X.dire(null); remettre(); } E.editer(o); X.edite(o); }
   /* une couche par meuble : elle ne quitte jamais la page. 0 pièce, 1 four, 2-8 meubles derrière elle, 9 nuit, 10 feu, 11 ombres, 12 ménage, 13 la patate, 14-20 meubles devant elle, 21 plats et repères */
   function couche(id, z, y0, y1, t) { return '<svg id="' + id + '" class="kC" width="513" height="' + (y1 - y0) + '" viewBox="-60 ' + y0 + ' 513 ' + (y1 - y0) + '" style="left:-60px;top:' + y0 + 'px;z-index:' + z + '">' + t + '</svg>'; }
+  /* portillon : dessiné, pas en images. Redessiné à chaque pas de l'ouverture, une image y disparaissait le temps d'être décodée (iPhone un peu lent) */
+  var PORTE = '<defs><linearGradient id="kBoisB" x2="0" y2="1"><stop offset=".08" stop-color="#ecc59d"/><stop offset=".3" stop-color="#edc69f"/><stop offset=".5" stop-color="#e3b68c"/><stop offset=".75" stop-color="#cc986d"/><stop offset="1" stop-color="#b6825a"/></linearGradient><linearGradient id="kBoisG" x2=".2" y2="1"><stop offset="0" stop-color="#e2b083"/><stop offset="1" stop-color="#c98f62"/></linearGradient><linearGradient id="kBoisD" x2="0" y2="1"><stop offset="0" stop-color="#c08a60"/><stop offset="1" stop-color="#b57d55"/></linearGradient></defs>' +
+    '<g id="kBarre"><rect x="1" y="1" width="304" height="30" rx="12" fill="url(#kBoisB)"/><ellipse cx="294" cy="16" rx="10.500" ry="13.500" fill="#d9a879"/></g>' +
+    '<g id="kPoteau"><path d="M2 20Q3 9 23 3V137Q5 131 3 124Z" fill="url(#kBoisG)"/><path d="M22 3Q42 8 43 20V120Q42 130 23 137Z" fill="url(#kBoisD)"/><path d="M5 17Q9 6 22 3Q37 6 41 16Q30 13 22 24Q14 15 5 17Z" fill="#edc69f"/></g>';
   function meubles() {
-    var L = {}; coin().concat(habille(pouf()), '<g id="kPorte"><image id="kBarre" href="assets/cuisine-da/bebe-barre.webp" width="306" height="32"/><image id="kPoteau" href="assets/cuisine-da/bebe-poteau.webp" width="46" height="140"/></g>').forEach(function (g) { L[/<g id="(\w+)"/.exec(g)[1]] = g; });
+    var L = {}; coin().concat(habille(pouf()), '<g id="kPorte">' + PORTE + '</g>').forEach(function (g) { L[/<g id="(\w+)"/.exec(g)[1]] = g; });
     return OB.map(function (e, i) { var b = DA[e[0]] || DA.kHaute; return couche('c' + e[0], 2 + i, Math.floor(b[2] - 75), Math.ceil(b[2] + b[4] + 40), L[e[0]]); }).join('');
   }
   var fond = piece() + [fenetre(), tasses(), bocaux(), tableau(), lampe(), tapis()].map(habille).join(''), devant = '<g id="kVides"></g><g id="kVol"></g>',
@@ -382,7 +387,7 @@
   var ote = {};
   var charge = null;
   window.yamCuisinePiece.precharger = function () {   /* dès l'entrée dans la maison : les images sont prêtes avant d'ouvrir la cuisine */
-    if (charge) return; charge = Object.keys(DA).map(function (k) { return DA[k][0]; }).concat('fenetre-nuit', 'lumiere', 'aura-four', 'bebe-barre', 'bebe-poteau').map(function (n) { var i = new Image(); i.src = 'assets/cuisine-da/' + n + '.webp'; if (i.decode) i.decode().catch(function () {}); return i; });
+    if (charge) return; charge = Object.keys(DA).map(function (k) { return DA[k][0]; }).concat('fenetre-nuit', 'lumiere', 'aura-four').map(function (n) { var i = new Image(); i.src = 'assets/cuisine-da/' + n + '.webp'; if (i.decode) i.decode().catch(function () {}); return i; });
   };
   /* ---------- commun au couple : table patate_meubles, lignes cui2-* (ignorées par l'ancienne cuisine et par le salon) ----------
      p : places ; o : objets retirés ; m : couleur du mur ; f : four (plat, état, fin de cuisson) ; a : assise et minute où on l'a demandée */

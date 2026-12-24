@@ -73,7 +73,6 @@
     manette: '<svg viewBox="0 0 32 23" aria-hidden="true"><path d="M8 2h16q6 0 7 9 1 10-4 10-3 0-5-5H10q-2 5-5 5-5 0-4-10Q2 2 8 2z" fill="#fff"/><path d="M10 6.500v6M7 9.500h6" stroke="#d4306f" stroke-width="2.400" stroke-linecap="round"/><circle cx="21" cy="11.500" r="1.900" fill="#d4306f"/><circle cx="25" cy="7.500" r="1.900" fill="#d4306f"/></svg>',
     piece: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e2952a"/><circle cx="12" cy="11.300" r="9.700" fill="#ffd257"/><path d="M12 17C5.500 12.700 7 7.500 10 7.800q1.400.2 2 1.700.6-1.500 2-1.700c3-.3 4.500 4.900-2 9.200z" fill="#f0a52f"/></svg>'
   };
-  var CONSOLE = '<svg id="gManette" viewBox="0 0 100 52"><rect x="2" y="5" width="96" height="46" rx="15" fill="#2d2523" opacity=".25"/><rect x="0" y="0" width="100" height="47" rx="15" fill="#4a3d3b"/><path d="M15 0h9v47h-9Q0 47 0 32V15Q0 0 15 0z" fill="#4fb3bf"/><path d="M85 0h-9v47h9q15 0 15-15V15Q100 0 85 0z" fill="#ee6a63"/><path d="M8 7q3-4 9-4h62" stroke="#fff" stroke-width="2.500" stroke-linecap="round" fill="none" opacity=".45"/><path d="M50 32c-11-7-8-16-3.500-15.500Q49 17 50 19.500q1-2.500 3.500-3C58 16 61 25 50 32z" fill="#ffd9cf"/></svg>';
   function boutonsHtml() {
     return '<button id="sLever" type="button" aria-label="Se lever"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 12.500V3.500M11.800 7.500L16 3.300l4.200 4.200" fill="none" stroke="#d4306f" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.500 19v-2.500a3 3 0 0 1 3-3h1M23.500 19v-2.500a3 3 0 0 0-3-3h-1" fill="none" stroke="#e8806f" stroke-width="2.800" stroke-linecap="round"/><path d="M4 19.500a2.700 2.700 0 0 1 5.400 0V21h13.200v-1.500a2.700 2.700 0 0 1 5.400 0V25a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#f08c7a"/><path d="M8 27v2M24 27v2" stroke="#a8653f" stroke-width="2.600" stroke-linecap="round"/></svg></button>' +
       '<button id="sJouer" type="button">' + ICO.manette + 'Jouer</button><button id="sSoin" type="button" hidden><svg class="po" width="42" height="28" viewBox="0 0 44 29" aria-hidden="true"><mask id="sPoi"><rect width="44" height="29" fill="#fff"/><circle cx="34.700" cy="11.900" r="1.800" fill="#000"/><path d="M29.200 9q-3 5 0 10.200" fill="none" stroke="#000" stroke-width="1.700" stroke-linecap="round"/></mask><g fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round" mask="url(#sPoi)"><path d="M10.500 14.200C15 6.800 24 4.300 31.500 6.300c5 1.400 8.700 4.700 10 7.900-1.300 3.200-5 6.500-10 7.900-7.500 2-16.500-.5-21-7.900z"/><path d="M12.500 14.200C9.500 9.500 6.500 6.300 3.600 5.300c-1.500-.5-2.300.6-1.900 2 1.300 4.600 1.300 9.200 0 13.800-.4 1.400.4 2.500 1.900 2 2.900-1 5.900-4.200 8.900-8.900z"/><path d="M17.500 7.500c2.300-3.800 6.500-6 11.800-6 1.200 0 1.500.9.900 1.800-.7 1.200-.6 2.200.3 3.200z"/><path d="M20 21.600c1.500 3 4 4.800 7 5 1.100.1 1.400-.7.900-1.600-.6-1.200-.4-2.300.6-3.400z"/></g></svg><svg class="go" width="20" height="24" viewBox="-7 -8.500 14 17" aria-hidden="true"><path d="M0-7.500C3.600-3 5.600-.4 5.600 2.300A5.600 5.600 0 0 1-5.600 2.300C-5.600-.4-3.600-3 0-7.500z" fill="currentColor"/></svg><span></span></button>' +
@@ -246,15 +245,7 @@
   function arrivee() { var a = yam.assis, c = a ? SIEGE : but; return { p: pr(c[0], a ? H1 : 2, c[1]), k: 0.53 * KO * ech(c[1]) }; }   /* où elle sera : la vue s'y place tout de suite, elle y entre en marchant */
   function poser(net) {   /* ce que la patate 3D doit savoir (js/app-patate3d.js, salon) ; casque et console une fois assise */
     if (net) net3 = net; if (!p3() || !window.yamP3d.salon) return; var j = zone === 'gTele' && M.s === 1 && !Q.length;
-    vue3 = { cap: M.cap, penche: 0.1, jeux: j, net: net3, mains: j ? tenir : null, mar: M.mar, pas: M.pas, sq: M.sq, roule: M.roule, bouge: !!Q.length && !Q[0].calme, signe: regarder }; window.yamP3d.salon(vue3);
-    var m = $('gManette'); if (!j && m) m.remove(); if (j && !m) slot.insertAdjacentHTML('beforeend', CONSOLE);
-  }
-  function tenir(ax, ay, bx, by) {   /* console entre les deux mains (positions de 0 à 1 dans l'image de la patate) */
-    var m = $('gManette'), c = $('p3dCanvas'); if (!m || !c) return;
-    var rs = slot.getBoundingClientRect(), rc = c.getBoundingClientRect(), f = 170 / rs.width, x0 = (rc.left - rs.left) * f, y0 = (rc.top - rs.top) * f, w = rc.width * f, h = rc.height * f;
-    ax = x0 + ax * w; bx = x0 + bx * w; ay = y0 + ay * h; by = y0 + by * h;
-    var L = Math.max(50, Math.hypot(ax - bx, ay - by) * 1.35), an = Math.atan2(by - ay, bx - ax) * 180 / Math.PI; if (Math.abs(an) > 90) an += 180;
-    m.style.width = L + 'px'; m.style.height = L * 0.52 + 'px'; m.style.left = ((ax + bx) / 2 - L / 2) + 'px'; m.style.top = ((ay + by) / 2 - L * 0.26) + 'px'; m.style.transform = 'rotate(' + an.toFixed(1) + 'deg)';
+    vue3 = { cap: M.cap, penche: 0.1, jeux: j, net: net3, mains: null, mar: M.mar, pas: M.pas, sq: M.sq, roule: M.roule, bouge: !!Q.length && !Q[0].calme, signe: regarder }; window.yamP3d.salon(vue3);
   }
 
   /* ---------- vues ---------- */
@@ -418,7 +409,7 @@
     lire(); clearInterval(tick); tick = setInterval(function () { if (!document.hidden) { lire(); if (!repas) contour(); } }, 60000);
   }
   function sortir() {
-    if (!actif) return; modifier(false); actif = false; Q = []; vue3 = null; cancelAnimationFrame(raf); raf = 0; clearTimeout(balade); clearTimeout(chauffe); clearInterval(tick); zone = ''; page.classList.remove('zoome', 'jeux'); ranger(); var m = $('gManette'); if (m) m.remove();
+    if (!actif) return; modifier(false); actif = false; Q = []; vue3 = null; cancelAnimationFrame(raf); raf = 0; clearTimeout(balade); clearTimeout(chauffe); clearInterval(tick); zone = ''; page.classList.remove('zoome', 'jeux'); ranger();
     if (p3()) { if (window.yamP3d.salon) window.yamP3d.salon(null); window.yamP3d.assise(false, true); }
   }
   function ajuster(k, x) { base = { k: k, x: x }; if (!actif) return; scene.classList.remove('anime'); cadrer(); scene.getBoundingClientRect(); scene.classList.add('anime'); }   /* taille de l'écran changée */
