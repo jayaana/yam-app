@@ -277,7 +277,7 @@
         .catch(function (e) { accLoad[q] = 0; if (q === 'sho') { shoKO = true; if (accObj.hau && tenueGet().hau) accObj.hau.visible = true; } console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); });
     });
     if (accObj.gan) accObj.gan.traverse(function (m) { if (m.isMesh && m.material.name === 'gan_poignet') m.visible = !(accObj.noe && accObj.noe.visible); });   /* Noël : la fourrure du poignet remplace la manchette du gant */
-    ordreBavoir(); if (TP) TP.geos = null; if (DP) DP.geos = null;   /* nouvel habit chargé : les manches et moufles suivent aussi l'allongement du bras de la tétine */
+    ordreBavoir(); if (TP) TP.geos = null; if (DP) DP.geos = null; ALL[0].geos = ALL[1].geos = null;   /* nouvel habit chargé : les manches et moufles suivent aussi l'allongement du bras de la tétine */
   }
   function ordreBavoir() {   /* 18 déc (demande utilisateur) : tétine portée = TOUJOURS devant le bavoir : bavoir dessiné après le corps sans écrire sa profondeur, puis la tétine */
     var on = !!(accObj.tet && accObj.tet.visible), b = accObj.bav; bavoirDevant(); if (!b) return;
@@ -346,6 +346,11 @@
         q[0] = []; for (i = 0; i < t0.length; i += 3) q[li[t0[i]] ? 4 : 0].push(t0[i], t0[i + 1], t0[i + 2]);
       }
       g.setIndex(q[0]); noeP.tun.push(m);
+      if (m.material.name === 'noe_four') {   /* col : avancé de CONTACT.col vers nous, la manche posée contre lui passe dessous ; un bras vraiment devant reste devant */
+        var fc = m.material.onBeforeCompile, kc = m.material.customProgramCacheKey, mc = m.material = m.material.clone(); mc.name = 'noe_four';
+        mc.onBeforeCompile = function (sh) { fc.call(this, sh); sh.uniforms.uCol = CACHE.col; sh.vertexShader = 'uniform vec2 uCol;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nif(position.y>-0.2){vec4 pC=projectionMatrix*vec4(mvPosition.xyz*(1.0-(position.x<0.0055?uCol.x:uCol.y)/length(mvPosition.xyz)),1.0);gl_Position.z=pC.z/pC.w*gl_Position.w;}'); };
+        mc.customProgramCacheKey = function () { return kc.call(this) + '|col'; };
+      }
       q.forEach(function (t, n) {
         if (!n || !t.length) return;
         var g2 = new TH.BufferGeometry(); Object.keys(g.attributes).forEach(function (k) { g2.setAttribute(k, g.attributes[k]); }); g2.setIndex(t);
@@ -404,10 +409,11 @@
     });
   }
   function brasCote(d) { return !!SAL && ((d ? -1 : 1) * Math.sin(SAL.cap) > 0.5 || Math.cos(SAL.cap) < 0); }   /* salon et cuisine : bras de notre côté, ou elle de dos : la manche passe vraiment devant le corps (effacée, la moufle flottait pendant le coucou) */
-  function deFace() { return SAL ? lisse((Math.cos(SAL.cap) - 0.8) / 0.17) : 1; }   /* mains sur le ventre : la pose est faite pour la vue de face (bras à moitié DANS le ventre, avancé à l'affichage). Tournée ou de dos, l'avance montrait la doublure et la main écrasée, ou le bras sur le dos : plus d'avance, le bras sort vraiment du corps (membresMaj) */
+  function deFace() { return CACHE.man.value ? 0 /* bras couvert : toujours la vraie pose en volume ; les avances d'affichage, à moitié éteintes entre 0 et 37°, effaçaient la manche */ : vueFace(); }
+  function vueFace() { return SAL ? lisse((Math.cos(SAL.cap) - 0.8) / 0.17) : 1; }   /* orientation seule, habillée ou non (tétine) */   /* mains sur le ventre : la pose est faite pour la vue de face (bras à moitié DANS le ventre, avancé à l'affichage). Tournée ou de dos, l'avance montrait la doublure et la main écrasée, ou le bras sur le dos : plus d'avance, le bras sort vraiment du corps (membresMaj) */
   function noelPochoir() {   /* bit 16 = col et visage. Bras LEVÉ (coude à hauteur d'épaule : coucou, fête, musique) ou main sur le ventre : la manche passe derrière les deux ; sinon (marionnettes, une main tapote) toute la manche passe devant, comme sa fourrure. Le reste de la tunique efface la marque du corps. */
     var V3 = T.THREE.Vector3, a = noeP.a || (noeP.a = new V3()), b = noeP.b || (noeP.b = new V3()), der = [0, 1].map(function (d) { var h = T.root.getObjectByName('os_bras' + d), e = T.root.getObjectByName('os_avant' + d); if (!h || !e || (S.yE && S.yE[d] > 0)) return false; a.setFromMatrixPosition(h.matrixWorld); b.setFromMatrixPosition(e.matrixWorld); var h2 = b.y - a.y, avant = noeP.der && noeP.der[d]; return h2 > (avant ? CACHE.reposN : CACHE.leveN) || (!d && !!(S.aG > 0 || S.acts.salut)) || !!(S.vE && S.vE[d] > 0); }); noeP.der = der;   /* une fois derrière, elle y reste jusqu'au bras revenu au repos : à la fin du coucou, elle repassait devant le col */
-    noeP.man.forEach(function (o) { o.material.stencilFunc = der[o.userData.d] && !brasCote(o.userData.d) && !(S.vE && S.vE[o.userData.d] > 0 && deFace() < 0.5) ? 514 : 519; });
+    noeP.man.forEach(function (o) { o.material.stencilFunc = !CACHE.man.value && der[o.userData.d] && !brasCote(o.userData.d) && !(S.vE && S.vE[o.userData.d] > 0 && deFace() < 0.5) ? 514 : 519; });
     var no = !!(accObj.noe && accObj.noe.visible), ve = no && (der[0] || der[1]), c = noeP.corps || (noeP.corps = T.root.getObjectByName('patate'));
     noeP.tun.forEach(function (o) { var m = o.material; m.stencilWrite = true; m.stencilRef = (m.name === 'noe_four' ? 16 : 0) + (/^noe_(cein|boucl)$/.test(m.name) ? 4 : 0);   /* bit 4 = ceinture : elle passe devant le tissu ajouté à côté du genou (noel_3cote) */
       m.stencilWriteMask = 20; m.stencilFunc = 519; m.stencilZPass = 7681; });
@@ -762,7 +768,7 @@
       priseRepos(); if (S.eT || S.fT || S.vT || S.yT) ecouteRepos();
       if (S.aT || S.assis || S.dG) assiseRepos();
       if (S.l1) { main1Repos(); S.l1 = false; }
-      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); regardTenu(dt); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); jeuxPose(); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); prisesMaj(); membresMaj(); majPeau();
+      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); regardTenu(dt); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); jeuxPose(); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); prisesMaj(); membresMaj(); allongeMaj(); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
@@ -938,7 +944,7 @@
   var EPAR = { value: [0.2798, 1.2, 0.003] };
   var EPAD = { d: [0.151, -0.861, 0.485], a: 0.906, b: 0.985, x: [0.17, 0.23], av: [-0.07, -0.542, 0.837], pli: [0.84, 0.95] };   /* direction épaule -> coude au repos assis : fondu du repos plein à moins de 10°, nul au-delà de 25° ; bosse rentrée tant que le bras ne s'écarte pas (x) : repos et mains sur le ventre */
   /* 22 déc (demandes utilisateur) : peau cachée DANS l'habit. Manche : bras plié, le haut du bras ressortait en pointe devant la manche (coupé juste au-dessus de l'ourlet, ligne y + pente * x de la pose du fichier) ; chaussure : le gros orteil la traversait (pied coupé sous le revers). */
-  var CACHE = { mr: [{ value: 0 }, { value: 0 }], mrL: { value: [0.08, 0.16] }, mrN: { value: [0.1, 0.2] }, pou: { value: 0 }, feu: { value: [0.50, 1.18, 0.34] }, feB: { value: [0, 0, 0] }, man: { value: 0 }, cha: { value: 0 }, manL: [{ value: [0.182, 0.42, 0.23, 0.008] }, { value: [0.182, 0.42, 0.23, 0.008] }], m: [0.008, 1], b: [], chaY: { value: -0.418 }, mz: [{ value: 0 }, { value: 0 }], man2: [], nz: [{ value: [0, 0, 0] }, { value: [0, 0, 0] }], nr: 20000, gn: 6, leveN: -0.03, reposN: -0.08, poN: [0.01, 0.014], poS: [{ value: 0 }, { value: 0 }], jaN: { value: 1 }, omG: { value: { x: 0.2, y: 0.75, z: 0.75, w: 0 } }, ecN: 0.3, nzL: { value: [0.1, 0.14, 0.15, 0.2] }, manN: [0.213, 0, 0, 0], manH: [0.182, 0.42, 0.23, 0.008], ga: { value: [0, 0] }, gr: 0.5, bz: [{ value: 0 }, { value: 0 }], zb: 3000, vz: [{ value: 0 }, { value: 0 }], vzL: { value: [0.2, 0.25] }, zv: 5000,   /* vz : main sur le ventre avec le short ou le haut, la main passe devant la ceinture et le col (ils la traversaient) */
+  var CACHE = { col: { value: [0.05, 0.05] }, colD: [0.05, 0, 0.04], peauM: 0.05, peauP: -0.012, mr: [{ value: 0 }, { value: 0 }], mrL: { value: [0.08, 0.16] }, mrN: { value: [0.1, 0.2] }, pou: { value: 0 }, feu: { value: [0.50, 1.18, 0.34] }, feB: { value: [0, 0, 0] }, man: { value: 0 }, cha: { value: 0 }, manL: [{ value: [0.182, 0.42, 0.23, 0.008] }, { value: [0.182, 0.42, 0.23, 0.008] }], m: [0.008, 1], b: [], chaY: { value: -0.418 }, mz: [{ value: 0 }, { value: 0 }], man2: [], nz: [{ value: [0, 0, 0] }, { value: [0, 0, 0] }], nr: 20000, gn: 6, leveN: -0.03, reposN: -0.08, poN: [0.01, 0.014], poS: [{ value: 0 }, { value: 0 }], jaN: { value: 1 }, omG: { value: { x: 0.2, y: 0.75, z: 0.75, w: 0 } }, ecN: 0.3, nzL: { value: [0.1, 0.14, 0.15, 0.2] }, manN: [0.213, 0, 0, 0], manH: [0.182, 0.42, 0.23, 0.008], ga: { value: [0, 0] }, gr: 0.5, bz: [{ value: 0 }, { value: 0 }], zb: 3000, vz: [{ value: 0 }, { value: 0 }], vzL: { value: [0.2, 0.25] }, zv: 5000,   /* vz : main sur le ventre avec le short ou le haut, la main passe devant la ceinture et le col (ils la traversaient) */
     mzL: { value: [-0.1, 0, 0.04, 0.06] }, z: 24000, fv: [{ value: 0 }, { value: 0 }], fvL: { value: [0.14, 0.24] }, fvN: [0.14, 0.24], fvS: [0.1, 0.19], fvT: [0.08, 0.13] };   /* fv (faim, mains sur le ventre) : le haut du bras se fond dans le corps au lieu d'y faire une marque sombre ; fvS : avec le short, fondu plus court (la corde se voyait à travers le bras) */
   /* 23 déc (demande utilisateur) : la feuille n'était pas animée. Brise douce (une bouffée, puis une pause où elle ne fait que respirer) + rebond à ressort quand la patate monte ou descend (saut, fête). Calcul minuscule, fait par la carte graphique ; tête et corps ne bougent pas. */
   var FEUILLE = { d: 4.2, pause: [2.5, 5], a: 0.13, tige: 0.05, hz: 0.6, calme: 0.025, k: 260, c: 7, g: 0.3, max: 0.3, tri: [-0.1, -0.72, -0.6], triD: 1.6, triB: 0.4 }, feu = { tr: 0, t: 0, n: 1, ph: 0, x: 0, v: 0, y: null, vy: 0, on: true };
@@ -984,6 +990,7 @@
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uPou>0.5&&vOP.y>0.322)discard;'); };
     m.customProgramCacheKey = function () { return k.call(this) + '|pousse'; };
   }
+  var MINCEB = [0, 1].map(function () { return { value: [0.014, 0.03, 0.05] }; });   /* un par bras */
   var MINCE = { value: [0.014, 0.03, 0.05] }, MINCEJ = { value: [0.03, 0.045] };   /* peau sous une manche, sous un bas : épaisseur retirée, longueur du passage, puis (manche) profondeur sous l'habit où elle est coupée : plus haut, elle ressortirait par l'emmanchure bras levé (cuisse : plus, le tissu se creuse au pli de la hanche) */
   /* COUVERTURE (24 déc) : jusqu'où un habit descend sur les bras et les jambes, lu dans son propre fichier (rien à régler pour une nouvelle tenue). Milieu du revers s'il en a un (pièce courte au bout), sinon l'ourlet. null = ne couvre pas ce membre */
   function couvre(o) {
@@ -1001,7 +1008,7 @@
     var f = m.onBeforeCompile, k = m.customProgramCacheKey.bind(m), br = /^bras/.test(nom);
     m.onBeforeCompile = function (sh) { f(sh); sh.uniforms.uCa = br ? CACHE.man : CACHE.cha; sh.uniforms.uCaL = br ? CACHE.manL[+nom.slice(-1)] : CACHE.chaY;
       sh.fragmentShader = 'uniform float uCa;uniform ' + (br ? 'vec3 uMin;uniform vec4' : 'float') + ' uCaL;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', (br ? '#include <clipping_planes_fragment>\nif(uCa>0.5&&vOP.y+uCaL.x-uCaL.y*(abs(vOP.x-0.0055)-uCaL.z)-uCaL.w>uMin.z)discard;' : '#include <clipping_planes_fragment>\nif(uCa>0.5&&vOP.y<uCaL)discard;'));
-      if (br) { sh.uniforms.uCa2 = CACHE.man; sh.uniforms.uCaL2 = CACHE.manL[+nom.slice(-1)]; sh.uniforms.uMin = MINCE; sh.vertexShader = 'uniform float uCa2;uniform vec4 uCaL2;uniform vec3 uMin;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sousH=uCa2>0.5?smoothstep(0.0,uMin.y,position.y+uCaL2.x-uCaL2.y*(abs(position.x-0.0055)-uCaL2.z)-uCaL2.w):0.0;transformed-=objectNormal*uMin.x*sousH;'); }   /* 24 déc : la peau n'est plus coupée sous la manche (trou au poignet) mais AMINCIE : elle ne traverse plus l'habit et remplit toujours l'ouverture */
+      if (br) { sh.uniforms.uCa2 = CACHE.man; sh.uniforms.uCaL2 = CACHE.manL[+nom.slice(-1)]; sh.uniforms.uMin = MINCEB[+nom.slice(-1)]; sh.vertexShader = 'uniform float uCa2;uniform vec4 uCaL2;uniform vec3 uMin;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sousH=uCa2>0.5?smoothstep(0.0,uMin.y,position.y+uCaL2.x-uCaL2.y*(abs(position.x-0.0055)-uCaL2.z)-uCaL2.w):0.0;transformed-=objectNormal*uMin.x*sousH;'); }   /* 24 déc : la peau n'est plus coupée sous la manche (trou au poignet) mais AMINCIE : elle ne traverse plus l'habit et remplit toujours l'ouverture */
       if (!br) { sh.uniforms.uJaN = CACHE.jaN; sh.uniforms.uMin = MINCEJ; sh.vertexShader = 'uniform float uJaN;uniform vec2 uMin;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sousH=smoothstep(0.0,uMin.y,position.y-uJaN);transformed-=objectNormal*uMin.x*sousH;').replace('#include <project_vertex>', '#include <project_vertex>' + DERRIERE); }   /* cuisse amincie sous le short ou le bas, comme le bras sous la manche */
       if (br) { sh.uniforms.uBz = CACHE.bz[+nom.slice(-1)]; sh.uniforms.uVz = CACHE.vz[+nom.slice(-1)]; sh.uniforms.uVzL = CACHE.vzL; sh.vertexShader = 'uniform float uBz;uniform float uVz;uniform vec2 uVzL;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + DERRIERE + '\ngl_Position.z-=(uBz+uVz*smoothstep(uVzL.x,uVzL.y,-position.y))*(1.0-sousH)*gl_Position.w;'); sh.uniforms.uFv = CACHE.fv[+nom.slice(-1)]; sh.uniforms.uFvL = CACHE.fvL; sh.fragmentShader = 'uniform float uFv;uniform vec2 uFvL;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a*=mix(1.0,smoothstep(uFvL.x,uFvL.y,-vOP.y),uFv);'); } };
     m.customProgramCacheKey = function () { return k() + '|cache' + (br ? 'B' : 'J'); };
@@ -1014,7 +1021,8 @@
       sh.vertexShader = 'uniform vec4 uGaB;uniform vec2 uGaE;\n' + sh.vertexShader.replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n' + ['x', 'y', 'z', 'w'].map(function (c) { var M = 'boneMat' + c.toUpperCase(), i = 'skinIndex.' + c; return 'if(abs(' + i + '-uGaB.x)<0.5)' + M + '+=(getBoneMatrix(uGaB.y)-' + M + ')*uGaE.x' + pa + ';else if(abs(' + i + '-uGaB.z)<0.5)' + M + '+=(getBoneMatrix(uGaB.w)-' + M + ')*uGaE.y' + pa + ';'; }).join('\n')); };
     m.customProgramCacheKey = function () { return k.call(this) + '|manchette' + pa; }; m.needsUpdate = true;
   }
-  function cacheMaj() { if (accObj.noe) noelPochoir(); var v = function (k) { return accObj[k] && accObj[k].visible ? 1 : 0; }; var no = v('noe'); var yb = couvert('b'), yj = couvert('j'); CACHE.man.value = yb === null ? 0 : 1; MINCE.value[2] = yb !== null && yb < -0.2 ? 0.05 : 0.004;   /* manche longue : peau gardée sur 0,05 au poignet ; manche courte (ouverture large) : coupée à l'ourlet */
+  function cacheMaj() { if (accObj.noe) noelPochoir(); var v = function (k) { return accObj[k] && accObj[k].visible ? 1 : 0; }; var no = v('noe'); var yb = couvert('b'), yj = couvert('j'); CACHE.man.value = yb === null ? 0 : 1; MINCE.value[2] = yb !== null && yb < -0.2 ? CACHE.peauM : 0.004; [0, 1].forEach(function (c) { var y = Math.min(1, 2 * (S.yE ? S.yE[c] : 0)), f = S.vE ? S.vE[c] : 0, d = !c && S.dou && S.dou.on, x = c && S.tet && S.tet.on && !S.tet.sol ? lisse(S.tet.W) : 0, m = MINCE.value, C = CACHE.colD, plie = Math.max(y, f, x, d ? lisse(S.dou.W) : 0, S.prU ? S.prU[c] : 0);
+      CACHE.col.value[c] = (C[0] + (d || S.jo ? 0 : C[2] * f)) * (1 - y) * (S.jo ? 1 - f : 1); MINCEB[c].value = [m[0], m[1], yb < -0.2 ? m[2] + (CACHE.peauP - m[2]) * plie - (S.prU ? 0.018 * S.prU[c] : 0) : m[2]]; });   /* col : devant la manche, sauf mains au visage ou jointes ; plie : bras replié, la peau gardée sous la fourrure du poignet ressortait de la manche */   /* mains au visage ou jointes : la manche passe devant le col */   /* manche longue : peau gardée sur 0,05 au poignet ; manche courte (ouverture large) : coupée à l'ourlet */
     CACHE.jaN.value = yj === null ? 1 : yj; CACHE.cha.value = v('cha'); CACHE.pou.value = v('bon') && accObj.bon === accV.bno ? 1 : 0; CACHE.fvL.value = v('sho') ? CACHE.fvS : CACHE.fvN; if (deFace() < 1) { var fw = deFace(); CACHE.fvL.value = CACHE.fvL.value.map(function (x, i) { return CACHE.fvT[i] + (x - CACHE.fvT[i]) * fw; }); }   /* tournée : seul le bout de l'épaule se fond (plus bas, on voyait le décor à travers le bras) */
     if (!CACHE.b.length) CACHE.b = [T.root.getObjectByName('bras0'), T.root.getObjectByName('bras1')];
     var VE = S.jo ? null : S.vE;   /* console tenue : vraie profondeur */
@@ -1127,7 +1135,7 @@
   }
   function prisesMaj() {   /* après tous les gestes : la main de la tétine (reste où elle est, seuls l'épaule et le coude se replacent), puis les mains posées sur le pouf (cuisine : SAL.tient de 0 à 1) ; une main déjà prise garde ce qu'elle tient */
     var X = S.tet, D = S.dou, tet = !!(X && X.on && !X.sol), dou = !!(D && D.on), w = SAL && SAL.tient ? lisse(SAL.tient) : 0;
-    if (tet && !S.eT && !S.fT && X.W) { var o = TETP.epaule, v = (1 - deFace()) * (1 - lisse(X.t)); o.r = v ? o.tourne.map(function (x) { return x * v; }) : null; prise(1, null, lisse(X.W), o); }   /* tournée, tétine baissée : la main pivote vers l'avant (de profil, le poignet plié montrait la manche de Noël par derrière, moufle cachée) */
+    if (tet && !S.eT && !S.fT && X.W) { var o = TETP.epaule, v = (1 - vueFace()) * (1 - lisse(X.t)); o.r = v ? o.tourne.map(function (x) { return x * v; }) : null; prise(1, null, lisse(X.W), o); }   /* tournée, tétine baissée : la main pivote vers l'avant (de profil, le poignet plié montrait la manche de Noël par derrière, moufle cachée) */
     S.prU = w ? [dou ? 0 : w, X && X.on ? 0 : w] : null;   /* paume visible : peau unie (elle est peinte en gris pâle) */
     if (w) { if (!dou) prise(0, POUF, w, POUF); if (!(X && X.on)) prise(1, POUF, w, POUF); }
   }
@@ -1146,7 +1154,7 @@
     ob.traverse(function (x) { if (!x.isMesh || /poil/.test(x.name)) return; var p = x.geometry.attributes.position, M = inv.clone().multiply(x.matrixWorld), n = Math.max(1, Math.floor(p.count / 240)); for (var i = 0; i < p.count; i += n) L.push(new V().fromBufferAttribute(p, i).applyMatrix4(M)); });
     return ob.userData.pts = L;
   }
-  var CONTACT = { yeux: 0.02, epY: [0.03, 0, 0.005], epB: [0.012, 0, 0], epD: [0.03, 0, 0.005], bravo: 0.075, mou: 1.06, teinte: 0.2, coude: [0.6, -0.8, 0] };   /* distance de la main à la peau, mou du bras, sens du coude */
+  var CONTACT = { yeux: 0.02, epY: [0.03, 0, 0.005], epB: [0.012, 0, 0], epD: [0.03, 0, 0.005], epDh: [-0.045, 0, 0.02] /* habillée : la manche reste hors de la tunique */, epH: [0.01, -0.075, 0, 1, -0.85, -0.45] /* habillée : décalage de l'épaule, force, début et fin selon la montée du bras */, bravo: 0.075, mou: 1.06, teinte: 0.2, coude: [0.6, -0.8, 0] };   /* distance de la main à la peau, mou du bras, sens du coude */
   function corpsRayon() {   /* rayon du corps selon la hauteur et la direction, lu une fois sur le modèle */
     if (RAY) return RAY; var TH = T.THREE, m = T.root.getObjectByName('patate'); if (!m || !m.isMesh) return null;
     var N = 64, P = m.geometry.attributes.position, inv = new TH.Matrix4().copy(T.root.matrixWorld).invert().multiply(m.matrixWorld), v = new TH.Vector3(), bb = new TH.Box3(), X = new Float32Array(P.count * 3), i, j, k;
@@ -1156,8 +1164,19 @@
     RAY = { zc: zc, r: function (p) { var fy = Math.max(0, Math.min(N - 1.001, (p.y - y0) / h * N - 0.5)), fk = (Math.atan2(p.x - 0.0055, p.z - zc) / (2 * Math.PI) + 0.5) * N - 0.5, a = Math.floor(fy), b = Math.floor(fk), u = fy - a, w = fk - b, q = function (j, k) { return G[j * N + ((k % N) + N) % N]; }; return p.y < y0 - 0.02 ? 0 : (q(a, b) * (1 - w) + q(a, b + 1) * w) * (1 - u) + (q(a + 1, b) * (1 - w) + q(a + 1, b + 1) * w) * u; } };
     return RAY;
   }
+  function allongeMaj() {   /* tout dernier : peau, manche et gant du bras à tétine ou à doudou prennent la longueur FINALE du bras (calculée avant les corrections de pose, la manche de Noël se déchirait au coude) */
+    var lg = function (n, r) { return Math.round(T.root.getObjectByName(n).position.length() / r[n].p.length() * 1000) / 1000; };
+    if (S.dou && S.dou.on && S.dou.ds && lisse(S.dou.W)) tetDeformer(lg('os_avant0', douRest), lg('os_main0', douRest), S.dou.ds[0], S.dou.ds[1], 1, DP);
+    if (S.tet && S.tet.on && S.tet.ds && lisse(S.tet.W)) tetDeformer(lg('os_avant1', tetRest), lg('os_main1', tetRest), S.tet.ds[0], S.tet.ds[1], 1);
+    [0, 1].forEach(function (c) {   /* main qui tient le pouf ou la console */
+      var O = c ? S.tet : S.dou; if (O && O.on) { ALL[c].l = false; return; }
+      var R = c ? tetRest : douRest, w = R && CACHE.man.value ? Math.max(S.prU ? S.prU[c] : 0, S.jo && S.vE ? S.vE[c] : 0) : 0, D = c ? TP || ALL[1] : DP || ALL[0];
+      if (w) { tetDeformer(lg('os_avant' + c, R), lg('os_main' + c, R), 1, 1, 1, D, c); ALL[c].l = true; } else if (ALL[c].l) { tetDeformer(1, 1, 1, 1, 1, D, c); ALL[c].l = false; }
+    });
+  }
+  var ALL = [{}, {}];
   function membresMaj() {
-    var TH = T.THREE, V = TH.Vector3, R = T.root, lg = S.aT || S.vE || S.yE || douFondu(), w0 = SAL ? 1 - deFace() : 0, wd = douPris() ? lisse(S.dou.W) : 0; MB.forEach(function (m) { m.re = m.rm = 0; m.x = null; }); if (!lg && !w0 && !wd) return;
+    var TH = T.THREE, V = TH.Vector3, R = T.root, lg = S.aT || S.vE || S.yE || douFondu(), w0 = 1 - deFace(), wd = douPris() ? lisse(S.dou.W) : 0; MB.forEach(function (m) { m.re = m.rm = 0; m.x = null; }); if (!lg && !w0 && !wd) return;
     R.updateMatrixWorld(true); var inv = new TH.Matrix4().copy(R.matrixWorld).invert(), lire = function (b) { return new V().setFromMatrixPosition(b.matrixWorld).applyMatrix4(inv); };
     [0, 1].forEach(function (c) {
       var s = c ? 1 : -1, w = c ? w0 : Math.max(w0, wd) /* bras du doudou : la même pose de face et de côté (choix de l'utilisateur, 24 déc) */, h = R.getObjectByName('os_bras' + c), a = R.getObjectByName('os_avant' + c), m = R.getObjectByName('os_main' + c), g = R.getObjectByName('os_doigt1_' + c); if (!h || !a || !m) return;
@@ -1165,22 +1184,23 @@
       E.x = u.x * s; E.re = lisseE(EPAD.a, EPAD.b, u.x * s * EPAD.d[0] + u.y * EPAD.d[1] + u.z * EPAD.d[2]); E.rm = E.re * lisseE(EPAD.pli[0], EPAD.pli[1], f.x * s * EPAD.av[0] + f.y * EPAD.av[1] + f.z * EPAD.av[2]);   /* rm : bras ET avant-bras au repos (la manche ne doit pas passer devant les doigts d'un bras qui se plie) */
       if (!w || !corpsRayon()) return;
       /* 3. Mains au visage ou jointes, tournée : la main vient au contact (de face elle flotte à 6 cm devant), le bras n'est pas plus long qu'il ne faut */
-      var A1 = A, B1 = B, dA = null, ey = S.yE && S.yE[c] ? S.yE[c] * w : 0, dn = c ? 0 : wd, qd = null, ob = dn && douOb();
+      var A1 = A, B1 = B, dA = null, eh = CACHE.man.value ? CONTACT.epH[3] * w * lisseE(CONTACT.epH[4], CONTACT.epH[5], u.y) : 0, plus = function (v) { A = A.clone().add(v); dA = dA ? dA.add(v) : v; }, ey = S.yE && S.yE[c] ? S.yE[c] * w : 0, dn = c ? 0 : wd, qd = null, ob = dn && douOb();
+      if (eh) plus(new V(-s * CONTACT.epH[0], CONTACT.epH[1], CONTACT.epH[2]).multiplyScalar(eh));   /* habillée, bras levé : l'épaule descend sous le col, la manche en sortait par-dessus */
       if (dn) {   /* doudou : la prise de face pivote d'un bloc autour du corps, posée au contact */
-        var axe = new V(0.0055, 0, RAY.zc), ro0 = W.clone().sub(axe), dir; qd = new TH.Quaternion().setFromAxisAngle(new V(0, 1, 0), -DOU.tour * dn);
+        var axe = new V(0.0055, 0, RAY.zc), ro0 = W.clone().sub(axe), dir; qd = new TH.Quaternion().setFromAxisAngle(new V(0, 1, 0), -(DOU.tour + (DOU.tourA - DOU.tour) * lisse(S.aT || 0)) * dn);
         ob.position.sub(axe).applyQuaternion(qd).add(axe); ob.quaternion.premultiply(qd); dir = new V(ob.position.x - axe.x, 0, ob.position.z - axe.z).normalize();
         var pos = douPoints(ob), v = new V(), jeu = -1; ob.updateMatrix(); for (var pi = 0; pi < pos.length; pi++) { v.copy(pos[pi]).applyMatrix4(ob.matrix); jeu = Math.max(jeu, RAY.r(v) - Math.hypot(v.x - axe.x, v.z - axe.z)); }
-        dir.multiplyScalar((jeu + DOU.jeu) * dn); ob.position.add(dir); F = F.clone().sub(W).applyQuaternion(qd); W = ro0.applyQuaternion(qd).add(axe).add(dir); F.add(W);
-        dA = new V().fromArray(CONTACT.epD).multiplyScalar(dn); A = A.clone().add(dA);
+        dir.multiplyScalar((jeu + DOU.jeu) * dn); ob.position.add(dir); F = F.clone().sub(W).applyQuaternion(qd); dir.y = DOU.leveA * lisse(S.aT || 0) * dn; ob.position.y += dir.y; W = ro0.applyQuaternion(qd).add(axe).add(dir); F.add(W);
+        plus(new V().fromArray(CACHE.man.value ? CONTACT.epDh : CONTACT.epD).multiplyScalar(dn));
         var e1 = brasIK(c, A, W, a, m); B = B.clone().sub(axe).applyQuaternion(qd).add(axe).lerp(e1, dn);
       }
       if (ey) {
-        var CE = S.bU ? CONTACT.epB : CONTACT.epY; dA = new V(-s * CE[0], CE[1], CE[2]).multiplyScalar(ey); A = A.clone().add(dA);   /* le bout de l'épaule rentre dans le corps : bras levé, il ressortait vers l'arrière, noir */
+        var CE = S.bU ? CONTACT.epB : CONTACT.epY; plus(new V(-s * CE[0], CE[1], CE[2]).multiplyScalar(ey));   /* le bout de l'épaule rentre dans le corps : bras levé, il ressortait vers l'arrière, noir */
         var px = W.x - 0.0055, pz = W.z - RAY.zc, ro = Math.hypot(px, pz), rv = Math.min(ro, RAY.r(W) + (S.bU ? CONTACT.bravo : CONTACT.yeux)), WW = W.clone(); WW.x = 0.0055 + px * rv / ro; WW.z = RAY.zc + pz * rv / ro;
         var BB = brasIK(c, A, WW, a, m); B = B.clone().lerp(BB, ey); F = F.clone().sub(W); W = W.clone().lerp(WW, ey); F.add(W);
       }
       var hab = CACHE.man.value ? HORS.habit : 0, zc = RAY.zc, manque = function (p, d) { var e = d + hab - (Math.hypot(p.x - 0.0055, p.z - zc) - RAY.r(p)), k = HORS.doux; return e <= -k ? 0 : e >= k ? e : (e + k) * (e + k) / (4 * k); }, vers = function (p, e) { return p.clone().add(new V(p.x - 0.0055, 0, p.z - zc).setLength(1).multiplyScalar(e * w)); };
-      var M = B.clone().add(W).multiplyScalar(0.5), eb = manque(B, HORS.d[0]), em = manque(M, HORS.d[1]), ew = Math.max(manque(W, HORS.d[2]), manque(F, HORS.d[3])), k = Math.max(0, em - (eb + ew) / 2); eb += k; ew += k; if (eb + ew < 1e-4 && !S.aT && !ey && !dn) return;
+      var M = B.clone().add(W).multiplyScalar(0.5), eb = manque(B, HORS.d[0]), em = manque(M, HORS.d[1]), ew = Math.max(manque(W, HORS.d[2]), manque(F, HORS.d[3])), k = Math.max(0, em - (eb + ew) / 2); eb += k; ew += k; if (eb + ew < 1e-4 && !S.aT && !ey && !dn && !eh) return;
       var B2 = vers(B, eb), W2 = vers(W, ew), cu = S.aT && R.getObjectByName('os_cuisse' + c), ge = cu && R.getObjectByName('os_jambe' + c);
       if (ge) { var p0 = lire(cu), pj = lire(ge).sub(p0), FF = F.clone().add(W2).sub(W), tt = Math.max(-0.5, Math.min(1.4, FF.clone().sub(p0).dot(pj) / pj.lengthSq())), nn = FF.clone().sub(p0.addScaledVector(pj, tt)), dc = nn.length(), ec = HORS.cuisse + (accObj.gan && accObj.gan.visible ? HORS.gant : 0) - dc; if (ec > 0 && dc > 1e-3) { nn.multiplyScalar(ec * w * S.aT / dc); W2.add(nn); B2.addScaledVector(nn, 0.3); } }   /* main posée SUR la cuisse, pas dedans */
       var rq = R.getWorldQuaternion(new TH.Quaternion()).invert(), ori = function (b) { return rq.clone().multiply(b.getWorldQuaternion(new TH.Quaternion())); }, qm = ori(m);
@@ -1190,7 +1210,7 @@
       tourner(h, new TH.Quaternion().setFromUnitVectors(u, B2.clone().sub(A).normalize())); a.position.multiplyScalar(B2.distanceTo(A) / Math.max(1e-4, B1.distanceTo(A1))); a.updateWorldMatrix(false, true);
       var Bn = lire(a), Wn = lire(m); tourner(a, new TH.Quaternion().setFromUnitVectors(Wn.clone().sub(Bn).normalize(), W2.clone().sub(Bn).normalize())); m.position.multiplyScalar(W2.distanceTo(Bn) / Math.max(1e-4, Wn.distanceTo(Bn))); m.updateWorldMatrix(false, true);
       tourner(m, (qd ? qd.clone().multiply(qm) : qm).multiply(ori(m).invert()));
-      if (dn) { ob.position.add(W2).sub(W); tetDeformer(a.position.length() / douRest.os_avant0.p.length(), m.position.length() / douRest.os_main0.p.length(), S.dou.ds[0], S.dou.ds[1], 1, DP); }   /* le doudou suit la main écartée du corps ; la peau et la manche prennent la longueur finale */
+      if (dn) { ob.position.add(W2).sub(W); }   /* le doudou suit la main écartée du corps */
     });
   }
   function consMaj() {
@@ -1605,10 +1625,10 @@
     });
     return L;
   }
-  function tetDeformer(k, k2, s2, sm, rampe, D) {   /* D : bras concerné (TP = tétine, DP = doudou) */
+  function tetDeformer(k, k2, s2, sm, rampe, D, c) {   /* D : bras concerné (TP = tétine, DP = doudou) */
     var P0 = D || TP;   /* allongement du maillage (essai 8 de l'outil) : seule la partie visible s'allonge, épaisseur en douceur depuis l'épaule */
     var cle = [k, k2, s2, sm].map(function (x) { return x.toFixed(4); }).join(); if (cle === P0.cle && P0.geos) return; P0.cle = cle;   /* geos remis à null (habit chargé) : on redéforme */
-    if (!P0.geos) P0.geos = tetGeos(D ? 0 : 1);
+    if (!P0.geos) P0.geos = tetGeos(c != null ? c : D ? 0 : 1);
     var V = T.THREE.Vector3, P = new V(), R = new V(), out = new V(), f = new V(), t1 = new V(), id = k === 1 && k2 === 1 && s2 === 1 && sm === 1;
     P0.geos.forEach(function (g) {
       var vi = g.vi, nv = vi.length, zz; if (!nv) return; function poidsRepos() { for (zz = 0; zz < nv * 4; zz++) { var zi = vi[zz >> 2] * 4 + (zz & 3); sw.array[zi] = g.sw0[zi]; sk.array[zi] = g.si0[zi]; } }
@@ -1692,8 +1712,8 @@
     var k = 1 + (p0.k + (p1.k - p0.k) * u - 1) * W, k2 = 1 + (p0.k2 + (p1.k2 - p0.k2) * u - 1) * W, sm = 1 + (TETP.BAS.prise.main - 1) * W, s2 = 1 + (TETP.BAS.prise.ep[1] - 1) * W;
     [['os_avant1', k], ['os_main1', k2]].forEach(function (z) { var c = tetRest[z[0]].p.clone().multiplyScalar(z[1]); if (seule) os[z[0]].position.lerp(c, W); else os[z[0]].position.copy(c); });
     ['prise1', 'os_doigt0_1', 'os_doigt1_1', 'os_doigt2_1', 'os_pouce1'].forEach(function (n) { os[n].position.copy(tetRest[n].p).multiplyScalar(sm); });
-    tetDeformer(k, k2, s2, sm, 1); succion(X, dt); tetBouche(X, seule);
-    var cote = (1 - deFace()) * a * W; if (cote > 0 && !seule) {   /* tournée : la main se rapproche de l'anneau (réglée de face, elle flottait devant), la tétine ne bouge pas de la bouche */
+    X.ds = [s2, sm]; succion(X, dt);   /* allongement : allongeMaj() */ tetBouche(X, seule);
+    var cote = (1 - vueFace()) * a * W; if (cote > 0 && !seule) {   /* tournée : la main se rapproche de l'anneau (réglée de face, elle flottait devant), la tétine ne bouge pas de la bouche */
       var ob = accObj.tet, mn = os.os_main1, Mt = T.THREE.Matrix4; mn.updateWorldMatrix(true, false); ob.updateMatrix(); var Mo = new Mt().copy(mn.matrixWorld).multiply(ob.matrix), pw = mn.getWorldPosition(new T.THREE.Vector3()).add(new T.THREE.Vector3().fromArray(TETP.cote).multiplyScalar(cote));
       mn.position.copy(mn.parent.worldToLocal(pw)); mn.updateWorldMatrix(false, false); new Mt().copy(mn.matrixWorld).invert().multiply(Mo).decompose(ob.position, ob.quaternion, ob.scale);
     }
@@ -1703,7 +1723,7 @@
   var DOU = { uni: 1, plie: 0, serre: 0, creux: 0, ordre: 1.02, main: 0.95, ep: 1.05, monte: 0.5, ret: 0.4, N: 12, f: 1.5, bal: 0.2, bras: 0.1, pend: 0.05,
       BAS: { G: [-0.17, -0.212, 0.33], E: [-0.283, -0.165, 0.23], En: [-0.283, -0.165, 0.19], u: [1, -0.05, 0.1], az: 40, th: -272 }, HAUT: { G: [-0.205, -0.15, 0.37], E: [-0.31, -0.17, 0.25], En: [-0.31, -0.15, 0.2], u: [1, 0.1, 0.1], az: 40, th: -268 }, VENTRE: { G: [-0.08, -0.218, 0.4], E: [-0.25, -0.19, 0.32], En: [-0.265, -0.165, 0.2], u: [1, 0.02, 0.05], az: 40, th: -266 }, pos: [-0.1315, -0.1945, 0.29], ech: 0.99,
       /* patate tournée (24 déc, signalé par l'utilisateur) : la prise de face (main, doigts, doudou), VALIDÉE, pivote d'un bloc autour du corps (tour, rad), se pose au contact (jeu) et le bras se raccourcit : membresMaj(). Pas de pose de côté à part : le doudou entrait de 9 cm dans le corps */
-      tour: 0.45, jeu: 0.004,
+      tour: 0.45, tourA: 0.65, leveA: 0.07 /* assise : à côté de la jambe, le tissu posé dessus */, jeu: 0.004,
       tis: { value: null }, raide: 70, frein: 7, traine: 1.9, max: 0.06, assise: 0.8, vMonte: 0.9, prem: 3, pause: [5, 9], penche: -0.14, souffle: 0.025,
       jeux: { calin: { d: 4.2, v: 1, serre: 0.12, f: 0.55, b: 0.03 }, berce: { d: 5, v: 0.85, serre: 0, f: 0.5, b: 0.15 }, secoue: { d: 1.9, h: 0.45, f: 2.1, b: 0.42 } } },
     DOU_OS = ['os_bras0', 'os_avant0', 'os_main0', 'prise0', 'os_doigt0_0', 'os_doigt1_0', 'os_doigt2_0', 'os_pouce0'], douRest = null, DP = null;
