@@ -254,6 +254,10 @@
     if (JOUETS[id]) { var a = JOUETS[id].map(boite), x = 1e9, y = 1e9, X = -1e9, Y = -1e9; a.forEach(function (r) { x = Math.min(x, r[0]); y = Math.min(y, r[1]); X = Math.max(X, r[0] + r[2]); Y = Math.max(Y, r[1] + r[3]); }); return [x, y, X - x, Y - y]; }
     var o = scene.getBoundingClientRect(), k = o.width / 393, r = $(id).getBoundingClientRect(); return [(r.left - o.left) / k, (r.top - o.top) / k, r.width / k, r.height / k];
   }
+  function loupe(b, x, y, k, dy) {   /* bouton dézoomer au coin de l'objet, comme au four : jamais sous l'en-tête, qui reste affiché */
+    var l = $('sLoupe'), t = document.querySelector('#cuiSalon .cui-haut') || page.querySelector('.mzl-top'), h = t ? t.getBoundingClientRect().bottom - page.getBoundingClientRect().top + 8 : 100;
+    l.style.left = Math.max(14, Math.min(page.clientWidth - 62, x + b[0] * k - 30)).toFixed(0) + 'px'; l.style.top = Math.max(h, Math.min(page.clientHeight - 170, dy + y + b[1] * k - 30)).toFixed(0) + 'px';
+  }
   function poserVue(x, y, k) { scene.style.left = '0px'; scene.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')'; }
   function zoom(id, vite) {
     zone = id || ''; net3 = 1; page.classList.toggle('zoome', !!id); page.classList.toggle('jeux', id === 'gTele');
@@ -270,11 +274,11 @@
     b = id === 'gTele' ? [a.p[0] - 95 * a.k, a.p[1] - 161 * a.k, 190 * a.k, 197 * a.k] : id === 'gPatate' ? [a.p[0] - 73 * a.k, a.p[1] - 208 * a.k, 146 * a.k, 220 * a.k] : boite(id);
     if (id === 'gCanape') { b[1] -= 30; b[3] += 30; }
     if (JOUETS[id]) {   /* jouets : même intensité des deux côtés, posés en bas de l'écran, sans dépasser le bord gauche de la pièce */
-      var kj = 1.394 * Math.max(1, base.k / 0.861); poserVue(Math.min(base.x / base.k * kj, W / 2 - (b[0] + b[2] / 2) * kj), HT - 56 - dy - (b[1] + b[3]) * kj, kj); return;
+      var kj = 1.394 * Math.max(1, base.k / 0.861); var xj = Math.min(base.x / base.k * kj, W / 2 - (b[0] + b[2] / 2) * kj), yj = HT - 56 - dy - (b[1] + b[3]) * kj; poserVue(xj, yj, kj); loupe(b, xj, yj, kj, dy); return;
     }
     var z0 = D + (id === 'gTele' ? 92 : 116), z1 = id === 'gTele' ? D + 316 : HT - 60, k = Math.min((W - 28) / b[2], (z1 - z0) / b[3], { gAqua: 3.4, gPatate: 1.7, gEcran: 2.2 }[id] || 2.7);
     if (k > 1.6 && /gTele|gCanape|gPatate/.test(id)) poser(2);   /* patate en gros plan : image deux fois plus fine */
-    poserVue(W / 2 - (b[0] + b[2] / 2) * k, (z0 + z1) / 2 - dy - (b[1] + b[3] / 2) * k, k);
+    var xz = W / 2 - (b[0] + b[2] / 2) * k, yz = (z0 + z1) / 2 - dy - (b[1] + b[3] / 2) * k; poserVue(xz, yz, k); loupe(b, xz, yz, k, dy);
   }
   function jeux() { joue = tourJeu() || joue; try { localStorage.setItem('yam_salon_joue', joue); } catch (e) {} zoom('gTele'); }
   function modifier(on) {   /* crayon du haut, comme dans la cuisine : la patate s'efface, un contour blanc clignote autour du canapé et de la télé ; « Valider » pour finir */

@@ -39,7 +39,7 @@ html[data-theme="dark"] :is(.sl-voile,.sl-lampes),.cui-sombre :is(.sl-voile,.sl-
 /* vues : la scène se déplace, l'entête s'efface */
 .mzl-page{--s-haut:calc(var(--mzl-top,54px) + 8px);--s-bas:calc(14px + max(34px,env(safe-area-inset-bottom)))}
 #mzlScene.anime{transition:transform .55s cubic-bezier(.3,.8,.3,1)}
-.zoome .mzl-top{visibility:hidden}.jeux #cuiSalon{display:none}
+.jeux .mzl-top{visibility:hidden}.jeux #cuiSalon{display:none}
 #sLoupe,#sRetour,#sLever,#sJouer,.sMod{-webkit-tap-highlight-color:transparent;cursor:pointer;margin:0}
 .mzl-page:not(.mzl-salon) :is(#sLoupe,#sRetour,#sLever,#sJouer,#sPeindre,#sTeintes,#sMods,#sPts,#jx){display:none}
 #sLoupe{position:absolute;left:14px;top:var(--s-haut);z-index:8;width:48px;height:48px;border:0;border-radius:50%;padding:0;background:#fff;color:#d4306f;box-shadow:0 3px 10px rgba(110,55,40,.22);display:grid;place-items:center;opacity:0;transform:scale(.4);visibility:hidden;transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1),visibility 0s .2s}

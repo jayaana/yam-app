@@ -177,7 +177,7 @@
   function aPouf(X, Z) { return { x: X, z: Z, r: R0, f: F0, k: KO }; }
 
   /* ================= MISE EN PLACE ================= */
-  var $ = function (i) { return document.getElementById(i); }, trois = false, ici = false, slot = null, raf = 0, der = 0, Q = [], cp = null, ouvert = false, edite = false, branche = null;
+  var $ = function (i) { return document.getElementById(i); }, trois = false, ici = false, slot = null, raf = 0, der = 0, Q = [], cp = null, ouvert = false, edite = false;
   var CENTRE = [0, 556], GAUCHE = [-215, 556], vue3 = { cap: 0, penche: 0.1, jeux: false, net: 1, mains: null, mar: 0, pas: 0, sq: 1, roule: 0, bouge: false, signe: function () {} };
   var M = { X: CENTRE[0], Z: CENTRE[1], h: 0, cap: 0, mar: 0, pas: 0, s: 0, sq: 1, roule: 0 }, P = { X: PF[0], Z: PF[1] }, MILIEU = [0, 545], PK = 0.88 /* taille du pouf */, TIRE = 50, X = {};   /* P : place du pouf ; TIRE : distance entre elle et le pouf quand elle le tire */
   /* assises : b = où elle est posée, h = hauteur, cap = où elle regarde, a = d'où elle saute */
@@ -228,7 +228,7 @@
     var g0 = pr(M.X, 0, M.Z), si = Math.sin(M.cap), O = $('kOmbre').style;   /* ombre au sol, comme au salon : une tache nette sous les pieds, une plus large autour ; déplacée sans rien redessiner */
     O.transform = 'translate(' + (g0[0] + 7 * si * k).toFixed(2) + 'px,' + (g0[1] - 1.5 * k).toFixed(2) + 'px) scale(' + ((1 - 6 / 38 * Math.abs(si)) * k).toFixed(4) + ',' + k.toFixed(4) + ')'; O.opacity = f > 0.02 ? f.toFixed(3) : 0;
     var op = enJeu === 'pouf' && M.s > 0.8 ? '<g opacity="' + (5 * M.s - 4).toFixed(2) + '">' + [[27, 0.3], [22, 0.45]].map(function (n) { return pa(ch(cercle(M.X, M.Z + 4, n[0], 29 * KO * PK)), 'url(#kOmb)', ' opacity="' + n[1] + '"'); }).join('') + '</g>' : ''; if (op !== opAv) { opAv = op; $('kOmbP').innerHTML = op; }
-    vue3.penche = 0.1 + (enJeu && SIEGES[enJeu].pe ? (SIEGES[enJeu].pe - 0.1) * M.s : 0); vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.roule = M.roule; vue3.bouge = !!Q.length && !Q[0].calme; ranger();
+    vue3.penche = 0.1 + (enJeu && SIEGES[enJeu].pe ? (SIEGES[enJeu].pe - 0.1) * M.s : 0); vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.roule = M.roule; vue3.tient = M.tient || 0; vue3.bouge = !!Q.length && !Q[0].calme; ranger();
   }
   var opAv = '';
   function doux(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -257,27 +257,8 @@
       M.pas -= sens * n * Math.PI / 20; M.mar += (0.6 - M.mar) * (1 - Math.exp(-dt * 8)); M.roule += (ROULE * sens * sg - M.roule) * (1 - Math.exp(-dt * 6)); placerPouf();
     };
   }
-  var ROULE = -0.2, TIENT = { bras: 1, avant: 0, main: -0.3, dedans: 0.1 };
-  /* les deux mains tendues vers le pouf : bras tournés autour de l'épaule juste avant le dessin, remis aussitôt après (rien ne reste dans l'animation) */
-  function brancher() {
-    var T = window.__p3d && window.__p3d.T; if (!T || branche === T) return; branche = T;   /* une seule fois, pas à chaque visite */
-    var sc = T.scene, R = T.root, av = sc.onBeforeRender, ap = sc.onAfterRender, os = null, garde = [], fixe = null;
-    sc.onBeforeRender = function () {
-      garde = [];
-      if (M.tient > 0.001) {
-        if (!os) os = [0, 1].map(function (c) { return ['os_bras', 'os_avant', 'os_main'].map(function (n) { return R.getObjectByName(n + c); }); });
-        var V = T.THREE.Vector3, Qn = T.THREE.Quaternion, q = new Qn(), w = doux(M.tient);
-        if (!fixe) fixe = os.map(function (l) { return l.map(function (b) { return b && b.quaternion.clone(); }); });   /* pose des bras à l'arrêt, prise avant de tirer : le balancement de la marche ne passe plus */
-        var SP = window.__p3d.S, pris = [!!(SP.dou && SP.dou.on), !!(SP.tet && SP.tet.on)];   /* la main qui tient la tétine (1) ou le doudou (0) les garde, l'autre tire seule (les deux bras tendus : la main de la tétine partait sur le front) */
-        os.forEach(function (l, c) { if (pris[c]) return; l.forEach(function (b, i) { if (b) { garde.push([b, b.quaternion.clone()]); b.quaternion.slerp(fixe[c][i], w); } }); });
-        os.forEach(function (l, c) { if (pris[c]) return; var sg = c ? 1 : -1; l.forEach(function (b, i) { if (!b) return;
-          [[new V(1, 0, 0), -[TIENT.bras, TIENT.avant, TIENT.main][i]], [new V(0, 1, 0), i ? 0 : -sg * TIENT.dedans]].forEach(function (a) { if (!a[1]) return; b.parent.getWorldQuaternion(q).invert(); b.quaternion.premultiply(new Qn().setFromAxisAngle(a[0].applyQuaternion(q), a[1] * w)); }); }); });
-      }
-      else fixe = null;
-      av.apply(this, arguments);
-    };
-    sc.onAfterRender = function () { garde.forEach(function (g) { g[0].quaternion.copy(g[1]); }); garde = []; ap.apply(this, arguments); };
-  }
+  var ROULE = -0.2;
+  /* mains posées sur le pouf : M.tient (0 à 1) donné à la patate (vue3.tient, prisesMaj de js/app-patate3d.js). Avant, les bras étaient tournés ici juste avant le dessin : perdu dès que le salon refaisait son branchement, elle balançait les bras */
   function tenir(oui) { var t = 0; return function (dt) { t += dt; M.mar *= 0.8; M.tient = Math.max(0, Math.min(1, oui ? t / 0.35 : 1 - t / 0.3)); if (t > (oui ? 0.5 : 0.32)) { M.tient = oui ? 1 : 0; M.mar = 0; return true; } }; }
   function fait(f) { return function () { f(); return true; }; }
   function suite() {   /* appelé quand elle a fini : ce qu'on lui a demandé entre-temps */
@@ -357,7 +338,7 @@
   function ouvrir(avec3d) {   /* elle arrive du salon, par la gauche */
     ici = true; trois = avec3d; ouvert = false; cp.classList.remove('k2ouvert'); X.ouvrir(); slot.style.opacity = 1; $('k2').style.transition = 'none'; cadrer(); $('k2').getBoundingClientRect(); $('k2').style.transition = '';
     M.s = M.h = M.roule = M.tient = 0; M.sq = 1; loin = false; sur = voulu = enJeu = null; bout(); P.X = PF[0]; P.Z = PF[1]; placerPouf(); G.c = G.v = 0; portillon(); M.X = GAUCHE[0]; M.Z = GAUCHE[1]; M.cap = Math.PI / 2; M.mar = 0; M.pas = 0; der = 0;
-    if (trois) { yamP3d.assise(false, true); yamP3d.salon(vue3); brancher(); }
+    if (trois) { yamP3d.assise(false, true); yamP3d.salon(vue3); }
     Q = [marcher(CENTRE[0], CENTRE[1]), face(0)]; dessiner(); lancer();
   }
   function fermer() { if (!ici) return; modifier(false); ici = false; X.fermer(); Q = []; cancelAnimationFrame(raf); raf = 0; if (trois) { yamP3d.salon(null); yamP3d.assise(false, true); } }
