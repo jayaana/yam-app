@@ -201,7 +201,7 @@
   var OB = [['kDroite', TA[1] + 80], ['kHaute', CH.z], ['kTablette', CH.z - 24], ['kPorte', CH.z], ['kGauche', LG[1]], ['kTable', TA[1]], ['kPouf', 0]], ordre = '';
   function ranger() {
     var o = OB.map(function (e) { var z = e[0] === 'kPouf' ? P.Z : e[1], n = enJeu && M.s > 0.45 ? SIEGES[enJeu].id : ''; return e[0] === n ? 0 : e[0] === 'kPorte' && n === 'kHaute' ? (M.s > 0.98 ? 1 : 0) : e[0] === 'kTablette' ? (n === 'kHaute' ? 1 : 0) : z < M.Z - 3 ? 1 : 0; }), c = o.join('');
-    if (c === ordre) return; ordre = c; OB.forEach(function (e, i) { $(o[i] ? 'kObjD' : 'kObjF').appendChild($(e[0])); });
+    if (c === ordre) return; ordre = c; OB.forEach(function (e, i) { var s = $('c' + e[0]); s.style.zIndex = (o[i] ? 14 : 2) + i; s.classList.toggle('av', !!o[i]); });   /* seul l'ordre des couches change : un meuble retiré puis remis dans la page clignote sur iPhone */
   }
   /* accoudoir de la chaise bébé : un portillon accroché au dossier. G.c = ouverture (0 fermé, 1 ouvert), G.v = voulue */
   var G = { c: 0, v: 0, max: 1.62 };
@@ -225,13 +225,12 @@
   function dessiner() {
     var p = pr(M.X, M.h + 2 * (1 - M.s), M.Z), k = 0.53 * KO * ech(M.Z), f = Math.max(0, 1 - M.h / 34) * (1 - M.s);
     slot.style.transform = 'translate(' + p[0].toFixed(2) + 'px,' + (p[1] - 1 + 10 * M.s - (194 - 18 * M.s - (BAS + 12 * Math.abs(M.roule)) * (1 - M.s)) * k).toFixed(2) + 'px) scale(' + k.toFixed(4) + ')';
-    $('kOmbre').innerHTML = f > 0.02 ? solOmbre(k, f) : enJeu === 'pouf' && M.s > 0.8 ? '<g opacity="' + (5 * M.s - 4).toFixed(2) + '">' + [[27, 0.3], [22, 0.45]].map(function (n) { return pa(ch(cercle(M.X, M.Z + 4, n[0], 29 * KO * PK)), 'url(#kOmb)', ' opacity="' + n[1] + '"'); }).join('') + '</g>' : '';
+    var g0 = pr(M.X, 0, M.Z), si = Math.sin(M.cap), O = $('kOmbre').style;   /* ombre au sol, comme au salon : une tache nette sous les pieds, une plus large autour ; déplacée sans rien redessiner */
+    O.transform = 'translate(' + (g0[0] + 7 * si * k).toFixed(2) + 'px,' + (g0[1] - 1.5 * k).toFixed(2) + 'px) scale(' + ((1 - 6 / 38 * Math.abs(si)) * k).toFixed(4) + ',' + k.toFixed(4) + ')'; O.opacity = f > 0.02 ? f.toFixed(3) : 0;
+    var op = enJeu === 'pouf' && M.s > 0.8 ? '<g opacity="' + (5 * M.s - 4).toFixed(2) + '">' + [[27, 0.3], [22, 0.45]].map(function (n) { return pa(ch(cercle(M.X, M.Z + 4, n[0], 29 * KO * PK)), 'url(#kOmb)', ' opacity="' + n[1] + '"'); }).join('') + '</g>' : ''; if (op !== opAv) { opAv = op; $('kOmbP').innerHTML = op; }
     vue3.penche = 0.1 + (enJeu && SIEGES[enJeu].pe ? (SIEGES[enJeu].pe - 0.1) * M.s : 0); vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.roule = M.roule; vue3.bouge = !!Q.length && !Q[0].calme; ranger();
   }
-  function solOmbre(k, f) {   /* même ombre que dans le salon : une tache nette au contact des pieds, une plus large et légère autour */
-    var g = pr(M.X, 0, M.Z), x = g[0] + 7 * Math.sin(M.cap) * k, a = 38 - 6 * Math.abs(Math.sin(M.cap));
-    return [[1.4, 0.26], [1, 0.5]].map(function (n) { return '<ellipse cx="' + x.toFixed(1) + '" cy="' + (g[1] - 1.5 * k).toFixed(1) + '" rx="' + (a * n[0] * k).toFixed(1) + '" ry="' + (12 * n[0] * k).toFixed(1) + '" fill="url(#kOmb)" opacity="' + (n[1] * f).toFixed(2) + '"/>'; }).join('');
-  }
+  var opAv = '';
   function doux(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   function ecart(a, b) { var d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; }
   function tourner(c, dt) { var d = ecart(M.cap, c), m = 7 * dt, r = Math.max(-m, Math.min(m, d * (1 - Math.exp(-dt * 8)))); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
@@ -320,7 +319,7 @@
   function remettre() { loin = false; Q = []; cancelAnimationFrame(raf); raf = 0; der = 0; sur = voulu = enJeu = null; bout(); M.s = M.h = M.roule = M.tient = M.mar = 0; M.sq = 1; M.X = CENTRE[0]; M.Z = CENTRE[1]; M.cap = 0; P.X = PF[0]; P.Z = PF[1]; placerPouf(); G.c = G.v = 0; portillon(); if (trois) yamP3d.assise(false, true); dessiner(); }   /* mode Modifier : tout le monde à sa place */
   function monter(el, traits) {   /* traits : ventre qui gargouille */
     cp = el; var d = document.createElement('div'); d.id = 'k2'; d.className = 'mzl-scene';
-    d.innerHTML = svg('kFond', 0, lesDefs0 + fond) + '<div class="mzl-slot" id="k2Slot" style="left:0;top:0;transform-origin:50% 0;z-index:3">' + traits + '</div>' + svg('kDevant', 4, devant);
+    d.innerHTML = svg('kFond', 0, lesDefs0 + fond) + couches + '<div class="mzl-slot" id="k2Slot" style="left:0;top:0;transform-origin:50% 0;z-index:13">' + traits + '</div>' + svg('kDevant', 21, devant);
     cp.insertBefore(d, cp.firstChild);
     cp.insertAdjacentHTML('beforeend', '<button type="button" id="kPeindre" class="kRond" aria-label="Couleur des murs"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="4" width="18" height="8" rx="2.600" fill="#f08c7a"/><path d="M5.800 6.500h9" stroke="#fff" stroke-width="1.800" stroke-linecap="round" opacity=".6"/><path d="M21 8h2.500q1.500 0 1.500 1.500V14q0 1.500-1.500 1.500H14V18" fill="none" stroke="#d4306f" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/><rect x="11.800" y="17.500" width="4.400" height="8" rx="2.100" fill="#a8653f"/></svg></button><div id="kTeintes">' + MURS.map(function (m, i) { return '<button type="button" class="sTeinte' + (i ? '' : ' on') + '" data-t="' + i + '" style="background:' + m[1] + '" aria-label="' + m[0] + '"></button>'; }).join('') + '</div>');
     cp.insertAdjacentHTML('beforeend', '<button type="button" id="kLever" class="kRond" aria-label="Se lever"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 12.500V3.500M11.800 7.500L16 3.300l4.200 4.200" fill="none" stroke="#d4306f" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.500 19v-2.500a3 3 0 0 1 3-3h1M23.500 19v-2.500a3 3 0 0 0-3-3h-1" fill="none" stroke="#e8806f" stroke-width="2.800" stroke-linecap="round"/><path d="M4 19.500a2.700 2.700 0 0 1 5.400 0V21h13.200v-1.500a2.700 2.700 0 0 1 5.400 0V25a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#f08c7a"/><path d="M8 27v2M24 27v2" stroke="#a8653f" stroke-width="2.600" stroke-linecap="round"/></svg></button><button type="button" id="kFermer" class="kRond" aria-label="Fermer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4306f" stroke-width="3.200" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'); slot = $('k2Slot');
@@ -341,7 +340,15 @@
     X.monter(cp);
   }
   function modifier(o) { if (edite === o) return; edite = o; cp.classList.toggle('k2edite', o); cp.classList.remove('k2peint'); if (o) { if (ouvert) menu(false); if (voulu) X.dire(null); remettre(); } E.editer(o); X.edite(o); }
-  var fond = piece() + [fenetre(), tasses(), bocaux(), tableau(), four(), lampe(), tapis()].map(habille).join('') + '<g id="kObjF">' + coin().join('') + '<g id="kPorte"><image id="kBarre" href="assets/cuisine-da/bebe-barre.webp" width="306" height="32"/><image id="kPoteau" href="assets/cuisine-da/bebe-poteau.webp" width="46" height="140"/></g>' + habille(pouf()) + '</g><g id="kNuit"></g><g id="kOmbre"></g>', devant = '<g id="kObjD"></g><g id="kVides"></g><g id="kVol"></g>', lesDefs0 = lesDefs();
+  /* une couche par meuble : elle ne quitte jamais la page. 0 pièce, 1 four, 2-8 meubles derrière elle, 9 nuit, 10 feu, 11 ombres, 12 ménage, 13 la patate, 14-20 meubles devant elle, 21 plats et repères */
+  function couche(id, z, y0, y1, t) { return '<svg id="' + id + '" class="kC" width="513" height="' + (y1 - y0) + '" viewBox="-60 ' + y0 + ' 513 ' + (y1 - y0) + '" style="left:-60px;top:' + y0 + 'px;z-index:' + z + '">' + t + '</svg>'; }
+  function meubles() {
+    var L = {}; coin().concat(habille(pouf()), '<g id="kPorte"><image id="kBarre" href="assets/cuisine-da/bebe-barre.webp" width="306" height="32"/><image id="kPoteau" href="assets/cuisine-da/bebe-poteau.webp" width="46" height="140"/></g>').forEach(function (g) { L[/<g id="(\w+)"/.exec(g)[1]] = g; });
+    return OB.map(function (e, i) { var b = DA[e[0]] || DA.kHaute; return couche('c' + e[0], 2 + i, Math.floor(b[2] - 75), Math.ceil(b[2] + b[4] + 40), L[e[0]]); }).join('');
+  }
+  var fond = piece() + [fenetre(), tasses(), bocaux(), tableau(), lampe(), tapis()].map(habille).join(''), devant = '<g id="kVides"></g><g id="kVol"></g>',
+    couches = couche('cFour', 1, 210, 450, habille(four())) + meubles() + '<svg id="kNuit" width="1193" height="1200" viewBox="-400 -200 1193 1200" style="left:-400px;top:-200px;z-index:9"></svg><div class="kFeu"></div>' +
+      '<svg id="kOmbre" class="kC" width="120" height="40" viewBox="-60 -20 120 40" style="left:-60px;top:-20px;z-index:11"><ellipse rx="53.200" ry="16.800" fill="url(#kOmb)" opacity=".26"/><ellipse rx="38" ry="12" fill="url(#kOmb)" opacity=".5"/></svg>' + couche('kOmbP', 11, 480, 760, ''), lesDefs0 = lesDefs();   /* en dernier : les dessins ci-dessus remplissent les couleurs */
   function ouvrir(avec3d) {   /* elle arrive du salon, par la gauche */
     ici = true; trois = avec3d; ouvert = false; cp.classList.remove('k2ouvert'); X.ouvrir(); slot.style.opacity = 1; $('k2').style.transition = 'none'; cadrer(); $('k2').getBoundingClientRect(); $('k2').style.transition = '';
     M.s = M.h = M.roule = M.tient = 0; M.sq = 1; loin = false; sur = voulu = enJeu = null; bout(); P.X = PF[0]; P.Z = PF[1]; placerPouf(); G.c = G.v = 0; portillon(); M.X = GAUCHE[0]; M.Z = GAUCHE[1]; M.cap = Math.PI / 2; M.mar = 0; M.pas = 0; der = 0;
@@ -373,6 +380,10 @@
   var PI = { fenetre: ['fenetre', ['kFenetre']], lampe: ['lampe', ['kLampe']], cadre: ['cadre', ['kTableau']], tasses: ['tasses', ['kTasses']], bocaux: ['bocaux', ['kBocaux']], biscuits: ['biscuits', ['kBiscuits']], vase: ['vase', ['kVase']], plan: ['plan', ['kFour']], pouf: ['pouf', ['kPouf']],
     table: ['repas', ['kTable', 'kGauche', 'kDroite']] /* les deux chaises vont toujours avec la table */, bebe: ['repas', ['kHaute', 'kTablette', 'kPorte']], tapis: [null, ['kTapis']] };
   var ote = {};
+  var charge = null;
+  window.yamCuisinePiece.precharger = function () {   /* dès l'entrée dans la maison : les images sont prêtes avant d'ouvrir la cuisine */
+    if (charge) return; charge = Object.keys(DA).map(function (k) { return DA[k][0]; }).concat('fenetre-nuit', 'lumiere', 'aura-four', 'bebe-barre', 'bebe-poteau').map(function (n) { var i = new Image(); i.src = 'assets/cuisine-da/' + n + '.webp'; if (i.decode) i.decode().catch(function () {}); return i; });
+  };
   /* ---------- commun au couple : table patate_meubles, lignes cui2-* (ignorées par l'ancienne cuisine et par le salon) ----------
      p : places ; o : objets retirés ; m : couleur du mur ; f : four (plat, état, fin de cuisson) ; a : assise et minute où on l'a demandée */
   var LET = { fenetre: 'F', lampe: 'L', cadre: 'C', tasses: 'T', bocaux: 'B', biscuits: 'G', vase: 'V', plan: 'P', repas: 'R', pouf: 'O', table: 'R', bebe: 'H', tapis: 'S' }, vuAssis = '';
@@ -423,12 +434,11 @@
   var cote = '1,1';   /* elle ne revient au milieu que si la table, le plan ou le pouf changent de côté */
   /* nuit : la pièce est sombre, la lampe éclaire là où elle est posée ; lampe et fenêtre redessinées au-dessus du voile */
   function nuitHtml() {   /* obscurité avec un cône découpé sous la lampe : assets/cuisine-da/lumiere.webp (outils-patate/lumieres.py) */
-    return '<radialGradient id="kN3" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9d45" stop-opacity=".7"/><stop offset=".45" stop-color="#ff9d45" stop-opacity=".26"/><stop offset="1" stop-color="#ff9d45" stop-opacity="0"/></radialGradient>' +
-      '<image class="kLum" href="assets/cuisine-da/lumiere.webp" y="-200" width="1602" height="1200" preserveAspectRatio="none"/><rect class="kNoir" x="-400" y="-200" width="1193" height="1200" fill="#1f1315" opacity=".66"/><rect class="kFeu" x="-400" y="-200" width="1193" height="1200" fill="url(#kN3)"/><use href="#kFenetre"/><use href="#kLampe"/>';
+    return '<image class="kLum" href="assets/cuisine-da/lumiere.webp" y="-200" width="1602" height="1200" preserveAspectRatio="none"/><rect class="kNoir" x="-400" y="-200" width="1193" height="1200" fill="#1f1315" opacity=".66"/><use href="#kFenetre"/><use href="#kLampe"/>';
   }
   function clarte(x, y) { if (!la('lampe')) return 0.42; var t = (y - 205) / 585, u = (Math.abs(x - RANGS.haut[ou('lampe')][0]) / (80 + 195 * t) - 0.3) / 0.98; u = Math.max(0, Math.min(1, u)); return 1 - 0.56 * u * u * (3 - 2 * u); }   /* même cône, pour les meubles dessinés devant elle */
   function eclairer() {
-    if (!$('kN3')) return; var g = $('kN3'), m = miroir(); page.classList.toggle('k2noir', !la('lampe')); document.querySelector('.kLum').setAttribute('x', RANGS.haut[ou('lampe')][0] - 800); g.setAttribute('cx', m ? 329.4 : 63.6); g.setAttribute('cy', 368); g.setAttribute('r', 120);
+    if (!document.querySelector('.kLum')) return; var m = miroir(); page.classList.toggle('k2noir', !la('lampe')); document.querySelector('.kLum').setAttribute('x', RANGS.haut[ou('lampe')][0] - 800); document.querySelector('.kFeu').style.left = (m ? 329.4 : 63.6) - 120 + 'px';
     [['kDroite', 235, 430], ['kHaute', 330, 440], ['kTablette', 300, 420], ['kPorte', 290, 430], ['kGauche', 160, 460], ['kTable', 239, 460], ['kPouf', 0, 590]].forEach(function (a) { var x = a[0] === 'kPouf' ? RANGS.pouf[ou('pouf')][0] : m ? 393 - a[1] : a[1]; $(a[0]).style.setProperty('--lum', clarte(x, a[2]).toFixed(2)); });
   }
   function img(h, b) { return '<image href="' + h + '" x="' + b[0].toFixed(2) + '" y="' + b[1].toFixed(2) + '" width="' + b[2].toFixed(2) + '" height="' + b[3].toFixed(2) + '"/>'; }
@@ -605,7 +615,7 @@
     F.mange = false; if (!T || !$('kPlatV') || F.occupe) return; E.nourrir(T.don ? 'bouillie' : T.id, T.don);
   }
   window.yamCuisinePiece.manger = function (fin) {   /* repas accepté : le plat va à sa bouche, trois bouchées */
-    var i = $('kPlatV'), W = $('kVol'), don = T && T.don; if (!i || !T) { fin(); return; } var A = pose(T.a); F.occupe = true; W.appendChild(i); enlever(); if (window.yamP3d && yamP3d.manger) yamP3d.manger(); var B = K.bouche(), t = [[0, 0, 46], [0.28, 1, 46], [0.45, 1, 38], [0.55, 1, 40], [0.67, 1, 26], [0.76, 1, 28], [0.88, 1, 14], [1, 1, 2]];
+    var i = $('kPlatV'), W = $('kVol'), don = T && T.don; if (!i || !T) { fin(); return; } var A = pose(T.a); F.occupe = true; var ap = $('kPlat'), im2 = i.cloneNode(); ap.removeAttribute('id'); i.removeAttribute('id'); T = null; W.appendChild(im2); i = im2; setTimeout(function () { ap.remove(); }, 80);   /* copie posée avant de retirer l'original : pas de clignotement */ if (window.yamP3d && yamP3d.manger) yamP3d.manger(); var B = K.bouche(), t = [[0, 0, 46], [0.28, 1, 46], [0.45, 1, 38], [0.55, 1, 40], [0.67, 1, 26], [0.76, 1, 28], [0.88, 1, 14], [1, 1, 2]];
     anime(1700, function (u) { var n = 1; while (n < t.length - 1 && t[n][0] < u) n++; var a = t[n - 1], b = t[n], e = doux((u - a[0]) / (b[0] - a[0])), m = a[1] + (b[1] - a[1]) * e, l = a[2] + (b[2] - a[2]) * e; i.setAttribute('width', l); i.setAttribute('height', l); i.setAttribute('x', -l / 2); i.setAttribute('y', -l); i.setAttribute('transform', 'translate(' + (A[0] + (B[0] - A[0]) * m).toFixed(2) + ' ' + (A[1] + (B[1] + l / 2 - A[1]) * m).toFixed(2) + ')'); }, function () { W.innerHTML = ''; F.occupe = false; if (don) { F.don = null; direFour('m'); F.e = hier() ? 'libre' : 'fini'; four.etat(); } etoiles(B, 10); fin(); });
   };
 

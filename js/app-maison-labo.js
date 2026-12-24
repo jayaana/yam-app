@@ -113,6 +113,7 @@
     var hd = $('yamMainHeader');
     if (hd) page.style.setProperty('--mzl-top', Math.round(hd.getBoundingClientRect().bottom) + 'px');
     page.classList.add('active'); view = '';
+    if (window.yamCuisinePiece) window.yamCuisinePiece.precharger();
     show('salon');
   }
   function fermer() {
