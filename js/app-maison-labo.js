@@ -97,14 +97,14 @@
       return;
     }
     if (window.yamCuisine) window.yamCuisine.fermer();
-    view = v;
+    var deCuisine = view === 'cuisine'; view = v;
     onglet(v);
     $('mzlScene').style.display = v === 'salon' ? 'block' : 'none';
     $('mzlApercu').style.display = v === 'apercu' ? 'flex' : 'none';
     var d3 = v === 'salon' && !!placer3d && !!placer3d($('mzlSlotS'));
     if (d3) { if (pat.parentNode) pat.parentNode.removeChild(pat); }   /* salon : la vraie patate 3D ; la dessinée reste en secours et pour l'Aperçu */
     else $(v === 'salon' ? 'mzlSlotS' : 'mzlSlotA').appendChild(pat);
-    if (v === 'salon') window.yamSalon.entrer(d3); else window.yamSalon.sortir();
+    if (v === 'salon') window.yamSalon.entrer(d3, deCuisine); else window.yamSalon.sortir();
     if (window.yamCuisine) window.yamCuisine.veiller(v === 'salon' ? $('mzlSlotS') : null);   /* ventre qui gargouille au salon */
     applyAnim(); fit();
   }
@@ -112,7 +112,7 @@
     build(); apresFermer = cb || null; placer3d = p3d || null;
     var hd = $('yamMainHeader');
     if (hd) page.style.setProperty('--mzl-top', Math.round(hd.getBoundingClientRect().bottom) + 'px');
-    page.classList.add('active');
+    page.classList.add('active'); view = '';
     show('salon');
   }
   function fermer() {

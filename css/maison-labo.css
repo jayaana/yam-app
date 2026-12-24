@@ -19,33 +19,40 @@
 .mzl-scene{position:absolute;left:0;top:0;width:393px;height:793px;transform-origin:0 0;overflow:visible}
 /* décor du salon (js/app-salon.js) */
 .mzl-page{--sl-mur:#ffd6d2;--sl-raie:#ffcbc7;--sl-pan:#fff0eb;--sl-clair:#fff;--sl-creux:#efc6be;--sl-plinthe:#ffe3db;--sl-bois0:#e8b98c;--sl-bois1:#e4b384;--sl-bois2:#ecc096;--sl-bois3:#e0ad7d;--sl-joint:#cf9a6e}
-html[data-theme="dark"] .mzl-page,.mzl-page.cui-sombre{--sl-mur:#3a2d34;--sl-raie:#40323a;--sl-pan:#4b3b42;--sl-clair:#5d4951;--sl-creux:#392b31;--sl-plinthe:#5e4048;--sl-bois0:#33272b;--sl-bois1:#2e2327;--sl-bois2:#382b2f;--sl-bois3:#2a2024;--sl-joint:#1d1618}
+/* couleur des murs choisie (data-mur, js/app-salon.js) : 2 rose, 3 crème, 4 vert doux, sans rayures */
+.mzl-page[data-mur="2"]{--sl-mur:#ffcbc7;--sl-raie:#ffcbc7}.mzl-page[data-mur="3"]{--sl-mur:#fde8d6;--sl-raie:#fde8d6}.mzl-page[data-mur="4"]{--sl-mur:#d3e4d0;--sl-raie:#d3e4d0}
 html[data-theme] .mzl-page.mzl-salon,html[data-theme] .mzl-page.mzl-salon.cui-sombre,.mzl-page.mzl-salon{--mzl-wall:var(--sl-mur);--mzl-floor:var(--sl-bois1)}
+html[data-theme="dark"] .mzl-page.mzl-salon,html[data-theme] .mzl-page.mzl-salon.cui-sombre{--mzl-wall:#3a2d34;--mzl-floor:#2a2024}/* la nuit, les murs gardent leur couleur : c'est assets/salon/lumiere.webp qui assombrit (outils-patate/lumieres.py) */
 .sl-mur{fill:var(--sl-mur)}.sl-raie{fill:var(--sl-raie)}.sl-pan{fill:var(--sl-pan)}.sl-clair{fill:var(--sl-clair)}.sl-plinthe{fill:var(--sl-plinthe)}.sl-joint{fill:var(--sl-joint)}
 html[data-theme="dark"] .sl-soleil,.cui-sombre .sl-soleil{display:none}
 .sl-creux{fill:none;stroke:var(--sl-creux);stroke-width:1.6;stroke-linejoin:round}
 #slDecor,#slDevant{position:absolute;left:-400px;top:-200px;pointer-events:none}
 /* nuit : les objets s'assombrissent (voile), les petites lampes restent allumées */
-.sl-voile{display:none;fill:#1c1016;opacity:.36}.sl-lampes{display:none}
+.sl-voile{display:none}.sl-lampes{display:none}
 html[data-theme="dark"] :is(.sl-voile,.sl-lampes),.cui-sombre :is(.sl-voile,.sl-lampes){display:block}
-html[data-theme="dark"] #slDevant,.cui-sombre #slDevant{filter:brightness(.68)}
-.sp{animation:sNage 9s ease-in-out infinite}
+:is(html[data-theme="dark"],.cui-sombre) :is(#jCubes,#jOurs,#jAnneaux){filter:brightness(.7)}:is(html[data-theme="dark"],.cui-sombre) #jBallon{filter:brightness(.93)}
+.sp{animation:sNage 9s ease-in-out infinite}.spB{animation:sBerce 3s ease-in-out infinite alternate}.spQ{animation:sQueue .42s ease-in-out infinite alternate}@keyframes sBerce{from{transform:translateY(-1.6px)}to{transform:translateY(1.6px)}}@keyframes sQueue{to{transform:scaleX(.66)}}
 @keyframes sNage{0%,100%{transform:translateX(0) scaleX(1)}46%{transform:translateX(var(--l)) scaleX(1)}50%{transform:translateX(var(--l)) scaleX(-1)}96%{transform:translateX(0) scaleX(-1)}}
 #sArro,#sFeuil,#gCanape>image,#gJouets>*{transform-box:fill-box;transform-origin:50% 100%}#sArro{transform-origin:50% 50%}
 .sHalo{pointer-events:none;animation:sHal 1.5s ease-in-out infinite}
-@keyframes sHal{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes sHal{0%,100%{opacity:.35}50%{opacity:.9}}.sAura{animation-name:sAur;animation-duration:1.8s}.zoome .sAura{animation-name:sAurZ}@keyframes sAurZ{0%,100%{opacity:.25}50%{opacity:.65}}@keyframes sAur{0%,100%{opacity:.4}50%{opacity:1}}
 /* vues : la scène se déplace, l'entête s'efface */
 .mzl-page{--s-haut:calc(var(--mzl-top,54px) + 8px);--s-bas:calc(14px + max(34px,env(safe-area-inset-bottom)))}
 #mzlScene.anime{transition:transform .55s cubic-bezier(.3,.8,.3,1)}
 .zoome .mzl-top{visibility:hidden}.jeux #cuiSalon{display:none}
 #sLoupe,#sRetour,#sLever,#sJouer,.sMod{-webkit-tap-highlight-color:transparent;cursor:pointer;margin:0}
-.mzl-page:not(.mzl-salon) :is(#sLoupe,#sRetour,#sLever,#sJouer,#sMods,#sPts,#jx){display:none}
+.mzl-page:not(.mzl-salon) :is(#sLoupe,#sRetour,#sLever,#sJouer,#sPeindre,#sTeintes,#sMods,#sPts,#jx){display:none}
 #sLoupe{position:absolute;left:14px;top:var(--s-haut);z-index:8;width:48px;height:48px;border:0;border-radius:50%;padding:0;background:#fff;color:#d4306f;box-shadow:0 3px 10px rgba(110,55,40,.22);display:grid;place-items:center;opacity:0;transform:scale(.4);visibility:hidden;transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1),visibility 0s .2s}
 .zoome #sLoupe{opacity:1;transform:none;visibility:visible;transition-delay:.25s,.25s,0s}.jeux #sLoupe{display:none}
 #sRetour{position:absolute;left:14px;top:var(--s-haut);z-index:8;width:44px;height:44px;box-sizing:border-box;padding:0;border-radius:50%;background:#fff;color:#5a2a35;border:2px solid #f3b6bd;display:none;place-items:center}.jeux #sRetour{display:grid}
 #sLoupe:active,#sRetour:active{background:#ffe9e2}
 #sLever{position:absolute;left:16px;bottom:var(--s-bas);z-index:7;width:50px;height:50px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(110,55,40,.25);display:grid;place-items:center}
 #sJouer{position:absolute;right:16px;bottom:var(--s-bas);z-index:7;height:50px;display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;border:3px solid #fff;border-radius:25px;background:#d4306f;color:#fff;font:600 18px/1 'Fredoka',system-ui,sans-serif;box-shadow:0 3px 10px rgba(110,55,40,.25)}#sJouer svg{width:28px;height:21px}
+#sPeindre{position:absolute;right:16px;bottom:var(--s-bas);z-index:7;width:50px;height:50px;margin:0;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(110,55,40,.25);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#sTeintes{position:absolute;right:76px;bottom:var(--s-bas);z-index:7;height:50px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:25px;background:#fff;box-shadow:0 3px 10px rgba(110,55,40,.25)}
+.sTeinte{width:36px;height:36px;margin:0;padding:0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1.500px #e9d3ca;cursor:pointer;-webkit-tap-highlight-color:transparent}.sTeinte.on{box-shadow:0 0 0 3px #d4306f}
+.sTeinte[data-mur="1"]{background:repeating-linear-gradient(90deg,#ffe0dc 0 5px,#ffb9b4 5px 10px)}.sTeinte[data-mur="2"]{background:#ffcbc7}.sTeinte[data-mur="3"]{background:#fde8d6}.sTeinte[data-mur="4"]{background:#d3e4d0}
+#sPeindre[hidden],#sTeintes[hidden]{display:none}#sPeindre:active{transform:scale(.94)}
 #sLever[hidden],#sJouer[hidden],#sPts[hidden]{display:none}#sLever:active,#sJouer:active{transform:scale(.94)}
 #sMods{position:absolute;right:14px;top:var(--mzl-top,54px);z-index:8;display:flex;gap:8px}
 .sMod{width:52px;height:52px;padding:6px;box-sizing:border-box;border:3px solid transparent;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(110,55,40,.22)}.sMod.on{border-color:#d4306f}.sMod img{max-width:36px;max-height:36px;display:block}
@@ -66,7 +73,7 @@ html[data-theme="dark"] #jx,.cui-sombre #jx{--jf:43,33,37;--jt:#ffb3c6;--jc:#554
 #jx .jx-a{position:absolute;left:0;right:0;top:-44px;display:flex;justify-content:center}#jx .jx-a svg{height:122px;overflow:visible}
 #jx b{position:relative;font:400 21px/24px 'Lilita One',sans-serif;-webkit-text-stroke:5px #fff;paint-order:stroke fill;white-space:nowrap;margin-bottom:9px}
 #jx .jx-b{width:100%;height:46px;margin:0;border-radius:17px;border:3px solid #fff;box-sizing:border-box;padding:0;background:#fff8;color:#7a4a40;font:400 18px/40px 'Lilita One',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}#jx .jx-b:active{transform:scale(.96)}
-@media (prefers-reduced-motion:reduce){.sp{animation:none}#mzlScene.anime,#jx{transition:none}}
+@media (prefers-reduced-motion:reduce){.sp,.spB,.spQ{animation:none}#mzlScene.anime,#jx{transition:none}}
 .mzl-scene .mzl-slot{position:absolute;left:50%;top:410px;width:170px;height:194px;margin-left:-85px}
 .mzl-patwrap,.mzl-pat{display:block;width:100%;height:100%}
 .mzl-slot #p3dCanvas{margin-top:-112px;transform:scale(1.22);transform-origin:50% 198.5px}   /* patate 3D du salon : même hauteur et mêmes pieds que la dessinée (198,5 px = bas des pieds dans le canvas) */
@@ -138,3 +145,10 @@ html[data-theme="dark"] .mzl-sw,html[data-theme="dark"] .mzl-sk{border-color:#37
 .mzl-nodet .dtP{opacity:0}
 
 html[data-theme="dark"] .mzl-col{background:rgba(255,255,255,.08)}
+/* plante : état des feuilles, bulle « goutte », bouton */
+#sFeuil image{opacity:0;transition:opacity .4s ease .15s}#sFeuil image.la{opacity:1;transition:opacity .35s ease}
+#sSoif,#sFaim{pointer-events:none}.sBul{transform-box:fill-box;transform-origin:50% 100%;animation:sSoif 1.8s ease-in-out infinite}@keyframes sSoif{0%,100%{transform:none}50%{transform:translateY(-3px) scale(1.06)}}
+#sSoin{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--s-bas);z-index:7;height:54px;display:flex;align-items:center;gap:10px;padding:0 26px 0 22px;margin:0;border:3px solid #fff;border-radius:27px;background:#3a9fc4;color:#fff;font:600 19px/1 'Fredoka',system-ui,sans-serif;box-shadow:0 3px 10px rgba(110,55,40,.25);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#sSoin.aq{background:#f9b233;color:#5a3300}#sSoin.aq .go,#sSoin:not(.aq) .po{display:none}
+.sDoigt{position:absolute;z-index:8;width:62px;height:62px;margin:0 0 0 -24px;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(70,35,25,.35));animation:sTape 1.1s ease-in-out infinite}.sDoigt svg{display:block;width:100%;height:100%}@keyframes sTape{0%,100%{transform:translate(5px,12px)}45%,60%{transform:translate(0,0) scale(.88)}}
+#sSoin:disabled{background:#f3e6db;color:#8a7266;cursor:default}#sSoin:not(:disabled):active{transform:translateX(-50%) scale(.95)}#sSoin[hidden],.mzl-page:not(.mzl-salon) #sSoin{display:none}

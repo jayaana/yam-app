@@ -736,7 +736,7 @@
       var rc = canvas.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
       if (!(rc.width > 0 && rc.bottom > 0 && rc.right > 0 && rc.top < H && rc.left < W)) return false;
       var e = document.elementFromPoint((Math.max(rc.left, 0) + Math.min(rc.right, W)) / 2, (Math.max(rc.top, 0) + Math.min(rc.bottom, H)) / 2), p = canvas.parentNode;
-      var cui = canvas.closest('#cuiPage');   /* cuisine : le décor est « au-dessus » pour le doigt, pas pour l'œil */
+      var cui = canvas.closest('#cuiPage,#cuaPage');   /* cuisine : le décor est « au-dessus » pour le doigt, pas pour l'œil */
       return !e || !p || p.contains(e) || e.contains(canvas) || !!(cui && cui.contains(e));
     }
     var neiOff = null;
@@ -1497,7 +1497,7 @@
       pos.needsUpdate = true;
     });
   }
-  function parle() { return !!document.querySelector('#cuiPage.parle'); }   /* bulle de la cuisine (js/app-cuisine.js) */
+  function parle() { return !!document.querySelector('#cuiPage.parle,#cuaPage.parle'); }   /* bulle de la cuisine (js/app-cuisine.js) */
   /* SUCCION (demande utilisateur) : tétine en bouche, elle monte et descend parfois un peu, comme un bébé qui tète. Seule la tétine bouge, la main reste. Par salves : n tétées de p s, puis pause ; amp : hauteur ; e : départ et arrêt en douceur. */
   var SUCC = { prem: [0.6, 1.2], n: [5, 7], p: 0.6, pause: [1.8, 2.8], amp: 0.006, e: 0.25 };
   function succion(X, dt) {

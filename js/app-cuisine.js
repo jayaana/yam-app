@@ -193,6 +193,7 @@
   function user() { return typeof yamGetUser === 'function' ? yamGetUser() : null; }
   function cid() { var u = user(); return u ? u.couple_id : null; }
   function q(s) { return el.querySelector(s); }
+  function piece() { return window.yamCuisinePiece || null; }   /* nouvelle pièce (js/app-cuisine-piece.js) : elle dessine tout ; l'ancien décor d'ici ne sert plus que sans elle */
   function toast(t) { if (window.showToast) window.showToast(t, 'soon', 2200); }
   function maintenant() { return Date.now() + decal; }
 
@@ -238,7 +239,7 @@
       .then(function (t) { return t ? JSON.parse(t) : null; });   /* fonction « void » (favoris) : réponse vide */
   }
   function charger() {
-    var c = cid(), va = assisV; if (!c) return;
+    var c = cid(), va = assisV, vp = pieceV; if (!c) return;
     var tz = null; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
     rpc('patate_etat', { p_fuseau: tz }).then(function (d) {
       var t = Date.parse(d.maintenant); decal = t - Date.now();
@@ -261,6 +262,10 @@
           if (PLACES[p] && MEUBLES[m]) poses[p] = m;
         });
         haut = hautRow || (inverse ? 'LHF' : 'FHL');
+        if (piece() && vp === pieceV && !pieceE) {   /* pas si on vient de changer quelque chose ici : l'enregistrement est en route */
+          var V = {}; rows.forEach(function (r) { var k = /^cui2-([a-z])$/.exec(r.place); if (k && r.meuble.indexOf(r.place + '-') === 0) V[k[1]] = r.meuble.slice(7); });
+          ecrire('piece', V); if (ouverte) piece().lire(V);
+        }
         if (va === assisV && !assisE) assisM = av;   /* pas si on vient de toucher une assise ici : l'enregistrement est en route */
         if (assis && poses[assis] !== assisN) asseoir(null, true);   /* son assise a été retirée ou déplacée par l'autre */
       }
@@ -268,6 +273,25 @@
       if (aVisiter) { aVisiter = false; visiter(); }
     }).catch(function (e) { console.warn('[cuisine]', e && e.message); if (ouverte) toast('Cuisine indisponible'); });
   }
+
+  /* nouvelle pièce : lignes « cui2-* » de patate_meubles, communes au couple, à côté des anciens meubles (jamais modifiés) */
+  var pieceV = 0, pieceE = 0;
+  function direPiece(k, v) {
+    var V = lire('piece') || {}; V[k] = String(v); ecrire('piece', V); pieceV++; pieceE++;
+    sb2Upsert('patate_meubles', { couple_id: cid(), place: 'cui2-' + k, meuble: 'cui2-' + k + '-' + v, updated_at: new Date().toISOString() })
+      .then(function (ok) { if (!ok) throw new Error('refus'); pieceE--; })
+      .catch(function () { pieceE--; toast('Changement non enregistré'); if (ouverte && !occupe) charger(); });
+  }
+  var MOTEUR = {   /* ce que la nouvelle pièce demande ici */
+    dire: direPiece, maintenant: maintenant, jour: jourDe,
+    occupe: function () { return occupe || !etat; },
+    menu: function () { return menu; }, fermerMenu: function () { menu = false; rendreBas(); },
+    paliers: function () { return !q('.cui-paliers').hidden; }, fermerPaliers: function () { paliers(false); },
+    bas: rendreBas, editer: function (oui) { menu = false; edition = oui; bulle(''); rendre(); },
+    ferme: function (id) { var d = platDe(id); if (!d) return true; if (ferme(d)) toast('Au niveau ' + d.niv); return ferme(d); },
+    choisir: function (id) { plat = id; rendreBas(); },
+    nourrir: function (id, offert) { plat = id; nourrir(offert); }
+  };
 
   /* ---------- passage du jour : XP, pièces et le bonjour de Yam (fonction patate_visite) ---------- */
   var aVisiter = false, passageT = null, passageFin = 0;
@@ -442,7 +466,7 @@
   function theme(m) { return /campagne/.test(m) ? 1 : /contemporain|corbeille/.test(m) ? 3 : MODERNE.indexOf(m) >= 0 ? 2 : 0; }
   function rangees(liste) { return liste.slice().sort(function (a, b) { return theme(a) - theme(b); }); }
   /* à la souris, les lignes se font défiler en les tirant ou à la molette (au doigt : défilement natif) */
-  var RANGS = '.cui-gr > div, .cui-liste, .cui-frise', defile = null;
+  var RANGS = '.cui-gr > div, .cui-liste, .cui-frise, #kListe', defile = null;
   function saisirRang(e) {
     var r = e.pointerType === 'mouse' && e.button === 0 && e.target.closest(RANGS);
     defile = r ? { r: r, x: e.clientX, y: e.clientY, s: r.scrollLeft, actif: false } : null;
@@ -597,6 +621,7 @@
     el.addEventListener('dragstart', function (e) { e.preventDefault(); });   /* souris : pas le glissement d'image du navigateur */
     suivreTheme();
     hote.appendChild(el);
+    if (piece()) { el.insertBefore(q('.cui-pense'), q('.cui-bulle')); piece().monter(el, MOTEUR, GARGOUILLIS); }
     window.addEventListener('resize', ajuster);
   }
 
@@ -714,6 +739,10 @@
   }
   function rendreScene() {
     if (g && g.actif) return;   /* on ne redessine pas sous le doigt */
+    if (piece()) {
+      var so = sombreIci(); el.classList.toggle('nuit', so); assortir(so);
+      affame(!!etat && !occupe && !edition && faim() < FAIM_BASSE); rendrePense(); return;
+    }
     var attente = [];
     function veut(m) { if (m && MEUBLES[m]) [MEUBLES[m].img, MEUBLES[m].nuit].forEach(function (n) { var u = n && IMG + n + '.webp'; if (u && !pret[u] && attente.indexOf(u) < 0) attente.push(u); }); }
     Object.keys(poses).forEach(function (pl) { veut(poses[pl]); });
@@ -811,6 +840,7 @@
   function penser(p) {   /* par moments seulement (5 s toutes les 30 s) ; le temps où Yam parle ne compte pas */
     p.hidden = penseN >= 10;
     if (!el.classList.contains('parle')) penseN = (penseN + 1) % 60;
+    suivre();
     penseT = setTimeout(penser, 500, p);
   }
   function rendrePense() {
@@ -862,7 +892,7 @@
 
   function rendreBas() {
     var bas = q('.cui-bas'), html = '', ouvert = !!q('.cui-grille');   /* déjà là : pas de nouvelle entrée (ça clignotait) */
-    if (!edition) {
+    if (!edition || piece()) {
       var f = Math.round(faim());
       /* ce que rapportera le plat choisi (gain : mêmes valeurs que patate_nourrir) ; rien au-dessus de 90, le repas serait refusé */
       var choix = platDe(plat);
@@ -930,6 +960,7 @@
     [].forEach.call(bas.querySelectorAll('[data-z]'), function (r) { places[r.className + r.getAttribute('data-z')] = r.scrollLeft; });
     bas.innerHTML = html;
     [].forEach.call(bas.querySelectorAll('[data-z]'), function (r) { r.scrollLeft = places[r.className + r.getAttribute('data-z')] || 0; });
+    if (piece()) piece().bas(bas);
   }
   function rendre() {
     if (!el || !ouverte || (g && g.actif)) return;
@@ -962,6 +993,7 @@
   }
   function ajuster() {   /* la scène garde les proportions des maquettes ; tout est placé depuis le haut (piège iOS) */
     if (!el || !ouverte) return;
+    if (piece()) { piece().cadrer(); placerBulle(); return; }
     var sb = parseFloat(getComputedStyle(el).paddingBottom) || 0;
     var w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
     var haut = h - sb - 160, k = Math.max(0.55, Math.min(w / W, (haut - 44) / 443, 1.4));   /* 205 (haut des objets) à 648 */
@@ -980,9 +1012,18 @@
   }
   /* 22 déc (demande utilisateur) : la bulle suit Yam assise (même décalage que son emplacement), sans sortir de l'écran ; la queue reste au-dessus de sa tête */
   var bulleDx = 0, bulleDy = 0;
+  /* nouvelle pièce : la bulle et la pensée suivent sa tête à chaque image, tant qu'elles sont là */
+  var suivi = 0;
+  function suivre() { if (piece() && !suivi) suivi = requestAnimationFrame(pasSuivi); }
+  function pasSuivi() {
+    suivi = 0; var p = q('.cui-pense'); if (!ouverte || (q('.cui-bulle').hidden && p.hidden)) return;
+    placerBulle(); suivre();
+  }
   function placerBulle() {
-    var b = q('.cui-bulle'), w = el.clientWidth, but = w / 2 + bulleDx * vue.k, m = b.offsetWidth / 2 + 8, x = Math.max(m, Math.min(w - m, but));
-    b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(vue.y + (448 + bulleDy) * vue.k) + 'px';
+    var tete = piece() && piece().tete(), b = q('.cui-bulle');
+    if (tete) { var p = q('.cui-pense'); p.style.transform = 'translate(' + Math.min(el.clientWidth - 92, tete[0]).toFixed(1) + 'px,' + tete[1].toFixed(1) + 'px)'; if (b.hidden) return; }
+    var w = el.clientWidth, but = tete ? tete[0] : w / 2 + bulleDx * vue.k, m = b.offsetWidth / 2 + 8, x = Math.max(m, Math.min(w - m, but));
+    b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(tete ? Math.max(b.offsetHeight + 70, tete[1] - 14) : vue.y + (448 + bulleDy) * vue.k) + 'px';
     b.style.setProperty('--queue', Math.round(but - x) + 'px');
   }
 
@@ -997,6 +1038,7 @@
   }
   function dans(p, b, m) { return p.x >= b.x - m && p.x <= b.x + b.w + m && p.y >= b.y - m && p.y <= b.y + b.h + m; }
   function prendre(e) {
+    if (piece()) return;
     if (g && g.actif) return;
     g = null; if (!edition || e.isPrimary === false) return;
     var t = e.target, c = t.closest ? t.closest('.cui-o, .cui-x, .cui-haut, .cui-bas') : null, m = null, p = point(e), pl, ici = null;
@@ -1113,8 +1155,8 @@
     s.style.transition = 'opacity .22s'; s.style.opacity = '0'; fondu(0);
     assisT = setTimeout(function () { fait(); s.style.opacity = '0'; void s.offsetWidth; s.style.opacity = '1'; fondu(1); assisT = setTimeout(function () { s.style.transition = ''; s.style.opacity = ''; }, 260); }, 240);
   }
-  function nourrir() {
-    if (assis !== assiseVue) { setTimeout(nourrir, 260); return; }   /* elle s'assoit ou se lève : attendre la fin du fondu ; assise, elle mange assise */
+  function nourrir(offert) {   /* offert : plat du jour du four (nouvelle pièce) */
+    if (assis !== assiseVue) { setTimeout(nourrir, 260, offert); return; }   /* elle s'assoit ou se lève : attendre la fin du fondu ; assise, elle mange assise */
     var d = platDe(plat);
     if (occupe || !etat || !d || ferme(d)) return;
     if (repu()) { bulle(phraseRepas('plein'), 2500); return; }
@@ -1130,9 +1172,9 @@
         else bulle(phraseRepas('plein'), 2500);
         return;
       }
-      manger(depart, function () {
-        occupe = false;
-        reagir(d, r.envie);
+      (piece() ? piece().manger : manger.bind(null, depart))(function () {
+        occupe = false; if (piece()) plat = null;
+        reagir(d, r.envie || offert);
         if (r.gagne > 0) gain(r.gagne, null, true);
         rendre(); setTimeout(charger, 2500);   /* XP, niveau et cadeau de pièces */
       });
@@ -1207,7 +1249,7 @@
     if (!el) return;
     if (t && !fete) { if (fetePrevue()) return; if (panneau2()) { enAttente = [t, duree]; veiller2(); return; } }
     var b = q('.cui-bulle'); clearTimeout(bulleT);
-    b.textContent = t; b.hidden = !t; if (t) placerBulle(); el.classList.toggle('parle', !!t);   /* la pensée s'efface tant que Yam parle */
+    b.textContent = t; b.hidden = !t; if (t) { placerBulle(); suivre(); } el.classList.toggle('parle', !!t);   /* la pensée s'efface tant que Yam parle */
     if (t) bulleT = setTimeout(function () { b.hidden = true; el.classList.remove('parle'); }, duree || 5000);
   }
   /* XP : une grosse étoile « +n XP » surgit, file en arc avec une traînée, éclate sur la bulle dont la barre s'allonge et se remplit */
@@ -1460,15 +1502,17 @@
     g = null;
     ouverte = true; plat = null; menu = false; edition = false; choisi = null; ou = null; occupe = false;
     el.classList.add('active'); paliers(false); passage(''); aVisiter = true; xpVue = xpAnim = null; xpJoue = false; clearTimeout(remplitT); clearTimeout(gagneT); gagneT = 0; q('.cui-niv').classList.remove('remplit');
-    var s = q('.cui-slot');
+    var s = piece() ? piece().slot() : q('.cui-slot'), avec3d;
     if (secours && secours.parentNode === s) s.removeChild(secours);
-    if (!(o.placer3d && o.placer3d(s))) { secours = o.secours || null; if (secours) s.appendChild(secours); }
+    if (!(avec3d = !!(o.placer3d && o.placer3d(s)))) { secours = o.secours || null; if (secours) s.appendChild(secours); }
+    if (piece()) { piece().ouvrir(avec3d); piece().lire(lire('piece') || {}); }
     premier = true; rendre(); suivreAssise(true); charger(); ecouter();
     clearInterval(tick);
     tick = setInterval(function () { if (ouverte && !occupe && !document.hidden) { if (etat && !etat.envie && etat.faim >= ENVIE_FAIM && faim() < ENVIE_FAIM) charger();   /* la faim vient d'arriver : le serveur choisit l'envie */ rendreScene(); suivreAssise(); if (!edition) rendreBas(); } }, 60000);
   }
   function fermer() {
     if (!ouverte) return;
+    if (piece()) piece().fermer();
     if (edition) finEdition();
     if (assis) asseoir(null, true);   /* à l'écran seulement : elle sera assise au retour */
     ouverte = false; clearInterval(tick); taire(); passage(''); bulle(''); clearTimeout(penseT); penseT = 0; avantFaim = 1; envieDite = '';

@@ -44,6 +44,7 @@ html[data-theme="dark"] .f-mur{fill:#5c3d42}html[data-theme="dark"] .f-joint{str
 .mz-actions{position:absolute;top:8px;right:10px;z-index:2;display:flex;flex-direction:column;gap:6px}   /* Entrer, Boutique : en haut à droite de la scène, au-dessus de la porte */
 .mz-stk{position:relative;width:84px;height:84px;padding:0;border:0;background:none;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent}
 .mz-stk img{display:block;width:84px;height:84px;pointer-events:none}
+.mz-actions.g{left:10px;right:auto}.mz-stk svg{display:block;width:84px;height:84px;pointer-events:none}.mz-fa-t{font:400 35px/1 var(--gu-font-display);text-anchor:middle}
 .mz-stk:active,.mz-stk.soon-tap{transform:scale(.92)}
 .mz-stk.mz-soon img{opacity:.6;filter:grayscale(.75)}
 .mz-stk .gu-badge-wip{position:absolute;top:2px;right:-4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;background:var(--gu-action);border:2px solid var(--gu-sticker-border);border-radius:50%;pointer-events:none}

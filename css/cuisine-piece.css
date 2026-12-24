@@ -1,0 +1,88 @@
+/* La pièce de la cuisine (nouvelle DA) : js/app-cuisine-piece.js. Après css/cuisine.css. */
+#cuiPage>.cui-fond,#cuiPage>.cui-scene{display:none!important}
+#k2{z-index:0;pointer-events:none;transition:transform .55s cubic-bezier(.3,.8,.3,1)}
+#cuiPage .cui-bas{top:auto!important;bottom:calc(14px + max(34px,env(safe-area-inset-bottom)))}
+#cuiPage .cui-rang{height:46px}
+#cuiPage .cui-jauge{border-radius:23px}
+#cuiPage .cui-nourrir{height:46px;border-radius:23px;font-size:18px}
+#cuiPage:not(.k2ouvert) .cui-rang{margin-bottom:0}
+#cuiPage:not(.k2ouvert) .cui-bas>:not(.cui-rang){display:none}
+.k2edite .cui-bas,.k2edite #kLever,.k2edite #kOmbre{visibility:hidden}
+.k2edite #k2Slot{opacity:0!important}
+#cuiPage .kRond{position:absolute;z-index:4;width:50px;height:50px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(110,55,40,.25);display:none;place-items:center}
+#cuiPage .kRond:active{transform:scale(.94)}
+#cuiPage #kLever{left:16px;bottom:calc(74px + max(34px,env(safe-area-inset-bottom)))}
+#cuiPage #kFermer{right:16px;bottom:calc(192px + max(34px,env(safe-area-inset-bottom)))}
+#cuiPage.k2assis:not(.k2ouvert) #kLever,#cuiPage.k2ouvert #kFermer{display:grid}
+#cuiPage #kPeindre{right:16px;bottom:calc(14px + max(34px,env(safe-area-inset-bottom)))}
+#cuiPage.k2edite #kPeindre{display:grid}
+#kTeintes{display:none;position:absolute;z-index:5;right:76px;bottom:calc(14px + max(34px,env(safe-area-inset-bottom)));height:50px;align-items:center;gap:8px;padding:0 10px;border-radius:25px;background:#fff;box-shadow:0 3px 10px rgba(110,55,40,.25)}
+.k2edite.k2peint #kTeintes{display:flex}
+#k2 .kHalo,#k2 .fContour{pointer-events:none;animation:kHal 1.5s ease-in-out infinite}
+#k2 .kHalo.fixe{animation:none}
+#k2 .fContour{animation:kAur 1.8s ease-in-out infinite}@keyframes kAur{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes kHal{0%,100%{opacity:1}50%{opacity:.15}}
+.kPop{transform-box:fill-box;transform-origin:50% 100%;animation:kPop .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes kPop{0%{transform:scale(.82,.7)}55%{transform:scale(1.04,1.07)}100%{transform:none}}
+#kEclats{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.kVapeur{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,0) 68%);opacity:0}
+#kAide,#kCuire{position:absolute;z-index:5;bottom:calc(14px + max(34px,env(safe-area-inset-bottom)))}
+#kAide{left:18px;height:50px;display:flex;align-items:center;gap:8px;font:600 16px/1 'Fredoka',system-ui,sans-serif;color:var(--brun,#7a4636);cursor:pointer}#kAide svg{width:32px;height:32px;animation:kInvite 1.8s ease-in-out infinite}@keyframes kInvite{0%,100%{transform:translateX(-3px)}50%{transform:translateX(4px)}}
+#kAide[hidden],.k2peint #kAide{display:none}
+.kOte{visibility:hidden}#k2 .kBol{display:none!important}
+.kPlace{fill:rgba(255,250,240,.3);stroke:#c79a7c;stroke-width:2.6;stroke-dasharray:7 5}.kPlace.vise{fill:rgba(255,250,240,.2);stroke:#d4306f;stroke-dasharray:none}
+.kPlus rect{fill:rgba(255,250,240,.72);stroke:#c79a7c;stroke-width:2.6;stroke-dasharray:6 4.5}.kPlus path{fill:none;stroke:#8a4a35;stroke-width:3.4;stroke-linecap:round}
+#cuiPage #kX{position:absolute;z-index:6;width:36px;height:36px;margin:-18px;border-radius:50%;background:#c8463c;color:#fff7ee;border:3px solid #fff7ee;display:grid;place-items:center;padding:0;box-shadow:0 3px 8px rgba(110,55,40,.3)}#cuiPage #kX[hidden]{display:none}
+#kListe{position:absolute;z-index:5;left:12px;right:78px;bottom:calc(10px + max(34px,env(safe-area-inset-bottom)));display:flex;gap:8px;overflow-x:auto;padding:4px;touch-action:pan-x;scrollbar-width:none}#kListe::-webkit-scrollbar{display:none}#kListe[hidden],.k2peint #kListe{display:none}
+#cuiPage .kMis{flex:none;width:58px;height:58px;padding:5px;border-radius:15px;background:#fff;box-shadow:0 3px 9px rgba(110,55,40,.25);display:grid;place-items:center;touch-action:pan-x}.kMis svg{width:48px;height:48px;pointer-events:none}#kTire svg{display:block;width:100%;height:100%}
+#kTire{position:absolute;z-index:9;pointer-events:none;transform:translate(-50%,-50%) scale(1.05);filter:drop-shadow(0 8px 8px rgba(40,15,8,.35))}
+.k2don .cui-plats .cui-d:not(.kDon){opacity:.38}
+.k2edite{touch-action:none}.k2glisse #kAide,.k2glisse #kPeindre{visibility:hidden}
+/* four */
+.fNoir{opacity:.93;transition:opacity .9s}
+.fLueur,.fSol,.fFume{opacity:0;transition:opacity .9s;pointer-events:none}
+.fLed{fill:#8b817e;transition:fill .2s}.fHaloL{fill:none;opacity:0}
+[data-four=cuit] .fNoir,[data-four=pret] .fNoir{opacity:0}
+[data-four=cuit] .fLueur{animation:fFlamme 1.7s ease-in-out infinite}
+[data-four=cuit] .fSol{animation:fFlamme2 1.7s ease-in-out infinite}
+[data-four=pret] .fSol{opacity:.35}[data-four=pret] .fLueur{opacity:.35}
+[data-four=cuit] .fLed{fill:#ff3b30;animation:fClign 1s ease-in-out infinite}[data-four=cuit] .fHaloL{fill:#ff3b30;animation:fClign2 1s ease-in-out infinite}
+[data-four=pret] .fLed{fill:#3ddc64}[data-four=pret] .fHaloL{fill:#3ddc64;opacity:.45}
+[data-four=pret] .fFume{opacity:.9}.fFume path{opacity:0}[data-four=pret] .fFume path{animation:fFume 2.2s ease-in-out infinite}
+@keyframes fFlamme{0%,100%{opacity:.35}40%{opacity:.8}65%{opacity:.5}}
+@keyframes fFlamme2{0%,100%{opacity:.3}40%{opacity:.5}65%{opacity:.36}}
+@keyframes fClign{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes fClign2{0%,100%{opacity:.5}50%{opacity:0}}
+@keyframes fFume{0%{transform:translateY(14px);opacity:0}35%{opacity:.85}100%{transform:translateY(-46px);opacity:0}}
+#cuiPage #kCuire{display:none;left:50%;width:190px;margin-left:-95px;height:54px;border-radius:27px;font-size:20px;font-weight:700;color:#5a3300;background:#f9b233;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(110,55,40,.3);font-variant-numeric:tabular-nums}
+#cuiPage.k2four #kCuire{display:block}
+#cuiPage #kCuire.f-cuit{color:#7a2a1e;background:linear-gradient(90deg,#ffb79f var(--p),#fff3ea var(--p))}
+#cuiPage #kCuire.f-pret{color:#fff;background:#5aa84f}
+#cuiPage #kCuire.f-fini{color:#9b8579;background:#f3e6db}
+#cuiPage #kCuire:not(:disabled):active{transform:scale(.96)}
+#cuiPage #kLoupe{position:absolute;left:14px;top:calc(122px + env(safe-area-inset-top));z-index:8;width:48px;height:48px;border-radius:50%;background:#fff;color:#d4306f;box-shadow:0 3px 10px rgba(110,55,40,.22);display:none;place-items:center}
+#cuiPage.k2four #kLoupe{display:grid}
+#cuiPage.k2sert :is(#kCuire,#kLoupe){visibility:hidden}
+.k2four .cui-bas,.k2four #kLever,.k2four .cui-niv,.k2four .mzl-top{visibility:hidden}
+.kDemo,.kDoigt{position:absolute;pointer-events:none;opacity:0}.kDemo{z-index:6;translate:-50% -50%}.kDemo svg{display:block;width:100%;height:100%}.kDoigt{z-index:9;width:64px;height:64px;margin:-12px 0 0 -29px;filter:drop-shadow(0 3px 4px rgba(70,35,25,.35))}.kDoigt svg{display:block;width:100%;height:100%;animation:none}
+/* ménage : les taches et les toiles de l'appli, posées dans la nouvelle pièce */
+#kSale{position:absolute;inset:0;z-index:2;pointer-events:none}#kSale>*{position:absolute;inset:0;display:block!important;pointer-events:none}.k2edite #kSale{display:none}#kSale button{pointer-events:auto}
+#cuiPage #kSale .cui-tache[data-t="0"]{left:28px!important;top:478px!important}#cuiPage #kSale .cui-tache[data-t="1"]{left:312px!important;top:492px!important}#cuiPage #kSale .cui-tache[data-t="2"]{left:168px!important;top:622px!important}
+#cuiPage #kSale .cui-toile.t0{left:var(--dx,0);top:44px}#cuiPage #kSale .cui-toile.t1{right:var(--dx,0);top:44px}#cuiPage #kSale .cui-toile>svg{width:84px;height:84px}#cuiPage #kSale .cui-toile.t1>svg{margin-left:-12px}
+#cuiPage#cuiPage>.cui-eclats{display:block!important}
+/* nuit */
+#kNuit{display:none}.nuit #kNuit{display:inline}.kFenN{display:var(--fn,none)}#cuiPage.nuit{--fn:inline}/* variable : une règle « .nuit x » n'atteint pas les copies <use> */#cuiPage .cui-nuit,#cuiPage .cui-halo{display:none!important}
+.k2noir .kLum,.kNoir{display:none}.k2noir .kNoir{display:inline}.kFeu{opacity:0}.k2cuit .kFeu{animation:fFlamme 1.7s ease-in-out infinite}
+.nuit #kObjD>g{filter:brightness(var(--lum,1))}.nuit .cui-tache svg{opacity:.8}
+.kDit{position:absolute;z-index:6;width:42px;height:42px;margin:-42px 0 0 -8px;border-radius:50% 50% 50% 8px;background:#fff;box-shadow:0 3px 9px rgba(70,35,25,.28);display:grid;place-items:center;pointer-events:none;transform-origin:10% 100%;animation:kDit 2.3s ease both}.kDit b{font:700 26px/1 'Fredoka',system-ui,sans-serif;color:#d4306f}.kDit.mot{width:auto;padding:0 14px;border-radius:21px 21px 21px 8px}.kDit.mot b{font-size:20px}.kDit img{width:32px;height:32px;object-fit:contain}@keyframes kDit{0%{transform:scale(0)}14%{transform:scale(1.12)}22%,86%{transform:scale(1)}100%{transform:scale(0)}}
+
+/* paroles de la patate : bulle blanche de la nouvelle DA, au-dessus de sa tête (toutes ses phrases : js/app-cuisine.js) */
+#cuiPage>.cui-bulle,#cuiPage.nuit>.cui-bulle{z-index:6;max-width:min(270px,80%);padding:9px 17px;border:0;border-radius:23px;background:#fff;color:#d4306f;font:700 18px/1.2 'Fredoka',system-ui,sans-serif;text-wrap:balance;filter:drop-shadow(0 3px 5px rgba(70,35,25,.28))}
+#cuiPage>.cui-bulle::after,#cuiPage.nuit>.cui-bulle::after{left:calc(50% + var(--queue,0px) - 9px);margin-top:-3px;width:20px;height:14px;background:#fff;clip-path:path('M1 0H19Q13 4 5 13Q6 5 1 0Z')}
+#cuiPage>.cui-pense{left:0;top:0;z-index:6;width:62px;height:56px;margin:-46px 0 0 24px;border:0;border-radius:28px;background:#fff;filter:drop-shadow(0 3px 5px rgba(70,35,25,.28))}
+#cuiPage>.cui-pense::before,#cuiPage>.cui-pense::after{border:0;background:#fff}
+#cuiPage>.cui-pense::before{width:14px;height:14px;left:-6px;bottom:-5px}#cuiPage>.cui-pense::after{width:8px;height:8px;left:-15px;bottom:-12px}
+#cuiPage>.cui-pense img{width:40px;height:40px}
+.faim #k2Slot #p3dCanvas{animation:cui-gargouille 5s linear infinite}
+#cuiPage:has(.cui-grille) #kFermer{display:none!important}
+#k2Slot .cui-faim{top:108px}

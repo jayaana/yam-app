@@ -328,6 +328,28 @@
     '<path class="f-trait" d="M282 214c-3-4.4-10-2.8-8.6 2.2.9 3.2 8.6 7.8 8.6 7.8s7.7-4.6 8.6-7.8c1.4-5-5.6-6.6-8.6-2.2z" fill="#ff86a8" stroke-width="2.5" stroke-linejoin="round"/><circle class="f-trait" cx="308" cy="300" r="5" fill="#ffd84a" stroke-width="2.5"/>' +
     '<rect class="f-sol" x="0" y="370" width="400" height="30"/><rect class="f-rebord f-trait" x="226" y="366" width="112" height="12" rx="4" stroke-width="3"/></svg>';
   var SOON = '<span class="gu-badge-wip" aria-hidden="true">🚧</span>';
+  /* 24 déc (demande utilisateur) : fantôme = l'ancienne version du salon et de la cuisine, pour comparer. Copies figées, chargées au premier toucher.
+     À supprimer plus tard : ce bouton, js/ancienne-maison.js, js/ancienne-cuisine.js, css/ancienne-maison.css */
+  var CORPS_F = 'M56 128V66a40 40 0 0 1 80 0v62q0 7-6 4l-8-6q-5-4-9 1l-8 8q-9 8-18 0l-8-8q-4-5-9-1l-8 6q-6 3-6-4z';
+  var FANTOME = '<svg viewBox="0 0 192 192" aria-hidden="true"><defs><linearGradient id="mzFa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bfe3f2"/></linearGradient></defs>' +
+    '<g fill="none" stroke="#fff" stroke-linejoin="round"><path d="' + CORPS_F + '" stroke-width="22" fill="#fff"/><text class="mz-fa-t" x="96" y="158" stroke-width="20">Ancienne</text></g>' +
+    '<path d="' + CORPS_F + '" fill="url(#mzFa)" stroke="#a14a73" stroke-width="4" stroke-linejoin="round"/><path d="M67 92V68a29 29 0 0 1 7-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>' +
+    '<ellipse cx="82" cy="72" rx="6" ry="8.500" fill="#7a1f52"/><ellipse cx="111" cy="72" rx="6" ry="8.500" fill="#7a1f52"/><circle cx="84" cy="69" r="2.200" fill="#fff"/><circle cx="113" cy="69" r="2.200" fill="#fff"/><ellipse cx="72" cy="87" rx="6" ry="4" fill="#ff9fb4"/><ellipse cx="121" cy="87" rx="6" ry="4" fill="#ff9fb4"/><path d="M90 87q6.500 9 13 0z" fill="#f0716f" stroke="#7a1f52" stroke-width="3" stroke-linejoin="round"/>' +
+    '<text class="mz-fa-t" x="96" y="158" fill="#7a1f52" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke">Ancienne</text></svg>';
+  function ancienne(suite) {
+    if (window.yamCuisineAncienne) { suite(); return; }
+    if (ancienne.attend) return; ancienne.attend = true;
+    var l = document.createElement('link'), rate = function () { ancienne.attend = false; if (window.showToast) window.showToast('Connexion impossible', 'soon', 1800); };
+    function script(src, fin) { var s = document.createElement('script'); s.src = src; s.onload = fin; s.onerror = rate; document.head.appendChild(s); }
+    l.rel = 'stylesheet'; l.href = 'css/ancienne-maison.css'; l.onerror = rate;
+    l.onload = function () { script('js/ancienne-maison.js', function () { script('js/ancienne-cuisine.js', function () { ancienne.attend = false; suite(); }); }); };
+    document.head.appendChild(l);
+  }
+  function entrerDans(maison) {   /* la MÊME patate 3D y est déplacée, puis revient devant la façade */
+    var ms = document.getElementById('mzStage'), mis = false;
+    maison.ouvrir(function () { if (mis && ms && window.yamP3dPlacer) window.yamP3dPlacer(ms); },
+      function (el) { mis = !!(window.yamP3dPlacer && window.yamP3dPlacer(el)) || mis; return mis; });
+  }
   function buildPage() {
     if (document.getElementById('mzPage')) return;
     var d = document.createElement('div');
@@ -335,6 +357,7 @@
     d.innerHTML =
       '<div class="mz-top"><div class="mz-back" id="mzBack" role="button" tabindex="0" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div><div class="mz-title">Maison</div></div>' +
       '<div class="mz-scene">' + FACADE + '<div class="mz-stage" id="mzStage"></div>' +
+        '<div class="mz-actions g"><button type="button" class="mz-stk" id="mzAncienne" aria-label="Ancienne version">' + FANTOME + '</button></div>' +
         '<div class="mz-actions">' +
         '<button type="button" class="mz-stk" id="mzEntrer" aria-label="Entrer"><img alt="" src="assets/images/game-ui/entrer.png"></button>' +
         '<button type="button" class="mz-stk mz-soon" id="mzBoutique" aria-label="Boutique (bientôt disponible)"><img alt="" src="assets/images/game-ui/boutique.png">' + SOON + '</button>' +
@@ -365,6 +388,7 @@
     if (p) p.classList.remove('active');
     tiroir(false);
     if (window.yamMaisonLabo) window.yamMaisonLabo.fermer();
+    if (window.yamMaisonAncienne) window.yamMaisonAncienne.fermer();
     document.documentElement.removeAttribute('data-yam-maison');
     if (window.yamP3dRendre) window.yamP3dRendre();
     if (stage) { stage.detruire(); stage = null; }
@@ -396,13 +420,11 @@
       openMaison(); return;
     }
     if (t.closest('#mzBack')) { closeMaison(); return; }
-    if (t.closest('#mzEntrer')) {   /* Entrer : le salon ; la MÊME patate 3D y est déplacée, puis revient devant la façade */
-      if (!window.yamMaisonLabo) return;
-      var ms = document.getElementById('mzStage'), mis = false;
-      window.yamMaisonLabo.ouvrir(function () { if (mis && ms && window.yamP3dPlacer) window.yamP3dPlacer(ms); },
-        function (el) { mis = !!(window.yamP3dPlacer && window.yamP3dPlacer(el)) || mis; return mis; });
+    if (t.closest('#mzEntrer')) {   /* Entrer : le salon */
+      if (window.yamMaisonLabo) entrerDans(window.yamMaisonLabo);
       return;
     }
+    if (t.closest('#mzAncienne')) { ancienne(function () { var p = document.getElementById('mzPage'); if (p && p.classList.contains('active')) entrerDans(window.yamMaisonAncienne); }); return; }
     if (t.closest('#mzModif')) { tiroir(true); return; }
     if (t.closest('#mzTiroirX')) { tiroir(false); return; }
     var tb = t.closest('#mzTiroir button'); if (tb) { tiroirClic(tb); return; }
