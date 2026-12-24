@@ -143,7 +143,7 @@
   /* balades : place, cap, puis ce qu'elle y fait (jamais deux fois de suite la même chose) : aquarium, télé, jouets de gauche, de droite */
   var COINS = [[70, 665, 2.3, ['salut', 'salut', 'joie', 'expr_surprise']], [-46, 622, -2.1, ['expr_surprise', 'joie', 'expr_rire']], [-50, 508, -1, ['jOurs', 'jBallon', 'jAnneaux', 'expr_rire', 'salut']], [55, 505, 0.9, ['jCubes', 'jTrain', 'expr_rire', 'salut']]];
   var CENTRES = ['tour', 'salut', 'joie', 'expr_malicieux', 'bravo'];   /* et au milieu, de face (applaudir : de face seulement, ses mains paraissent énormes de côté) */
-  var M = { X: 0, Z: 508, h: 0, cap: 0, s: 0, mar: 0, pas: 0, sq: 1 }, Q = [], but = CENTRE, vue3 = null, net3 = 1, der = 0, raf = 0, balade = 0, chauffe = 0, dernier = '';
+  var M = { X: 0, Z: 508, h: 0, cap: 0, s: 0, mar: 0, pas: 0, sq: 1, roule: 0 }, Q = [], but = CENTRE, vue3 = null, net3 = 1, der = 0, raf = 0, balade = 0, chauffe = 0, dernier = '';
   function doux(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   function calme() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches); }
   function ecart(a, b) { var d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; }
@@ -152,7 +152,7 @@
     yam.p = p; yam.k = k; slot.style.transform = 'translate(' + p[0].toFixed(2) + 'px,' + T.toFixed(2) + 'px) scale(' + k.toFixed(4) + ')';
     o.setAttribute('transform', 'translate(' + g[0].toFixed(2) + ' ' + g[1].toFixed(2) + ') scale(' + (k / K0).toFixed(3) + ') translate(-196.5 -606.600)'); o.setAttribute('opacity', f.toFixed(2));
     $('slAssise').setAttribute('opacity', Math.max(0, 5 * M.s - 4).toFixed(2));
-    if (vue3) { vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.bouge = !!Q.length && !Q[0].calme; }
+    if (vue3) { vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.roule = M.roule; vue3.bouge = !!Q.length && !Q[0].calme; }
   }
   function tourner(cap, dt, max) { var d = ecart(M.cap, cap), r = d * (1 - Math.exp(-dt * 8)), m = max * dt; r = Math.max(-m, Math.min(m, r)); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
   function pas(w, dt) { M.mar += (w - M.mar) * (1 - Math.exp(-dt * 10)); }
@@ -168,17 +168,26 @@
     var c0 = null, t = 0, parti = false, pose = false, A = assis ? DEVANT : SIEGE, B = assis ? SIEGE : DEVANT, f = function (dt) {
       t += dt; pas(0, dt); var u = Math.max(0, Math.min(1, (t - 0.15) / 0.42)), e = doux(u), w = assis ? e : 1 - e, q = Math.max(0, t - 0.57);
       if (u > 0 && !parti) { parti = true; window.yamP3d.assise(assis); if (!assis) secousse(); }
-      M.X = A[0] + (B[0] - A[0]) * e; M.Z = A[1] + (B[1] - A[1]) * e; M.s = w; M.h = H1 * w + 20 * Math.sin(Math.PI * u); if (c0 === null) c0 = M.cap; M.cap = c0 + (CAPS - c0) * doux(t / 0.3);
+      M.roule *= 0.8; M.X = A[0] + (B[0] - A[0]) * e; M.Z = A[1] + (B[1] - A[1]) * e; M.s = w; M.h = H1 * w + 20 * Math.sin(Math.PI * u); if (c0 === null) c0 = M.cap; M.cap = c0 + (CAPS - c0) * doux(t / 0.3);
       M.sq = t < 0.15 ? 1 - 0.09 * doux(t / 0.15) : u < 1 ? 0.91 + 0.09 * doux(u * 4) + 0.04 * Math.sin(Math.PI * u) : 1 - 0.1 * Math.sin(q * 15) * Math.exp(-q * 9);
       if (u === 1 && !pose) { pose = true; if (assis) secousse(); }
-      if (t > 1) { M.sq = 1; return true; }
+      if (t > 1) { M.sq = 1; M.roule = 0; return true; }
     }; f.saut = true; return f;
   }
   function attendre() { return !window.yamP3d.pret || window.yamP3d.pret(true); }   /* un geste en cours se termine (vite) avant qu'elle parte */
   function regarder(d) {   /* assise : elle se tourne un peu vers nous pendant qu'elle nous regarde, puis revient dans l'axe du canapé */
-    if (Q.length || !yam.assis || zone === 'gTele') return; var t = 0, f = function (dt) { t += dt; tourner(t < d + 0.4 ? -0.18 : CAPS, dt, 0.8); if (t > d + 1.4) { M.cap = CAPS; return true; } }; f.calme = true; Q.push(f); lancer();
+    if (Q.length || !yam.assis || zone === 'gTele') return; var t = 0, va, vient, f = function (dt) { t += dt; if (t < 0.2) return; if (!va) va = dandiner(-0.18); if (t < d + 0.6) { va(dt); return; } if (!vient) vient = dandiner(CAPS); return vient(dt); }; f.calme = true; Q.push(f); lancer();
   }
-  function droite(dt) { tourner(CAPS, dt, 1.6); if (Math.abs(ecart(M.cap, CAPS)) < 0.01) { M.cap = CAPS; return true; } }
+  /* assise, se tourner = se dandiner : deux appuis, une fesse puis l'autre ; elle ne pivote que lorsqu'elle est allégée, penche du côté de l'appui et se tasse en se reposant (d'un bloc : « un piquet cloué au sol ») */
+  function dandiner(cap) {
+    var t = 0, c0 = M.cap, r0 = M.roule, h0 = M.h - H1, q0 = M.sq - 1, sens = ecart(c0, cap) < 0 ? -1 : 1; return function (dt) {
+      t += dt; var g = 1 - doux(t / 0.12), n = Math.min(1, Math.floor(t / 0.42)), p = Math.min(1, t / 0.42 - n), b = Math.sin(Math.PI * p), k = n ? 0.7 : 1, z = Math.max(0, t - 0.84);
+      M.cap = c0 + ecart(c0, cap) * (n + doux((p - 0.12) / 0.7)) / 2; M.roule = r0 * g + sens * (n ? -1 : 1) * 0.085 * k * b; M.h = H1 + h0 * g + 2.2 * k * b;
+      M.sq = 1 + q0 * g + 0.02 * k * b - (n && p < 0.3 ? 0.03 * Math.sin(Math.PI * p / 0.3) : 0) - 0.04 * Math.sin(z * 16) * Math.exp(-z * 9);
+      if (t > 1.3) { M.cap = cap; M.roule = 0; M.h = H1; M.sq = 1; return true; }
+    };
+  }
+  function droite() { var f = null; return function (dt) { if (!f) f = dandiner(CAPS); return f(dt); }; }
   function surElle() { var t = 0, c0 = M.cap; return function (dt) { t += dt; M.cap = c0 + 2 * Math.PI * doux(t / 1.3); M.pas += dt * 9; pas(t < 1.1 ? 0.6 : 0, dt); if (t > 1.4) { M.cap = c0; M.mar = 0; return true; } }; }   /* un tour sur elle-même */
   function faire(L) {   /* une chose de la liste, différente de la précédente */
     var l = L.filter(function (n) { return n !== dernier; }), n = l[Math.floor(Math.random() * l.length)], P = window.yamP3d; if (!P.geste) return; dernier = n;
@@ -202,13 +211,13 @@
   function placer(vite) {   /* vite : tout de suite, sans marcher (arrivée dans la pièce, sans 3D, « réduire les animations ») */
     var a = yam.assis, c = but, haut3 = Q[0] && Q[0].saut ? Q[0].fin : M.s > 0.5;
     if (vite || !trois || !p3() || calme()) {
-      Q = []; M.X = a ? SIEGE[0] : c[0]; M.Z = a ? SIEGE[1] : c[1]; M.h = a ? H1 : 0; M.s = a ? 1 : 0; M.cap = a ? CAPS : c[2]; M.mar = 0; M.sq = 1; M.pas = 0;
+      Q = []; M.X = a ? SIEGE[0] : c[0]; M.Z = a ? SIEGE[1] : c[1]; M.h = a ? H1 : 0; M.s = a ? 1 : 0; M.cap = a ? CAPS : c[2]; M.mar = 0; M.sq = 1; M.roule = 0; M.pas = 0;
       if (p3()) window.yamP3d.assise(a, true);
     } else {
       var V = zone === 'gTele' ? 150 : zone || a ? 112 : haut3 ? 95 : 64;
       vider(); if (!Q.length) Q.push(attendre);
       if (a && !haut3) { Q.push(marcher(DEVANT[0], DEVANT[1], V), face(CAPS)); saut(true); }
-      if (a && haut3 && Math.abs(ecart(M.cap, CAPS)) > 0.01) Q.push(droite);   /* interrompue pendant un regard vers nous : elle se remet dans l'axe du canapé (sinon bloquée de travers, console en main) */
+      if (a && haut3 && (Math.abs(ecart(M.cap, CAPS)) > 0.01 || M.roule)) Q.push(droite());   /* interrompue pendant un regard vers nous : elle se remet dans l'axe du canapé (sinon bloquée de travers, console en main) */
       if (!a) { if (haut3) saut(false); Q.push(marcher(c[0], c[1], V), face(c[2])); }
     }
     poser(); dessiner(); if (Q.length) lancer(); else flaner();
@@ -229,7 +238,7 @@
   function arrivee() { var a = yam.assis, c = a ? SIEGE : but; return { p: pr(c[0], a ? H1 : 2, c[1]), k: 0.53 * KO * ech(c[1]) }; }   /* où elle sera : la vue s'y place tout de suite, elle y entre en marchant */
   function poser(net) {   /* ce que la patate 3D doit savoir (js/app-patate3d.js, salon) ; casque et console une fois assise */
     if (net) net3 = net; if (!p3() || !window.yamP3d.salon) return; var j = zone === 'gTele' && M.s === 1 && !Q.length;
-    vue3 = { cap: M.cap, penche: 0.1, jeux: j, net: net3, mains: j ? tenir : null, mar: M.mar, pas: M.pas, sq: M.sq, bouge: !!Q.length && !Q[0].calme, signe: regarder }; window.yamP3d.salon(vue3);
+    vue3 = { cap: M.cap, penche: 0.1, jeux: j, net: net3, mains: j ? tenir : null, mar: M.mar, pas: M.pas, sq: M.sq, roule: M.roule, bouge: !!Q.length && !Q[0].calme, signe: regarder }; window.yamP3d.salon(vue3);
     var m = $('gManette'); if (!j && m) m.remove(); if (j && !m) slot.insertAdjacentHTML('beforeend', CONSOLE);
   }
   function tenir(ax, ay, bx, by) {   /* console entre les deux mains (positions de 0 à 1 dans l'image de la patate) */

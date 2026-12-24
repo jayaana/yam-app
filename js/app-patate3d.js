@@ -806,11 +806,11 @@
   function salon(o) {
     if (!T || !S || S.dead) return; var av = !!(SAL && SAL.jeux), R = T.root, r = T.renderer, n; SAL = o || null;
     if (!salNet) salNet = r.getPixelRatio(); n = salNet * (o && o.net || 1); if (r.getPixelRatio() !== n) r.setPixelRatio(n);
-    T.scene.onBeforeRender = !o ? function () {} : function () { lumiere(o.cap); R.userData.px = R.position.x; R.rotation.y = o.cap; R.rotation.x = o.penche; R.position.z = -R.position.x * Math.sin(o.cap); R.position.x *= Math.cos(o.cap); R.updateMatrixWorld(true); };
+    T.scene.onBeforeRender = !o ? function () {} : function () { lumiere(o.cap); R.userData.px = R.position.x; R.rotation.y = o.cap; R.rotation.x = o.penche; R.position.z = -R.position.x * Math.sin(o.cap); R.position.x *= Math.cos(o.cap); if (o.roule) { R.rotation.order = 'ZXY'; R.rotation.z = o.roule; R.position.x -= 0.437 * Math.sin(o.roule); } R.updateMatrixWorld(true); };
     if (!o) lumiere(null);
     T.scene.onAfterRender = !o ? function () {} : function () {
       if (o.mains) { var m = ['os_main0', 'os_main1'].map(function (x) { var b = R.getObjectByName(x); return b && new T.THREE.Vector3().setFromMatrixPosition(b.matrixWorld).project(T.cam); }); if (m[0] && m[1]) o.mains((m[0].x + 1) / 2, (1 - m[0].y) / 2, (m[1].x + 1) / 2, (1 - m[1].y) / 2); }
-      R.rotation.y = R.rotation.x = R.position.z = 0; R.position.x = R.userData.px || 0; R.updateMatrixWorld(true);
+      R.rotation.y = R.rotation.x = R.rotation.z = R.position.z = 0; R.rotation.order = 'XYZ'; R.position.x = R.userData.px || 0; R.updateMatrixWorld(true);
     };
     var j = !!(o && o.jeux); if (j === av) return; majTenue();
     if (j) { S.jb = { k: 0, t: 0, n: JAMBES.prem, der: 0 }; var t0 = performance.now(); S.mb = { k: 4, n: 999, g: 999, v: 999, r: 9, c: 2, d: false, fixe: 1, get t() { return Math.min(1.1, (performance.now() - t0) / 1000); }, set t(v) {} }; }   /* mains sur le ventre, tenues : la console se place entre les deux */
