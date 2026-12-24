@@ -404,7 +404,7 @@
     });
   }
   function brasCote(d) { return !!SAL && ((d ? -1 : 1) * Math.sin(SAL.cap) > 0.5 || Math.cos(SAL.cap) < 0); }   /* salon et cuisine : bras de notre côté, ou elle de dos : la manche passe vraiment devant le corps (effacée, la moufle flottait pendant le coucou) */
-  function deFace() { return SAL && !SAL.jeux ? lisse((Math.cos(SAL.cap) - 0.8) / 0.17) : 1; }   /* mains sur le ventre : la pose est faite pour la vue de face (bras à moitié DANS le ventre, avancé à l'affichage). Tournée ou de dos, l'avance montrait la doublure et la main écrasée, ou le bras sur le dos : plus d'avance, le bras sort vraiment du corps (FAIM.sort) */
+  function deFace() { return SAL ? lisse((Math.cos(SAL.cap) - 0.8) / 0.17) : 1; }   /* mains sur le ventre : la pose est faite pour la vue de face (bras à moitié DANS le ventre, avancé à l'affichage). Tournée ou de dos, l'avance montrait la doublure et la main écrasée, ou le bras sur le dos : plus d'avance, le bras sort vraiment du corps (FAIM.sort) */
   function noelPochoir() {   /* bit 16 = col et visage. Bras LEVÉ (coude à hauteur d'épaule : coucou, fête, musique) ou main sur le ventre : la manche passe derrière les deux ; sinon (marionnettes, une main tapote) toute la manche passe devant, comme sa fourrure. Le reste de la tunique efface la marque du corps. */
     var V3 = T.THREE.Vector3, a = noeP.a || (noeP.a = new V3()), b = noeP.b || (noeP.b = new V3()), der = [0, 1].map(function (d) { var h = T.root.getObjectByName('os_bras' + d), e = T.root.getObjectByName('os_avant' + d); if (!h || !e || (S.yE && S.yE[d] > 0)) return false; a.setFromMatrixPosition(h.matrixWorld); b.setFromMatrixPosition(e.matrixWorld); var h2 = b.y - a.y, avant = noeP.der && noeP.der[d]; return h2 > (avant ? CACHE.reposN : CACHE.leveN) || (!d && !!(S.aG > 0 || S.acts.salut)) || !!(S.vE && S.vE[d] > 0); }); noeP.der = der;   /* une fois derrière, elle y reste jusqu'au bras revenu au repos : à la fin du coucou, elle repassait devant le col */
     noeP.man.forEach(function (o) { o.material.stencilFunc = der[o.userData.d] && !brasCote(o.userData.d) && !(S.vE && S.vE[o.userData.d] > 0 && deFace() < 0.5) ? 514 : 519; });
@@ -762,7 +762,7 @@
       if (S.eT || S.fT || S.vT || S.yT) ecouteRepos();
       if (S.aT || S.assis || S.dG) assiseRepos();
       if (S.l1) { main1Repos(); S.l1 = false; }
-      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); regardTenu(dt); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); majPeau();
+      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); regardTenu(dt); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); jeuxPose(); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
@@ -995,9 +995,10 @@
   }
   function cacheMaj() { if (accObj.noe) noelPochoir(); var v = function (k) { return accObj[k] && accObj[k].visible ? 1 : 0; }; var no = v('noe'); CACHE.man.value = v('hau') || no; CACHE.cha.value = v('cha'); CACHE.pou.value = v('bon') && accObj.bon === accV.bno ? 1 : 0; CACHE.fvL.value = v('sho') ? CACHE.fvS : CACHE.fvN; if (deFace() < 1) { var fw = deFace(); CACHE.fvL.value = CACHE.fvL.value.map(function (x, i) { return CACHE.fvT[i] + (x - CACHE.fvT[i]) * fw; }); }   /* tournée : seul le bout de l'épaule se fond (plus bas, on voyait le décor à travers le bras) */
     if (!CACHE.b.length) CACHE.b = [T.root.getObjectByName('bras0'), T.root.getObjectByName('bras1')];
-    CACHE.manL.forEach(function (u, c) { var b = CACHE.b[c], re = b && S.aT ? lisse(S.aT) * (b.userData.rm || 0) : 0; if (no) { u.value = CACHE.manN; CACHE.manN[0] = v('gan') ? 0.24 : 0.213; } else { if (u.value === CACHE.manN) u.value = CACHE.manH.slice(); u.value[3] = CACHE.m[0] + (CACHE.m[1] - CACHE.m[0]) * lisseE(0.6, 1, re); } CACHE.mz[c].value = CACHE.z * 1.2e-7 * Math.min(1, re * 3); CACHE.bz[c].value = CACHE.man.value * CACHE.zb * 1.2e-7 * re; CACHE.ga.value[c] = Math.max(S.yE ? S.yE[c] : 0, S.vE ? (no ? Math.min(1, S.vE[c] * CACHE.gn) : S.vE[c]) : 0, CACHE.gr * re); CACHE.vz[c].value = S.vE && (v('sho') || CACHE.man.value || (SAL && SAL.jeux)) ? CACHE.zv * (SAL && SAL.jeux && !no && !v('gan') ? CONS.main : 1) * 1.2e-7 * S.vE[c] * deFace() : 0; CACHE.poS[c].value = no ? CACHE.poN[v('gan')] * Math.min(1, re * 1.5) : 0; CACHE.nz[c].value = no ? [CACHE.bz[c].value, CACHE.vz[c].value, CACHE.nr * 1.2e-7 * (S.vE ? S.vE[c] * deFace() : 0)] : [0, 0, 0]; CACHE.mr[c].value = S.yE ? (no ? FROT.nrN : FROT.nr) * 1.2e-7 * Math.min(1, S.yE[c] * FROT.ep) : 0;   /* yeux frottés : l'épaule de la manche part de dessous le col (elle passait par-dessus, devant la joue) ; l'avant-bras reste devant */
+    var VE = S.jo ? null : S.vE;   /* console tenue : vraie profondeur */
+    CACHE.manL.forEach(function (u, c) { var b = CACHE.b[c], re = b && S.aT ? lisse(S.aT) * (b.userData.rm || 0) : 0; if (no) { u.value = CACHE.manN; CACHE.manN[0] = v('gan') ? 0.24 : 0.213; } else { if (u.value === CACHE.manN) u.value = CACHE.manH.slice(); u.value[3] = CACHE.m[0] + (CACHE.m[1] - CACHE.m[0]) * lisseE(0.6, 1, re); } CACHE.mz[c].value = CACHE.z * 1.2e-7 * Math.min(1, re * 3); CACHE.bz[c].value = CACHE.man.value * CACHE.zb * 1.2e-7 * re; CACHE.ga.value[c] = Math.max(S.yE ? S.yE[c] : 0, S.vE ? (no ? Math.min(1, S.vE[c] * CACHE.gn) : S.vE[c]) : 0, CACHE.gr * re); CACHE.vz[c].value = VE && (v('sho') || CACHE.man.value) ? CACHE.zv * 1.2e-7 * VE[c] * deFace() : 0; CACHE.poS[c].value = no ? CACHE.poN[v('gan')] * Math.min(1, re * 1.5) : 0; CACHE.nz[c].value = no ? [CACHE.bz[c].value, CACHE.vz[c].value, CACHE.nr * 1.2e-7 * (VE ? VE[c] * deFace() : 0)] : [0, 0, 0]; CACHE.mr[c].value = S.yE ? (no ? FROT.nrN : FROT.nr) * 1.2e-7 * Math.min(1, S.yE[c] * FROT.ep) : 0;   /* yeux frottés : l'épaule de la manche part de dessous le col (elle passait par-dessus, devant la joue) ; l'avant-bras reste devant */
       CACHE.man2.forEach(function (x) { if (x[0] === c) x[1].visible = re > 0; });
-      var f = CACHE.fv[c].value = S.vE && !CACHE.man.value ? S.vE[c] : 0, m = b && b.material; if (m) { m.blending = f || (!c && douFondu()) ? 5 : 1; m.blendSrcAlpha = 201; m.blendDstAlpha = 205; } }); }   /* 5 = mélange réglé à la main : fondu sans changer l'ordre du dessin ; m : bras qui bouge ou debout, puis bras au repos assis (coupe à l'ourlet) */
+      var f = CACHE.fv[c].value = VE && !CACHE.man.value ? VE[c] : 0, m = b && b.material; if (m) { m.blending = f || (!c && douFondu()) ? 5 : 1; m.blendSrcAlpha = 201; m.blendDstAlpha = 205; } }); }   /* 5 = mélange réglé à la main : fondu sans changer l'ordre du dessin ; m : bras qui bouge ou debout, puis bras au repos assis (coupe à l'ourlet) */
   /* BRAS ARTICULÉ (applaudir) : dans le maillage, les attaches du coude et du poignet se chevauchent (pli étalé sur la moitié du bras) : pas d'avant-bras droit, le bras ondulait (« serpent élastique », refusé).
      Ici, seulement pendant le geste, trois morceaux droits calculés dans le shader : bras (allongé kb), avant-bras (allongé ka), main d'un bloc avec ses doigts ; pli court au coude (rc) et au poignet (rp) ; dp (par main) : à droite, paume visible, le vrai poignet est avant l'os de la main (la base du pouce est au-dessus) : sinon l'allongement de l'avant-bras tirait la base du pouce en pointe. on = 0 : attaches normales. */
   var EPAC = [0.666, 0.234, 0.087];   /* couleur du corps à l'attache du bras */
@@ -1058,21 +1059,37 @@
     m.customProgramCacheKey = function () { return 'epaule' + d; };
   }
   /* CONSOLE des jeux (salon) : vrai volume, posé entre les deux mains, devant le ventre et DERRIÈRE les doigts (à plat par-dessus l'image, elle traversait les mains) */
-  var CONS = { L: 0.3, H: 0.122, e: 0.02, y: 0.012, z: 0.03, tilt: 0.25, dev: 2500, main: 2.5 }, cons = null;
+  var CONS = { L: 0.3, H: 0.14, e: 0.02, y: -0.165, z: 0.3, tilt: 0.25, p: { x: 0.165, y: -0.185, z: 0.315, plie: 0.97, coude: [0.7, -1, -0.2], r: [0, 0, 0], ep: [0.02, 0, 0.02] } }, cons = null;
   function consFaire(TH) {
     var g = new TH.Group(), L = CONS.L / 2, H = CONS.H / 2, J = L * 0.6;
     function forme(x0, x1, rg, rd) { var s = new TH.Shape(); s.moveTo(x0 + rg, -H); s.lineTo(x1 - rd, -H); if (rd) s.quadraticCurveTo(x1, -H, x1, -H + rd); s.lineTo(x1, H - rd); if (rd) s.quadraticCurveTo(x1, H, x1 - rd, H); s.lineTo(x0 + rg, H); if (rg) s.quadraticCurveTo(x0, H, x0, H - rg); s.lineTo(x0, -H + rg); if (rg) s.quadraticCurveTo(x0, -H, x0 + rg, -H); return s; }
-    function piece(s, c, e, z) { var o = new TH.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4, curveSegments: 14 }), m = new TH.Mesh(o, new TH.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 })); m.position.z = z; m.frustumCulled = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = 0; m.material.polygonOffsetUnits = -CONS.dev; g.add(m); return m; }
+    function piece(s, c, e, z) { var o = new TH.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4, curveSegments: 14 }), m = new TH.Mesh(o, new TH.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 })); m.position.z = z; m.frustumCulled = false; g.add(m); return m; }
     var e = CONS.e; piece(forme(-J + 0.004, J - 0.004, 0, 0), 0x4a3d3b, e, -e / 2); piece(forme(-L, -J - 0.004, 0.035, 0), 0x4fb3bf, e, -e / 2); piece(forme(J + 0.004, L, 0, 0.035), 0xee6a63, e, -e / 2);
     var c = new TH.Shape(), k = 0.0017; c.moveTo(0, -8 * k); c.bezierCurveTo(-11 * k, -1 * k, -8 * k, 8 * k, -3.5 * k, 7.5 * k); c.quadraticCurveTo(-1 * k, 7 * k, 0, 4.5 * k); c.quadraticCurveTo(1 * k, 7 * k, 3.5 * k, 7.5 * k); c.bezierCurveTo(8 * k, 8 * k, 11 * k, -1 * k, 0, -8 * k); piece(c, 0xffd9cf, 0.001, e / 2 + 0.002);
     return g;
   }
+  /* prise de la console : les poignets quittent le ventre et viennent devant, de chaque côté (coude recalculé, bras allongé juste ce qu'il faut). Vraie profondeur : ni avance ni bras fondu (S.jo), sinon la console passait entre la main et l'avant-bras */
+  function jeuxPose() {
+    if (SAL && SAL.jeux) S.jo = true; else if (!S.vE) S.jo = false; if (!S.jo || !S.vE) return;
+    var TH = T.THREE, V = TH.Vector3, Q = TH.Quaternion, R = T.root, J = CONS.p, inv = new TH.Matrix4(); R.updateMatrixWorld(true); inv.copy(R.matrixWorld).invert();
+    var rq = R.getWorldQuaternion(new Q()).invert(), pos = function (b) { b.updateWorldMatrix(true, false); return new V().setFromMatrixPosition(b.matrixWorld).applyMatrix4(inv); }, ori = function (b) { return rq.clone().multiply(b.getWorldQuaternion(new Q())); };
+    var tourner = function (b, q) { var P = ori(b.parent); b.quaternion.premultiply(P.clone().invert().multiply(q).multiply(P)); b.updateWorldMatrix(false, true); };
+    [0, 1].forEach(function (c) {
+      var E = S.vE[c], s = c ? 1 : -1, h = R.getObjectByName('os_bras' + c), a = R.getObjectByName('os_avant' + c), m = R.getObjectByName('os_main' + c); if (!E || !h || !a || !m) return;
+      h.position.add(new V(-s * J.ep[0], J.ep[1], J.ep[2]).multiplyScalar(E).applyQuaternion(ori(h.parent).invert())); h.updateWorldMatrix(false, true);   /* épaule rentrée : sa pointe ressortait derrière, dans le dos du bras */
+      var A = pos(h), B = pos(a), W = pos(m), qm = ori(m), C = new V(s * J.x + 0.0055, J.y, J.z).sub(W).multiplyScalar(E).add(W), D = C.clone().sub(A), d = D.length(), l1 = B.distanceTo(A), l2 = W.distanceTo(B), k = Math.max(1, d / ((l1 + l2) * J.plie));
+      a.position.multiplyScalar(k); m.position.multiplyScalar(k); l1 *= k; l2 *= k; D.normalize();
+      var u = (l1 * l1 - l2 * l2 + d * d) / (2 * d), v = Math.sqrt(Math.max(0, l1 * l1 - u * u)), n = new V(s * J.coude[0], J.coude[1], J.coude[2]); n.addScaledVector(D, -n.dot(D)).normalize();
+      var B2 = A.clone().addScaledVector(D, u).addScaledVector(n, v); B2.lerpVectors(A.clone().add(B.sub(A).multiplyScalar(k)), B2, E); a.updateWorldMatrix(true, true);
+      tourner(h, new Q().setFromUnitVectors(pos(a).sub(A).normalize(), B2.clone().sub(A).normalize())); B = pos(a);
+      tourner(a, new Q().setFromUnitVectors(pos(m).sub(B).normalize(), C.clone().sub(B).normalize()));
+      var veut = new Q().setFromEuler(new TH.Euler(J.r[0] * E, s * J.r[1] * E, s * J.r[2] * E)).multiply(qm); tourner(m, veut.multiply(ori(m).invert()));
+    });
+  }
   function consMaj() {
-    var on = !!(SAL && SAL.jeux && S.vE), TH = T.THREE; if (!on) { if (cons) cons.visible = false; return; }
+    var on = !!(S.jo && S.vE), TH = T.THREE; if (!on) { if (cons) cons.visible = false; return; }
     if (!cons || cons.parent !== T.root) { cons = consFaire(TH); T.root.add(cons); }
-    var a = T.root.getObjectByName('os_main0'), b = T.root.getObjectByName('os_main1'); if (!a || !b) return; T.root.updateMatrixWorld(true);
-    var A = T.root.worldToLocal(a.getWorldPosition(new TH.Vector3())), B = T.root.worldToLocal(b.getWorldPosition(new TH.Vector3()));
-    cons.visible = true; cons.position.set((A.x + B.x) / 2, (A.y + B.y) / 2 + CONS.y, (A.z + B.z) / 2 + CONS.z); cons.rotation.set(CONS.tilt, 0, Math.atan2(B.y - A.y, B.x - A.x)); cons.scale.setScalar(lisse(Math.min(S.vE[0], S.vE[1])) || 0.001);
+    var e = lisse(Math.min(S.vE[0], S.vE[1])); cons.visible = e > 0.3; cons.position.set(0.0055, CONS.y, CONS.z); cons.rotation.set(CONS.tilt, 0, 0); cons.scale.setScalar(lisseE(0.3, 1, e) || 0.001);
   }
   function brasMaj() {
     var vis = function (k) { return !!(accObj[k] && accObj[k].visible); }, hab = vis('hau') || vis('noe'), TH = T.THREE, tet = vis('tet'), h = tet && S.tet ? lisse((S.tet.t - 0.5) / 0.5) * (S.tet.sol ? lisse(S.tet.W) : 1) : 0, on = !!S.aT; EPAU.value = h * deFace();
