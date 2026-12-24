@@ -395,19 +395,30 @@
     noelAssise();
   }
   /* col de Noël : là où passe un bras levé ou replié, il s'écrase contre le corps SOUS la manche (il la transperçait). Bras (épaule, coude, poignet) et axe du corps donnés dans le repère de la caméra. r : rayon tout écrasé, rayon intact, profondeur */
-  var COLB = { b: { value: null }, a: { value: null }, h: { value: null }, w: { value: [0, 0] }, r: { value: [0.09, 0.105, 0] }, bravo: 0.1 /* profondeur en applaudissant : ailleurs 0, le pochoir suffit (colPochoir) */ };
+  var COLB = { b: { value: null }, a: { value: null }, h: { value: null }, w: { value: [0, 0] }, r: { value: [0.09, 0.105, 0] }, haut: [0, 0], hs: [0, 0.2], av: { value: 0.01 }, bravo: 0.1 /* profondeur en applaudissant : ailleurs 0, le pochoir suffit (colPochoir) */ };
   function colBras(re, sc, cam) {
     var V = T.THREE.Vector3, i; if (!COLB.b.value) { COLB.b.value = []; for (i = 0; i < 6; i++) COLB.b.value.push(new V()); COLB.a.value = new V(); COLB.h.value = new V(); }
     COLB.o = COLB.o || {}; ['os_bras', 'os_avant', 'os_main'].forEach(function (n, k) { [0, 1].forEach(function (c) { var o = T.root.getObjectByName(n + c); if (o) COLB.b.value[c * 3 + k].setFromMatrixPosition(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse); }); });
     COLB.a.value.set(0.0055, 0, RAY ? RAY.zc : 0.03).applyMatrix4(T.root.matrixWorld).applyMatrix4(cam.matrixWorldInverse); COLB.h.value.set(0, 1, 0).transformDirection(T.root.matrixWorld).transformDirection(cam.matrixWorldInverse);
   }
-  function colPochoir() { COLB.r.value[2] = S.bU ? COLB.bravo * Math.max(S.bU[0], S.bU[1]) : 0;   /* le col est dessiné APRÈS les manches et s'arrête exactement à leur bord (écrasé seulement, il restait posé dessus en applaudissant) ; bras au repos : il les recouvre comme avant */
+  /* bras levé : l'épaule de la manche rentre dans le pull, le bout du col restait posé en rond sur elle. Une copie invisible de la manche, un peu avancée, prolonge le vrai bord : le col s'y arrête des deux côtés */
+  function colBord() {
+    noeP.bord = []; noeP.mar.forEach(function (o) {
+      if (o.material.name !== 'noe_corps') return; var d = o.userData.d, m = o.material.clone(), f = o.material.onBeforeCompile, k = o.material.customProgramCacheKey;
+      m.colorWrite = false; m.depthWrite = false; m.stencilWrite = true; m.stencilRef = 32; m.stencilWriteMask = 32; m.stencilFunc = 514; m.stencilFuncMask = 16; m.stencilZPass = 7681;   /* sur le tissu seulement (bit 16 = peau) : sur la peau, il laissait un vide */
+      m.onBeforeCompile = function (sh) { f.call(this, sh); sh.uniforms.uAvB = COLB.av; sh.vertexShader = 'uniform float uAvB;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 pA=projectionMatrix*vec4(mvPosition.xyz*(1.0-uAvB/length(mvPosition.xyz)),1.0);gl_Position.z=pA.z/pA.w*gl_Position.w;}'); };
+      m.customProgramCacheKey = function () { return k.call(this) + '|bord'; };
+      var c = new T.THREE.SkinnedMesh(o.geometry, m); c.name = 'noel_bord' + d; c.userData.d = d; c.frustumCulled = false; c.castShadow = c.receiveShadow = false; c.renderOrder = 1.01; c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.bind(o.skeleton, o.bindMatrix); o.parent.add(c); noeP.bord.push(c);
+    });
+  }
+  function colPochoir() { if (!noeP.bord && noeP.mar.length) colBord(); (noeP.bord || []).forEach(function (o) { o.visible = COLB.haut[o.userData.d] > 0.5; });
+
+    COLB.r.value[2] = S.bU ? COLB.bravo * Math.max(S.bU[0], S.bU[1]) : 0;   /* le col est dessiné APRÈS les manches et s'arrête exactement à leur bord (écrasé seulement, il restait posé dessus en applaudissant) ; bras au repos : il les recouvre comme avant */
     (noeP.mar || []).forEach(function (o) { o.material.stencilRef = COLB.w.value[o.userData.d] > 0.5 ? 34 : 2; });
-    noeP.tun.forEach(function (o) { if (o.material.name === 'noe_four') { o.renderOrder = 1.02; o.material.stencilFunc = 514; o.material.stencilFuncMask = 32; } });
   }
   function colMaj() {   /* force par bras : 0 au repos, 1 bras levé, replié ou tenant quelque chose */
     if (!CACHE.man.value) return; T.root.updateMatrixWorld(true); var V = T.THREE.Vector3, a = new V(), b = new V(), q = new T.THREE.Vector3(0, 1, 0).transformDirection(T.root.matrixWorld);
-    [0, 1].forEach(function (c) { var h = T.root.getObjectByName('os_bras' + c), e = T.root.getObjectByName('os_avant' + c); if (!h || !e) return; a.setFromMatrixPosition(h.matrixWorld); b.setFromMatrixPosition(e.matrixWorld).sub(a).normalize(); var w = lisseE(-0.6, -0.3, b.dot(q)), O = c ? S.tet : S.dou;
+    [0, 1].forEach(function (c) { var h = T.root.getObjectByName('os_bras' + c), e = T.root.getObjectByName('os_avant' + c); if (!h || !e) return; a.setFromMatrixPosition(h.matrixWorld); b.setFromMatrixPosition(e.matrixWorld).sub(a).normalize(); var w = lisseE(-0.6, -0.3, b.dot(q)); COLB.haut[c] = lisseE(COLB.hs[0], COLB.hs[1], b.dot(q)); COLB.dot = COLB.dot || []; COLB.dot[c] = b.dot(q); var O = c ? S.tet : S.dou;
       COLB.w.value[c] = Math.max(w, S.vE ? S.vE[c] : 0, S.yE ? Math.min(1, 2 * S.yE[c]) : 0, S.prU ? S.prU[c] : 0, O && O.on ? lisse(O.W) : 0); CACHE.col.value[c] = CACHE.colD[0] * (1 - COLB.w.value[c]); SERRE.k[c].value = SERRE.f * COLB.w.value[c]; }); if (accObj.noe && accObj.noe.visible) colPochoir();
   }
   function axeOs(m, n0, n1) { var V = T.THREE.Vector3, sk = m.skeleton, p = function (n) { return new V().setFromMatrixPosition(sk.boneInverses[sk.bones.findIndex(function (b) { return b.name === n; })].clone().invert()).applyMatrix4(m.bindMatrixInverse); }, A = p(n0), d = p(n1).sub(A).normalize(), u = new V(0, 0, 1).addScaledVector(d, -d.z).normalize(); return { A: A, d: d, u: u, v: new V().crossVectors(d, u) }; }
@@ -482,7 +493,7 @@
     noeP.man.forEach(function (o) { o.material.stencilFunc = !CACHE.man.value && der[o.userData.d] && !brasCote(o.userData.d) && !(S.vE && S.vE[o.userData.d] > 0 && deFace() < 0.5) ? 514 : 519; });
     var no = !!(accObj.noe && accObj.noe.visible), ve = no && (der[0] || der[1]), c = noeP.corps || (noeP.corps = T.root.getObjectByName('patate'));
     noeP.tun.forEach(function (o) { var m = o.material; m.stencilWrite = true; m.stencilRef = (m.name === 'noe_four' ? 16 : 0) + (/^noe_(cein|boucl)$/.test(m.name) ? 4 : 0);   /* bit 4 = ceinture : elle passe devant le tissu ajouté à côté du genou (noel_3cote) */
-      m.stencilWriteMask = 20; m.stencilFunc = 519; m.stencilZPass = 7681; });
+      m.stencilWriteMask = 20; m.stencilFunc = 519; m.stencilZPass = 7681; if (m.name === 'noe_four') { o.renderOrder = 1.02; m.stencilFunc = 514; m.stencilFuncMask = 32; } });   /* le col s'arrête au bord d'une manche levée ou repliée (bit 32, colPochoir) */
     noeP.jam.forEach(function (o) { var m = o.material; if (m.name === 'noe_four') { m.polygonOffset = !!(S.assis && accObj.cha && accObj.cha.visible); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -3500; return; } o.renderOrder = S.assis ? 1.5 : 0; m.stencilWrite = !!S.assis; m.stencilRef = 4; m.stencilWriteMask = 0; m.stencilFuncMask = 4; m.stencilFunc = o.userData.cote ? 517 : 519; if (o.userData.cote) o.visible = S.aT > 0; });
     CACHE.omG.value.w = lisse(S.aT || 0); noeP.jam.forEach(function (o) { if (o.morphTargetInfluences) o.morphTargetInfluences[0] = lisse(S.aT || 0); }); noeP.ent.forEach(function (o) { o.visible = !(S.aT > 0.5); });   /* entrejambe : assise, il faisait un triangle rouge entre les jambes */
     if (c && c.material && noeP.ve !== ve) { noeP.ve = ve; var m = c.material; m.stencilWrite = ve; m.stencilRef = m.stencilWriteMask = 16; m.stencilFunc = 519; m.stencilZPass = 7681; }
