@@ -64,7 +64,7 @@
   function assiseOmbre() {   /* patate assise : ombres dessinées dans le plan du coussin (u le long du canapé, v vers nous), coupées au bord avant */
     var o = pr(SIEGE[0], H1, SIEGE[1]), f = function (u, v) { var a = [SIEGE[0] + u * co - v * si, SIEGE[1] - u * si - v * co], q = pr(a[0], H1, a[1]); return [(q[0] - o[0]) / 10, (q[1] - o[1]) / 10]; }, U = f(10, 0), V = f(0, 10);
     return '<radialGradient id="sAss"><stop offset="0" stop-color="#7d5f62"/><stop offset=".45" stop-color="#7d5f62" stop-opacity=".72"/><stop offset=".75" stop-color="#7d5f62" stop-opacity=".25"/><stop offset="1" stop-color="#7d5f62" stop-opacity="0"/></radialGradient><clipPath id="slBord"><rect x="-60" y="-60" width="120" height="84"/></clipPath><g id="slAssise" style="mix-blend-mode:multiply" opacity="0" transform="matrix(' + U.concat(V, o).map(function (n) { return n.toFixed(4); }).join(' ') + ')"><g clip-path="url(#slBord)">' +
-      [[4, -3, 33, 27, 0.8], [-24, 18, 11, 7, 0.55], [9, 15, 13, 8, 0.55]].map(function (e) { return '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="url(#sAss)" opacity="' + e[4] + '"/>'; }).join('') + '</g></g>';
+      [[4, -3, 33, 27, 0.8]].map(function (e) { return '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="url(#sAss)" opacity="' + e[4] + '"/>'; }).join('') + '</g></g>';
   }
   function decor() { var D = DESSINS; return svg('slDecor', 0, D.defs + piece() + D.guirlande + D.photos + D.aqua + D.plante + D.canape + D.tele + D.tapis + '<rect class="sl-voile" x="-400" y="-200" width="1193" height="1200"/><g id="slOmbre"></g>' + assiseOmbre() + '<g class="sl-lampes">' + D.guirlande.replace(/<path[^>]*>/, '').replace(/id="gGuirlande"/, '') + '</g>'); }
 
@@ -268,7 +268,7 @@
   }
   function jeux() { avantJeux = zone === 'gEcran' || zone === 'gCanape' ? zone : ''; zoom('gTele'); }
   function modifier(on) {   /* crayon du haut, comme dans la cuisine : la patate s'efface, un contour blanc clignote autour du canapé et de la télé ; « Valider » pour finir */
-    edition = !!on; page.classList.toggle('edite', edition); if (window.yamCuisine && window.yamCuisine.crayon) window.yamCuisine.crayon(edition);
+    edition = !!on; page.classList.toggle('edite', edition); $('slAssise').style.display = edition ? 'none' : ''; if (window.yamCuisine && window.yamCuisine.crayon) window.yamCuisine.crayon(edition);
     if (edition && (zone === 'gCanape' || zone === 'gEcran')) { boutons(); contour(); } else if (zone) zoom(''); else { boutons(); contour(); }
   }
   function finJeux() { zoom(avantJeux); }   /* le retour ramène d'où on vient */
