@@ -1092,8 +1092,22 @@
   /* TOUT BAS (short, pantalon, nouvelle tenue) : tubes = morceaux du tissu des jambes (même tableau de points), bords = ourlets. Rien d'autre à régler : il s'ajuste à la jambe */
   function basAssis(tubes, bords) {
     var I = [], tr = function (o) { return Array.from(o.geometry.index.array); }; if (!tubes.length) return; tubes.forEach(function (o) { I = I.concat(tr(o)); });
-    var m = jambeForme(tubes[0].geometry, I); tubes.forEach(function (o) { ['aShJ', 'aShC', 'aShN', 'aShW'].forEach(function (k) { o.geometry.setAttribute(k, tubes[0].geometry.attributes[k]); }); jambeAssise(o); });
-    bords.forEach(function (o) { jambeForme(o.geometry, tr(o), m); jambeAssise(o); });
+    var g0 = tubes[0].geometry, m = jambeForme(g0, I); basAttache(tubes[0]);
+    tubes.forEach(function (o) { ['aShJ', 'aShC', 'aShN', 'aShW', 'skinIndex', 'skinWeight'].forEach(function (k) { o.geometry.setAttribute(k, g0.attributes[k]); }); jambeAssise(o); });
+    bords.forEach(function (o) { jambeForme(o.geometry, tr(o), m); basAttache(o); jambeAssise(o); });
+  }
+  /* debout (marche, pas, pointe des pieds) : chaque point du tissu et de l'ourlet a les attaches de la jambe à sa hauteur. Avant, ourlet au tibia, tissu au bassin : chacun tournait à sa façon et le bas faisait une pointe */
+  function basAttache(o) {
+    var TH = T.THREE, g = o.geometry, P = g.attributes.position, W = g.attributes.aShW, si = g.attributes.skinIndex.clone(), sw = g.attributes.skinWeight.clone(), pas = 0.008, i, k;
+    var L = [0, 1].map(function (c) { var j = T.root.getObjectByName('jambe' + c), q = jamB['jambe' + c].attributes, B = {}; for (i = 0; i < q.position.count; i++) { var h = Math.floor((q.position.getY(i) + 0.5) / pas), b = B[h] || (B[h] = {}); for (k = 0; k < 4; k++) { var w = q.skinWeight.getComponent(i, k), n = j.skeleton.bones[q.skinIndex.getComponent(i, k)].name; if (w) b[n] = (b[n] || 0) + w; } }
+      Object.keys(B).forEach(function (h) { var s = 0, b = B[h]; for (var n in b) s += b[n]; for (n in b) b[n] /= s; }); return B; });
+    var num = {}; o.skeleton.bones.forEach(function (b, i) { num[b.name] = i; });
+    for (i = 0; i < P.count; i++) { if (!W.getY(i)) continue;
+      var B = L[P.getX(i) < 0.0055 ? 0 : 1], f = (P.getY(i) + 0.5) / pas - 0.5, h = Math.floor(f), u = f - h, a = B[h] || B[h + 1], b = B[h + 1] || a; if (!a) continue;
+      var R = {}; Object.keys(a).forEach(function (n) { R[n] = a[n] * (1 - u); }); Object.keys(b).forEach(function (n) { R[n] = (R[n] || 0) + b[n] * u; });
+      var N = Object.keys(R).filter(function (n) { return num[n] !== undefined; }).sort(function (x, y) { return R[y] - R[x]; }).slice(0, 4), s = N.reduce(function (x, n) { return x + R[n]; }, 0); if (!s) continue;
+      for (k = 0; k < 4; k++) { si.setComponent(i, k, N[k] ? num[N[k]] : 0); sw.setComponent(i, k, N[k] ? R[N[k]] / s : 0); } }
+    g.setAttribute('skinIndex', si); g.setAttribute('skinWeight', sw);
   }
   /* manchette redessinée : sa face extérieure, un peu avancée, seulement sur les pixels du bras (bit 2) : la peau du poignet plié ne ressort plus, le doudou reste devant */
   function gantDevant(m, man) {   /* man : manche de Noël (la fourrure du poignet et le bras du doudou ressortaient dans le pli) ; son bout, sous la fourrure, n'est pas redessiné */
