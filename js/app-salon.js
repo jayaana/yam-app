@@ -178,6 +178,7 @@
   function regarder(d) {   /* assise : elle se tourne un peu vers nous pendant qu'elle nous regarde, puis revient dans l'axe du canapé */
     if (Q.length || !yam.assis || zone === 'gTele') return; var t = 0, f = function (dt) { t += dt; tourner(t < d + 0.4 ? -0.18 : CAPS, dt, 0.8); if (t > d + 1.4) { M.cap = CAPS; return true; } }; f.calme = true; Q.push(f); lancer();
   }
+  function droite(dt) { tourner(CAPS, dt, 1.6); if (Math.abs(ecart(M.cap, CAPS)) < 0.01) { M.cap = CAPS; return true; } }
   function surElle() { var t = 0, c0 = M.cap; return function (dt) { t += dt; M.cap = c0 + 2 * Math.PI * doux(t / 1.3); M.pas += dt * 9; pas(t < 1.1 ? 0.6 : 0, dt); if (t > 1.4) { M.cap = c0; M.mar = 0; return true; } }; }   /* un tour sur elle-même */
   function faire(L) {   /* une chose de la liste, différente de la précédente */
     var l = L.filter(function (n) { return n !== dernier; }), n = l[Math.floor(Math.random() * l.length)], P = window.yamP3d; if (!P.geste) return; dernier = n;
@@ -207,6 +208,7 @@
       var V = zone === 'gTele' ? 150 : zone || a ? 112 : haut3 ? 95 : 64;
       vider(); if (!Q.length) Q.push(attendre);
       if (a && !haut3) { Q.push(marcher(DEVANT[0], DEVANT[1], V), face(CAPS)); saut(true); }
+      if (a && haut3 && Math.abs(ecart(M.cap, CAPS)) > 0.01) Q.push(droite);   /* interrompue pendant un regard vers nous : elle se remet dans l'axe du canapé (sinon bloquée de travers, console en main) */
       if (!a) { if (haut3) saut(false); Q.push(marcher(c[0], c[1], V), face(c[2])); }
     }
     poser(); dessiner(); if (Q.length) lancer(); else flaner();
