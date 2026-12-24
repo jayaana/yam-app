@@ -1330,9 +1330,9 @@
      1. MB[c] = état du bras c : re (bras au repos assis, 0 à 1), rm (avant-bras aussi), x (écart du coude). Toutes les tenues lisent ces valeurs ; rien n'est mesuré pendant le dessin (la patate y est tournée et penchée : la pose n'était plus reconnue).
      2. Distance au corps : de face, plusieurs poses gardent le bras À MOITIÉ DANS le corps, avancé à l'affichage. Tournée, coude, avant-bras, main et doigts sont sortis à la distance de HORS.d ; peau, manche, fourrure et gant suivent ensemble, puisqu'ils suivent les mêmes os. HORS.d : distance de chaque point (coude, milieu, poignet, doigts) à la surface du corps, prise sur le bras debout. */
   var MB = [{ re: 0, rm: 0, x: null }, { re: 0, rm: 0, x: null }], HORS = { d: [0.024, 0.042, 0.055, 0.05], habit: 0.006, doux: 0.012, cuisse: 0.16, gant: 0.012 }, RAY = null;
-  function brasIK(c, A, W, a, m) {   /* coude d'un bras juste assez long pour aller de l'épaule A à la main W */
-    var V = T.THREE.Vector3, s = c ? 1 : -1, r1 = eRest.filter(function (x) { return x.b === a; })[0].p.length(), r2 = eRest.filter(function (x) { return x.b === m; })[0].p.length(), D = W.clone().sub(A), d = D.length(), kl = Math.max(1, d * CONTACT.mou / (r1 + r2)), a1 = r1 * kl, a2 = r2 * kl; D.normalize();
-    var pu = (a1 * a1 - a2 * a2 + d * d) / (2 * d), pn = new V(s * CONTACT.coude[0], CONTACT.coude[1], CONTACT.coude[2]); pn.addScaledVector(D, -pn.dot(D)).normalize();
+  function brasIK(c, A, W, a, m, po, mou) {   /* coude d'un bras juste assez long pour aller de l'épaule A à la main W */
+    var V = T.THREE.Vector3, s = c ? 1 : -1, r1 = eRest.filter(function (x) { return x.b === a; })[0].p.length(), r2 = eRest.filter(function (x) { return x.b === m; })[0].p.length(), D = W.clone().sub(A), d = D.length(), kl = Math.max(1, d * (mou || CONTACT.mou) / (r1 + r2)), a1 = r1 * kl, a2 = r2 * kl; D.normalize();
+    var pu = (a1 * a1 - a2 * a2 + d * d) / (2 * d), pq = po || CONTACT.coude, pn = new V(s * pq[0], pq[1], pq[2]); pn.addScaledVector(D, -pn.dot(D)).normalize();
     return A.clone().addScaledVector(D, pu).addScaledVector(pn, Math.sqrt(Math.max(0, a1 * a1 - pu * pu)));
   }
   function douPris() { return !!(S.dou && S.dou.on && DP && DP.os && douOb()); }
@@ -1341,7 +1341,7 @@
     ob.traverse(function (x) { if (!x.isMesh || /poil/.test(x.name)) return; var p = x.geometry.attributes.position, M = inv.clone().multiply(x.matrixWorld), n = Math.max(1, Math.floor(p.count / 240)); for (var i = 0; i < p.count; i += n) L.push(new V().fromBufferAttribute(p, i).applyMatrix4(M)); });
     return ob.userData.pts = L;
   }
-  var CONTACT = { yeux: 0.02, epY: [0.03, -0.055, 0.04], epB: [0.012, 0, 0], epD: [0.03, 0, 0.005], bravo: 0.075, mou: 1.06, teinte: 0.2, coude: [0.6, -0.8, 0] };   /* distance de la main à la peau, mou du bras, sens du coude */
+  var CONTACT = { yeux: 0.02, epY: [0.03, -0.09, 0.02], epB: [0.012, 0, 0], epD: [0.03, 0, 0.005], bravo: 0.075, mou: 1.06, teinte: 0.2, coude: [0.6, -0.8, 0] };   /* distance de la main à la peau, mou du bras, sens du coude */
   function corpsRayon() {   /* rayon du corps selon la hauteur et la direction, lu une fois sur le modèle */
     if (RAY) return RAY; var TH = T.THREE, m = T.root.getObjectByName('patate'); if (!m || !m.isMesh) return null;
     var N = 64, P = m.geometry.attributes.position, inv = new TH.Matrix4().copy(T.root.matrixWorld).invert().multiply(m.matrixWorld), v = new TH.Vector3(), bb = new TH.Box3(), X = new Float32Array(P.count * 3), i, j, k;
@@ -1372,7 +1372,7 @@
       E.x = u.x * s; E.re = lisseE(EPAD.a, EPAD.b, u.x * s * EPAD.d[0] + u.y * EPAD.d[1] + u.z * EPAD.d[2]); E.rm = E.re * lisseE(EPAD.pli[0], EPAD.pli[1], f.x * s * EPAD.av[0] + f.y * EPAD.av[1] + f.z * EPAD.av[2]);   /* rm : bras ET avant-bras au repos (la manche ne doit pas passer devant les doigts d'un bras qui se plie) */
       if (!w || !corpsRayon()) return;
       /* 3. Mains au visage ou jointes, tournée : la main vient au contact (de face elle flotte à 6 cm devant), le bras n'est pas plus long qu'il ne faut */
-      var A1 = A, B1 = B, dA = null, plus = function (v) { A = A.clone().add(v); dA = dA ? dA.add(v) : v; }, ey = S.yE && S.yE[c] ? S.yE[c] * w : 0, dn = c ? 0 : wd, qd = null, ob = dn && douOb();
+      var A1 = A, B1 = B, dA = null, plus = function (v) { A = A.clone().add(v); dA = dA ? dA.add(v) : v; }, ey = S.yE && S.yE[c] ? S.yE[c] * w : 0, dn = c ? 0 : wd, qd = null, qy = null, ob = dn && douOb();
       if (dn) {   /* doudou : la prise de face pivote d'un bloc autour du corps, posée au contact */
         var axe = new V(0.0055, 0, RAY.zc), ro0 = W.clone().sub(axe), dir; qd = new TH.Quaternion().setFromAxisAngle(new V(0, 1, 0), -(DOU.tour + (DOU.tourA - DOU.tour) * lisse(S.aT || 0)) * dn);
         ob.position.sub(axe).applyQuaternion(qd).add(axe); ob.quaternion.premultiply(qd); dir = new V(ob.position.x - axe.x, 0, ob.position.z - axe.z).normalize();
@@ -1384,7 +1384,12 @@
       if (ey) {
         var CE = S.bU ? CONTACT.epB : CONTACT.epY; plus(new V(-s * CE[0], CE[1], CE[2]).multiplyScalar(ey));   /* le bout de l'épaule rentre dans le corps : bras levé, il ressortait vers l'arrière, noir */
         var px = W.x - 0.0055, pz = W.z - RAY.zc, ro = Math.hypot(px, pz), rv = Math.min(ro, RAY.r(W) + (S.bU ? CONTACT.bravo : CONTACT.yeux)), WW = W.clone(); WW.x = 0.0055 + px * rv / ro; WW.z = RAY.zc + pz * rv / ro;
-        if (!S.bU) WW.add(new V(s * FROT.main[0], FROT.main[1] + FROT.assise * lisse(S.aT || 0), FROT.main[2])); var BB = S.bU ? brasIK(c, A, WW, a, m) : new V(0.0055 + s * FROT.coude[0], FROT.coude[1], FROT.coude[2]);   /* yeux : coude en bas, avant-bras qui monte vers l'œil */ B = B.clone().lerp(BB, ey); F = F.clone().sub(W); W = W.clone().lerp(WW, ey); F.add(W);
+        if (!S.bU) WW.add(new V(s * FROT.main[0], FROT.main[1] + FROT.assise * lisse(S.aT || 0), FROT.main[2])); var Wl = W.clone().lerp(WW, ey);
+        if (S.bU) B = B.clone().lerp(brasIK(c, A, WW, a, m), ey);
+        else B = B.clone().lerp(brasIK(c, A, Wl, a, m, FROT.coude, FROT.mou), lisseE(0, FROT.pris, ey));   /* yeux : vrai pli à longueurs naturelles, recalculé pendant TOUTE la montée et la descente (coude dessous, vers l'extérieur) ; mélanger seulement les poses faisait passer le coude devant : bras en S au début et à la fin */
+        F = F.clone().sub(W); W = Wl;
+        if (!S.bU) { var dm = F.clone().normalize(), dv = W.clone().sub(B).normalize(); qy = new TH.Quaternion().setFromUnitVectors(dm, dm.clone().lerp(dv, FROT.suit * ey).normalize()); F.applyQuaternion(qy); }   /* la main suit l'axe de l'avant-bras : dressée seule, elle cassait le poignet à angle droit */
+        F.add(W);
       }
       var zc = RAY.zc, manque = function (p, d) { var e = d - (Math.hypot(p.x - 0.0055, p.z - zc) - RAY.r(p)), k = HORS.doux; return e <= -k ? 0 : e >= k ? e : (e + k) * (e + k) / (4 * k); }, vers = function (p, e) { return p.clone().add(new V(p.x - 0.0055, 0, p.z - zc).setLength(1).multiplyScalar(e * w)); };
       var M = B.clone().add(W).multiplyScalar(0.5), eb = manque(B, HORS.d[0]), em = manque(M, HORS.d[1]), ew = Math.max(manque(W, HORS.d[2]), manque(F, HORS.d[3])), k = Math.max(0, em - (eb + ew) / 2); eb += k; ew += k; if (eb + ew < 1e-4 && !S.aT && !ey && !dn) return;
@@ -1396,7 +1401,7 @@
       if (dA) { h.position.add(dA.applyQuaternion(ori(h.parent).invert())); h.updateWorldMatrix(false, true); }
       tourner(h, new TH.Quaternion().setFromUnitVectors(u, B2.clone().sub(A).normalize())); a.position.multiplyScalar(B2.distanceTo(A) / Math.max(1e-4, B1.distanceTo(A1))); a.updateWorldMatrix(false, true);
       var Bn = lire(a), Wn = lire(m); tourner(a, new TH.Quaternion().setFromUnitVectors(Wn.clone().sub(Bn).normalize(), W2.clone().sub(Bn).normalize())); m.position.multiplyScalar(W2.distanceTo(Bn) / Math.max(1e-4, Wn.distanceTo(Bn))); m.updateWorldMatrix(false, true);
-      tourner(m, (qd ? qd.clone().multiply(qm) : qm).multiply(ori(m).invert()));
+      tourner(m, (qy ? qy.multiply(qm) : qd ? qd.clone().multiply(qm) : qm).multiply(ori(m).invert()));
       if (dn) { ob.position.add(W2).sub(W); }   /* le doudou suit la main écartée du corps */
     });
   }
@@ -1633,7 +1638,7 @@
   /* 23 déc (demande utilisateur) : triste, elle se FROTTE LES YEUX (le bas, sans les couvrir). Deux mains, ou une seule si l'autre est prise (coucou, tétine).
      C'est le bras du geste du ventre (FAIM), ENTIER, pivoté en bloc depuis l'épaule jusqu'à l'œil (idée de l'utilisateur) : z = montée, y = vers le visage ; av, ay, ma = pli de l'avant-bras (montée, vers le nez) et de la main (rad) ; kb, ka = longueur du bras et de l'avant-bras, eb, ea = leur épaisseur, réglées sur le trait bleu de l'utilisateur : le dessous descend, le bord extérieur ne bouge pas (sinon « trop musclé ») (à 1,6 le bras s'arrêtait trop court, « bras de nain »).
      Refusés : bras recalculé jusqu'à l'œil (avant-bras étiré, « élastique »), avant-bras affiné, coude qui ressort. Trois poses (centre, plus haut, plus dedans) mélangées = petit rond de la main. */
-  var FROT = { coude: [0.245, -0.195, 0.205], main: [0.035, 0.005, -0.02], assise: 0.055, prem: 2.5, pause: [30, 40], z: 0.625, y: 0.415, x: 0, av: 0.685, ay: 0.315, ma: 0, kb: 2.1, ka: 2.02, eb: 1.08, ea: 1.15, rz: 0.06, ra: 0.12, ferme: [0.35, 0.8], tab: null, veut: false };
+  var FROT = { coude: [0.5, -0.8, -0.25], mou: 1.1, pris: 0.2, suit: 0.6, main: [0.03, 0.02, -0.02], assise: 0.025, prem: 2.5, pause: [30, 40], z: 0.625, y: 0.415, x: 0, av: 0.685, ay: 0.315, ma: 0, kb: 2.1, ka: 2.02, eb: 1.08, ea: 1.15, rz: 0.06, ra: 0.12, ferme: [0.35, 0.8], tab: null, veut: false };
   /* 23 déc (demande utilisateur) : elle APPLAUDIT : CALQUÉ sur son image (banc : modele()) : main du bras 0 (b0) pivotée vers l'avant, doigts séparés vers nous (debout, de dos et doigts serrés, elle ne ressemblait pas à une main : refusé) ; main du bras 1 (b1) tournée, PAUME vers l'autre main, doigts vers nous et un peu vers le haut (couchée comme sur l'image, elle tapait du bout des doigts : refusé) ; elles se rejoignent au milieu et s'écartent toutes les deux ; épaules un peu rentrées et baissées (dep). Même principe que FROT ; doigts, paume = directions de la main (monde, écrites pour le bras 1, le bras 0 est en miroir),
      mz, my = petit pivot de l'épaule et oy = ouverture au COUDE entre deux coups (à l'épaule, elle ressortait du corps comme un moignon). Refusés : bras presque droits (« élastique »), doigts en triangle, paumes jointes debout (« moine qui prie »). */
   var BRAVO = { jeu: 0.13, colle: 0.3, uni: 0.85, pont: 0.45, delai: 500, attente: 9000, veut: 0,
