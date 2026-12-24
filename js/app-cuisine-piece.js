@@ -233,12 +233,12 @@
   var opAv = '';
   function doux(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   function ecart(a, b) { var d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; }
-  function tourner(c, dt) { var d = ecart(M.cap, c), m = 7 * dt, r = Math.max(-m, Math.min(m, d * (1 - Math.exp(-dt * 8)))); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
+  function tourner(c, dt) { var d = ecart(M.cap, c), m = 7 * dt, r = Math.max(-m, Math.min(m, d * (1 - Math.exp(-dt * 8)))); if (Math.abs(r) < 0.25 * dt) r = Math.max(-0.25 * dt, Math.min(0.25 * dt, d)); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
   function marcher(X, Z) { var v = 0; return function (dt) {   /* mêmes pas que dans le salon */
     var x = X - M.X, z = M.Z - Z, d = Math.hypot(x, z); if (d < 0.8) { M.X = X; M.Z = Z; return true; }
     var c = Math.atan2(x, z), t = tourner(c, dt), g = Math.min(105 * Math.max(0, Math.cos(ecart(M.cap, c))), d * 8 + 12); v += Math.max(-420 * dt, Math.min(300 * dt, g - v)); var n = Math.min(d, v * dt);
     M.X += x / d * n; M.Z -= z / d * n; M.pas += n * Math.PI / 24; M.mar += (Math.min(1, v / 60 + t / 7) - M.mar) * (1 - Math.exp(-dt * 10)); }; }
-  function face(c) { return function (dt) { var t = tourner(c, dt); M.mar += (Math.min(0.6, t / 5) - M.mar) * (1 - Math.exp(-dt * 10)); if (Math.abs(ecart(M.cap, c)) < 0.03 && M.mar < 0.06) { M.cap = c; M.mar = 0; return true; } }; }
+  function face(c) { return function (dt) { var t = tourner(c, dt); M.mar += (Math.min(0.6, t / 5) - M.mar) * (1 - Math.exp(-dt * 10)); if (Math.abs(ecart(M.cap, c)) < 0.002 && M.mar < 0.06) { M.cap = c; M.mar = 0; return true; } }; }
   function image(now) { raf = 0; if (!ici || (!Q.length && G.c === G.v)) return; var dt = Math.min(0.05, Math.max(0.001, (now - (der || now - 16)) / 1000)); der = now; if (G.c !== G.v) { G.c = G.c < G.v ? Math.min(G.v, G.c + dt / 0.5) : Math.max(G.v, G.c - dt / 0.5); portillon(); } if (Q.length && Q[0](dt)) Q.shift(); dessiner(); if (Q.length) raf = requestAnimationFrame(image); else { suite(); if (!raf) { if (G.c !== G.v) raf = requestAnimationFrame(image); else der = 0; } } }
   function lancer() { der = 0; if (!raf) raf = requestAnimationFrame(image); }
   function saute(S, A, monte) {   /* même petit saut que pour le canapé du salon */

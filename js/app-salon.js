@@ -161,7 +161,7 @@
     $('slAssise').setAttribute('opacity', Math.max(0, 5 * M.s - 4).toFixed(2));
     if (vue3) { vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.roule = M.roule; vue3.bouge = !!Q.length && !Q[0].calme; }
   }
-  function tourner(cap, dt, max) { var d = ecart(M.cap, cap), r = d * (1 - Math.exp(-dt * 8)), m = max * dt; r = Math.max(-m, Math.min(m, r)); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
+  function tourner(cap, dt, max) { var d = ecart(M.cap, cap), r = d * (1 - Math.exp(-dt * 8)), m = max * dt; r = Math.max(-m, Math.min(m, r)); if (Math.abs(r) < 0.25 * dt) r = Math.max(-0.25 * dt, Math.min(0.25 * dt, d)); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
   function pas(w, dt) { M.mar += (w - M.mar) * (1 - Math.exp(-dt * 10)); }
   function marcher(X, Z, V) {   /* elle se tourne vers où elle va, puis avance ; un pas = 24 (longueur de ses jambes), donc les pieds ne glissent pas */
     var v = 0; return function (dt) {
@@ -170,7 +170,7 @@
       M.X += x / d * n; M.Z -= z / d * n; M.pas += n * Math.PI / 24; pas(Math.min(1, v / 60 + t / 7), dt);
     };
   }
-  function face(cap) { return function (dt) { var t = tourner(cap, dt, 6.5); pas(Math.min(0.6, t / 5), dt); if (Math.abs(ecart(M.cap, cap)) < 0.03 && M.mar < 0.06) { M.cap = cap; M.mar = 0; return true; } }; }
+  function face(cap) { return function (dt) { var t = tourner(cap, dt, 6.5); pas(Math.min(0.6, t / 5), dt); if (Math.abs(ecart(M.cap, cap)) < 0.002 && M.mar < 0.06) { M.cap = cap; M.mar = 0; return true; } }; }
   function saute(assis) {   /* petit saut pour monter sur le canapé (à reculons) ou en descendre : s'écrase, saute, se pose */
     var c0 = null, t = 0, parti = false, pose = false, A = assis ? DEVANT : SIEGE, B = assis ? SIEGE : DEVANT, f = function (dt) {
       t += dt; pas(0, dt); var u = Math.max(0, Math.min(1, (t - 0.15) / 0.42)), e = doux(u), w = assis ? e : 1 - e, q = Math.max(0, t - 0.57);
