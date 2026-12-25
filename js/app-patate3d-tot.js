@@ -2,12 +2,13 @@
    app-patate3d-tot.js — la patate commence à se charger dès l'ouverture, pendant que le reste de l'appli se lit (avant : après tout le reste).
    Chargé dans <head>. Résultat pris UNE fois par activer() (js/app-patate3d.js) ; échec ou fichier différent : elle charge normalement.
    ============================================================ */
-/* ESSAI v762 : l'appli ne se recharge plus au premier lancement (« yam_login_page_reloaded », de mars). S'il y a des décalages de session fraîche, le remettre ICI, avant tout affichage : commit e8f4289. */
+/* L'ancien rechargement du premier lancement (« yam_login_page_reloaded ») est retiré : testé sans sur son iPhone (v762), onglets propres. */
 (function () {
   var H = document.documentElement, t = null; try { t = localStorage.getItem('jayana_theme'); } catch (e) {}
   var nuit = t === 'dark' || t === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
   try { history.scrollRestoration = 'manual'; } catch (e) {}   /* après une déconnexion, l'iPhone rouvrait la page à l'ancien défilement */
   /* Écran d'ouverture (js/app-ouverture.js) : photo demandée tout de suite, avant les feuilles de style ; page haute dès le début (piège iPhone, css/ouverture.css) */
+  if (navigator.standalone === true) H.style.setProperty('--ouv-vh', Math.max(screen.width, screen.height) + 'px');   /* appli installée sur iPhone : plein écran, donc la vraie hauteur de l'écran */
   H.classList.add('ouv-haute');
   window.yamOuvImg = new Image(); window.yamOuvImg.src = 'assets/images/ouverture-hiver' + (nuit ? '-nuit' : '') + '-2.webp';
 })();

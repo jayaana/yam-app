@@ -1,24 +1,28 @@
 /* ÉCRAN D'OUVERTURE (js/app-ouverture.js) : dessin plein écran, logo peint dans l'image.
    html[data-ouv] = charge (barre), plein (barre au bout), fin (il s'efface), co (pas connecté : bouton Connexion) ; absent = caché. */
-#yamOuv{display:none;position:fixed;top:-100px;left:0;right:0;height:calc(100vh + 160px);z-index:99990;overflow:hidden;touch-action:none;background:linear-gradient(#fbc3b1,#f9d8c4 45%,#f5d7cc)}
+#yamOuv{display:none;position:fixed;top:-100px;left:0;right:0;height:calc(var(--ouv-vh,100vh) + 160px);z-index:99990;overflow:hidden;touch-action:none;background:linear-gradient(#fbc3b1,#f9d8c4 45%,#f5d7cc)}
 html[data-ouv] #yamOuv{display:block}
-/* PIÈGE iPHONE (vu sur ses captures) : au lancement, tant que la page est courte, la fenêtre s'arrête 59 px trop haut (793 au lieu de 852) puis s'agrandit : bande vide en bas et barre qui saute.
-   Page plus haute que l'écran dès le <head> (.ouv-haute, js/app-patate3d-tot.js), et tout est placé depuis le HAUT en 100vh, qui ne change pas. */
-html.ouv-haute{min-height:calc(100vh + env(safe-area-inset-top,0px))!important}
+/* PIÈGE iPHONE (mesuré sur ses captures) : la hauteur annoncée (100vh, 100dvh, fenêtre) passe de 852 à 793 et retour selon ce qu'on vient de faire : photo et barre qui sautent, bande en bas.
+   --ouv-vh = vraie hauteur de l'écran, fixe (js/app-patate3d-tot.js) : tout est placé avec elle. Et la page fait exactement cette hauteur : plus courte = fenêtre coupée ; plus haute = elle glisse avec le clavier. */
+html[data-ouv],html.ouv-haute{min-height:var(--ouv-vh,100vh)!important}
+html[data-ouv]:has(body.v2-login-active){overflow-y:auto!important}
 /* Rien de l'appli ne doit se voir autour du dessin (zones de l'heure et de la barre d'accueil) : tout le reste est caché jusqu'à .ouv-vue, posée sous le voile de sortie.
    iPhone : la zone de l'heure n'est peinte qu'avec la couleur unie de html (mesuré, voir css/da-accueil.css) = haut du dessin ; en bas, couleur du bas du dessin. */
 html[data-ouv]:not(.ouv-vue) body>:not(#yamOuv):not(#v2LoginOverlay):not(#themeToggleLogin):not(#uxToast):not(#yamNotif):not(.yam-cf-ov){opacity:0!important;transition:none!important}
 /* la photo est AUSSI posée sur html, au même endroit : au lancement l'iPhone coupe la page à 793 px, et seul le fond de html se voit dans les 59 px du bas */
-html[data-ouv][data-ouv][data-ouv]:not(.ouv-sort){--ouv-h:#fbc3b1;background:url(../assets/images/ouverture-hiver-2.webp) 50% min(0px,calc((100vh - 100vw*2.16667)*.3))/max(100vw,calc(100vh*.461538)) auto no-repeat var(--ouv-h)!important;transition:none!important}
+html[data-ouv][data-ouv][data-ouv]:not(.ouv-sort){--ouv-h:#fbc3b1;background:url(../assets/images/ouverture-hiver-2.webp) 50% min(0px,calc((var(--ouv-vh,100vh) - 100vw*2.16667)*.3))/max(100vw,calc(var(--ouv-vh,100vh)*.461538)) auto no-repeat var(--ouv-h)!important;transition:none!important}
 html[data-ouv][data-ouv][data-ouv][data-theme="dark"]:not(.ouv-sort){--ouv-h:#050407;background-image:url(../assets/images/ouverture-hiver-nuit-2.webp)!important}
+/* formulaire ouvert : si l'iPhone coupe quand même la page, les 59 px du bas ont la couleur de la carte */
+html[data-ouv][data-ouv][data-ouv]:has(body.v2-login-active):not(.ouv-sort){--ouv-c:#fff8f1;background:linear-gradient(var(--ouv-c),var(--ouv-c)) 0 calc(var(--ouv-vh,100vh) - 62px)/100% 400px no-repeat,url(../assets/images/ouverture-hiver-2.webp) 50% min(0px,calc((var(--ouv-vh,100vh) - 100vw*2.16667)*.3))/max(100vw,calc(var(--ouv-vh,100vh)*.461538)) auto no-repeat var(--ouv-h)!important}
+html[data-ouv][data-ouv][data-ouv][data-theme="dark"]:has(body.v2-login-active):not(.ouv-sort){--ouv-c:#2d2328;background-image:linear-gradient(var(--ouv-c),var(--ouv-c)),url(../assets/images/ouverture-hiver-nuit-2.webp)!important}
 html[data-ouv][data-ouv][data-ouv]:not(.ouv-sort) body{background:transparent!important}
 /* le dessin (672 x 1456) couvre l'écran ; écran court : coupé surtout en bas, le logo reste visible */
-.ouv-sc{position:absolute;left:50%;top:calc(100px + min(0px,(100vh - 100vw*2.16667)*.3));width:max(100vw,calc(100vh*.461538));aspect-ratio:672/1456;transform:translateX(-50%)}
+.ouv-sc{position:absolute;left:50%;top:calc(100px + min(0px,(var(--ouv-vh,100vh) - 100vw*2.16667)*.3));width:max(100vw,calc(var(--ouv-vh,100vh)*.461538));aspect-ratio:672/1456;transform:translateX(-50%)}
 .ouv-vie{position:absolute;inset:0;background:url(../assets/images/ouverture-hiver-2.webp) center/100% 100%;opacity:0}   /* image FIXE : le zoom lent donnait la nausée (refusé) */
 html.ouv-img .ouv-vie{opacity:1}
 html:not(.ouv-pol) #yamSplashBtn{visibility:hidden}   /* bouton montré avec sa vraie police */
 html:not(.ouv-img) .ouv-nei,html:not(.ouv-img) .ouv-bas{opacity:0}   /* tout arrive en même temps que la photo : jamais de lampes ni de barre seules (image floue d'attente : refusée) */
-@media (min-aspect-ratio:3/5){.ouv-sc{top:100px;width:calc(100vh*.461538)}}
+@media (min-aspect-ratio:3/5){.ouv-sc{top:100px;width:calc(var(--ouv-vh,100vh)*.461538)}}
 .ouv-vie i{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
 .ouv-lu{width:7%;aspect-ratio:1;background:radial-gradient(circle,rgba(255,236,160,.95),rgba(255,205,100,.35) 42%,transparent 70%);animation:ouv-lu 2.4s ease-in-out infinite}
 .ouv-fe{aspect-ratio:1;background:radial-gradient(circle,rgba(255,214,120,.55),transparent 70%);animation:ouv-lu 3.8s ease-in-out infinite}

@@ -10,7 +10,7 @@
   try { var th = localStorage.getItem('jayana_theme'), cl = th === 'auto' ? !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) : th !== 'dark'; H.setAttribute('data-theme', cl ? 'warm' : 'dark'); } catch (e) {}
   function session() { try { var s = JSON.parse(localStorage.getItem('yam_session_v3') || 'null'); return !!(s && s.access_token && s.user); } catch (e) { return false; } }
   /* lien : « mot de passe oublié » reçu par email, le dessin reste derrière le formulaire que js/app-inline.js ouvre */
-  function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); H.classList.remove('ouv-vue', 'ouv-sort'); if (!e || e === 'co') H.classList.remove('ouv-haute'); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
+  function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); H.classList.remove('ouv-vue', 'ouv-sort'); if (!e) H.classList.remove('ouv-haute'); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
   function pret(t) { return document.readyState !== 'loading' && !!window.yamP3dHabillee && window.yamP3dHabillee() && (window.yamTenueLue || t > TENUE); }
   /* sortie : la barre finit, l'accueil est montré SOUS la photo, et la photo ne s'efface qu'une fois l'accueil dessiné (téléphone occupé : on attend) */
   function sortir() {
