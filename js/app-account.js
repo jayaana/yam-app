@@ -2765,7 +2765,7 @@ window.addEventListener('load', function(){
 
     // Nouveau partenaire
     if(pseudoBefore === null && pseudoAfter !== null){
-      if(typeof showToast === 'function') showToast('💕 ' + escHtml(pseudoAfter) + ' vient de vous rejoindre !', 'success', 3000);
+      if(typeof showToast === 'function') showToast(escHtml(pseudoAfter) + ' vient de vous rejoindre !', 'success', 3000);
       localStorage.setItem('yam_partner_reload_done', '1');
       setTimeout(window._clearSWCacheAndReload, 2000);
       return;
@@ -2773,14 +2773,14 @@ window.addEventListener('load', function(){
 
     // Partenaire delie
     if(pseudoBefore !== null && pseudoAfter === null){
-      if(typeof showToast === 'function') showToast('⚠️ Votre partenaire s\'est delie. Rechargement...', 'warning', 2000);
+      if(typeof showToast === 'function') showToast('Vous n\'êtes plus liés. Rechargement…', 'warning', 2000);
       localStorage.setItem('yam_partner_reload_done', '1');
       setTimeout(window._clearSWCacheAndReload, 2000);
       return;
     }
 
     // Changement de pseudo
-    if(typeof showToast === 'function') showToast('💬 ' + escHtml(pseudoAfter) + ' a change de pseudo', 'info', 3000);
+    if(typeof showToast === 'function') showToast(escHtml(pseudoAfter) + ' a changé de pseudo', 'info', 3000);
     var modal = document.getElementById('settingsView');
     if(modal && modal.classList.contains('active')){
       var el = document.getElementById('acPartnerName');
@@ -2788,23 +2788,32 @@ window.addEventListener('load', function(){
     }
   }
 
+  /* Lit le pseudo du partenaire. Erreur, serveur coupé ou session expirée : on ne conclut rien (avant, l'appli croyait à un déliage et se rechargeait).
+     Réponse vide : « délié » seulement si le serveur nous reconnaît (yam_couple_id est vide sans session valide ou sans double authentification). */
+  function _verifierPartenaire(){
+    var u = yamGetUser ? yamGetUser() : null;
+    if(!u || !u.couple_id || !u.id) return;
+    var pseudoBefore = u.partner_pseudo || null;
+    function lire(q){
+      return fetch(SB_URL + '/rest/v1/profiles?' + q + '&limit=1', {headers: sb2Headers()})
+        .then(function(r){ if(!r.ok) throw new Error('profiles ' + r.status); return r.json(); })
+        .then(function(rows){ if(!Array.isArray(rows)) throw new Error('profiles : réponse illisible'); return rows[0] || null; });
+    }
+    lire('couple_id=eq.' + u.couple_id + '&id=neq.' + u.id + '&select=pseudo').then(function(p){
+      var pseudoAfter = p ? (p.pseudo || null) : null;
+      if(pseudoBefore === pseudoAfter) return;
+      if(pseudoAfter !== null){ _applyPseudoChange(pseudoBefore, pseudoAfter); return; }
+      return fetch(SB_URL + '/rest/v1/rpc/yam_couple_id', {method: 'POST', headers: sb2Headers(), body: '{}'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(couple){ if(couple) _applyPseudoChange(pseudoBefore, null); });
+    }).catch(function(){});
+  }
+
   function pollPartnerChanges(){
     if(_skipOnePoll){ _skipOnePoll = false; return; }
     // Realtime profiles actif → pas besoin de poller
     if(window._profilesRTActive) return;
-
-    var u = yamGetUser ? yamGetUser() : null;
-    if(!u || !u.couple_id) return;
-
-    var pseudoBefore = u.partner_pseudo || null;
-
-    fetch(SB_URL + '/rest/v1/profiles?couple_id=eq.' + u.couple_id + '&id=neq.' + u.id + '&select=pseudo&limit=1', {headers: sb2Headers()})
-    .then(function(r){ return r && r.ok ? r.json() : []; })
-    .then(function(rows){
-      var pseudoAfter = (Array.isArray(rows) && rows[0]) ? (rows[0].pseudo || null) : null;
-      if(pseudoBefore === pseudoAfter) return;
-      _applyPseudoChange(pseudoBefore, pseudoAfter);
-    }).catch(function(){});
+    _verifierPartenaire();
   }
 
   function startPolling(){
@@ -2817,18 +2826,7 @@ window.addEventListener('load', function(){
   }
 
   // Écoute les changements détectés par le Realtime profiles (app-core.js)
-  document.addEventListener('yam:partner_pseudo_changed', function(){
-    var u = yamGetUser ? yamGetUser() : null;
-    if(!u || !u.couple_id) return;
-    var pseudoBefore = u.partner_pseudo || null;
-    fetch(SB_URL + '/rest/v1/profiles?couple_id=eq.' + u.couple_id + '&id=neq.' + u.id + '&select=pseudo&limit=1', {headers: sb2Headers()})
-    .then(function(r){ return r && r.ok ? r.json() : []; })
-    .then(function(rows){
-      var pseudoAfter = (Array.isArray(rows) && rows[0]) ? (rows[0].pseudo || null) : null;
-      if(pseudoBefore === pseudoAfter) return;
-      _applyPseudoChange(pseudoBefore, pseudoAfter);
-    }).catch(function(){});
-  });
+  document.addEventListener('yam:partner_pseudo_changed', _verifierPartenaire);
 
   var _origSetProfile = window.setProfile;
   window.setProfile = function(g){
