@@ -244,6 +244,7 @@
     if (!d) return;
     if (ouvrir) { tiroirOng = tiroirOng || 'tete'; renderTiroir(); d.hidden = false; pg.classList.add('ti'); }
     else { d.hidden = true; pg.classList.remove('ti'); tiroirOng = tiroirFam = tiroirSel = null; }
+    pg.querySelector('.mz-title').textContent = ouvrir ? 'Tenue' : 'Maison';
     if (window.yamP3dEdition) window.yamP3dEdition(!!ouvrir);   /* mode édition : casque « avec la musique » visible quand même */
   }
   function tiroirClic(b) {   /* objet non porté -> porté ; porté -> enlevé ; Rien -> la famille enlevée ; couleur -> l'objet porté la prend */
@@ -262,13 +263,9 @@
     K.ecrire(t); renderPage(); renderTiroir();
   }
   /* façade (gros plan : mur, fenêtre, porte), le haut s'efface dans le fond de la page (masque CSS) ; à refaire proprement plus tard */
-  var FACADE = '<svg class="mz-facade" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><radialGradient id="mzHalo"><stop offset="0" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>' +   /* couleurs : css/mascotte.css (.f-*), clair et nuit */
-    '<rect class="f-mur" width="400" height="400"/><path class="f-joint" stroke-width="2" d="M0 40H400M0 74H400M0 108H400M0 142H400M0 176H400M0 210H400M0 244H400M0 278H400M0 312H400M0 346H400"/><ellipse class="f-halo" cx="109" cy="196" rx="120" ry="100" fill="url(#mzHalo)"/>' +
-    '<rect class="f-vitre f-trait" x="66" y="150" width="86" height="84" rx="10" stroke-width="4"/><path class="f-trait" d="M109 150v84M66 192h86" stroke-width="3.5"/><path class="f-reflet" d="M78 166l14-10" stroke-width="5" stroke-linecap="round" opacity=".8"/>' +
-    '<rect class="f-rebord f-trait" x="58" y="236" width="102" height="16" rx="5" stroke-width="3.5"/>' +
-    '<path class="f-porte f-trait" d="M238 372V214a44 44 0 0 1 88 0v158z" stroke-width="4" stroke-linejoin="round"/><path class="f-porte2" d="M250 372V216a32 32 0 0 1 64 0v156" fill="none" stroke-width="3"/>' +
-    '<path class="f-trait" d="M282 214c-3-4.4-10-2.8-8.6 2.2.9 3.2 8.6 7.8 8.6 7.8s7.7-4.6 8.6-7.8c1.4-5-5.6-6.6-8.6-2.2z" fill="#ff86a8" stroke-width="2.5" stroke-linejoin="round"/><circle class="f-trait" cx="308" cy="300" r="5" fill="#ffd84a" stroke-width="2.5"/>' +
-    '<rect class="f-sol" x="0" y="370" width="400" height="30"/><rect class="f-rebord f-trait" x="226" y="366" width="112" height="12" rx="4" stroke-width="3"/></svg>';
+  /* 25 déc : façade = une image cuite par thème (css/mascotte.css .mz-facade ; montage h-facade.js) */
+  var FACADE = '<div class="mz-facade" aria-hidden="true"></div>';
+  function facadePrete() { var i = new Image(); i.src = 'assets/facade/facade-' + (document.documentElement.getAttribute('data-theme') === 'dark' ? 'nuit' : 'jour') + '.webp'; return i.decode().catch(function () {}); }
   var SOON = '<span class="gu-badge-wip" aria-hidden="true">🚧</span>';
   var attente = 0;
   function poser() {   /* la patate 3D devant la façade ; pas encore prête : dès qu'elle l'est */
@@ -297,11 +294,21 @@
     document.body.appendChild(d);
   }
   /* 25 déc (demande utilisateur) : première entrée depuis l'ouverture de l'appli = écran de chargement, le temps de préparer habits, salon et cuisine ; ensuite, entrée directe */
+  /* Session fraîche iOS : même parade que Jeux/Messages/Musique (app-nav.js), 2 allers-retours internes sous voile, avant d'ouvrir la Maison. Inutile si un autre onglet l'a déjà faite depuis le démarrage. */
+  function parade() {
+    var w = window, faire = !w._yamHomeBounced && !w._yamJeuxBounced && !w._yamMsgBounced && !w._yamMusBounced && !w._yamBouncing && w.yamSwitchTab;
+    w._yamHomeBounced = true;
+    if (!faire) return null;
+    return new Promise(function (ok) { w.yamSwitchTab('home'); (function attendre() { if (w._yamBouncing) setTimeout(attendre, 50); else ok(); })(); });
+  }
   function allerMaison() {
-    if (!window.yamOuverture || !window.yamOuverture.maison || !window.yamP3dPreparer || window.yamP3dGardeRobe()) { openMaison(); return; }
-    window.yamOuverture.maison(function (av) {
-      return Promise.all([window.yamP3dPreparer(av), window.yamSalon && window.yamSalon.precharger && window.yamSalon.precharger(), window.yamCuisinePiece && window.yamCuisinePiece.precharger && window.yamCuisinePiece.precharger()]);
-    }, openMaison);
+    var p;
+    if (!window.yamOuverture || !window.yamOuverture.maison || !window.yamP3dPreparer || window.yamP3dGardeRobe()) { p = parade(); if (p) p.then(openMaison); else openMaison(); return; }
+    window.yamOuverture.maison(function (av) {   /* parade faite DERRIÈRE l'écran de chargement : avant lui, on voyait son voile uni puis l'accueil */
+      return Promise.resolve(parade()).then(function () {
+        return Promise.all([window.yamP3dPreparer(av), facadePrete(), window.yamSalon && window.yamSalon.precharger && window.yamSalon.precharger(), window.yamCuisinePiece && window.yamCuisinePiece.precharger && window.yamCuisinePiece.precharger()]);
+      });
+    }, function () { openMaison(); return window.yamP3dDessinee && window.yamP3dDessinee(document.getElementById('mzStage')); });   /* l'écran reste tant que la patate n'est pas habillée et dessinée */
   }
   function openMaison() {
     buildPage(); if (window.yamSalon && window.yamSalon.precharger) window.yamSalon.precharger();   /* devant la façade : le salon se prépare */
@@ -334,21 +341,8 @@
     var t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('#homeSpamHeart')) { joie(); return; }
-    if (t.closest('#homeMaisonBtn')) {
-      /* Session fraîche iOS : même parade que Jeux/Messages/Musique (app-nav.js), 2 allers-retours internes sous voile, puis on ouvre la Maison.
-         Inutile si un autre onglet l'a déjà faite depuis le démarrage. */
-      var w = window;
-      if (!w._yamHomeBounced && !w._yamJeuxBounced && !w._yamMsgBounced && !w._yamMusBounced && !w._yamBouncing && w.yamSwitchTab) {
-        w._yamHomeBounced = true;
-        w.yamSwitchTab('home');
-        var attendre = function () { if (w._yamBouncing) { setTimeout(attendre, 50); return; } allerMaison(); };
-        attendre();
-        return;
-      }
-      w._yamHomeBounced = true;
-      allerMaison(); return;
-    }
-    if (t.closest('#mzBack')) { closeMaison(); return; }
+    if (t.closest('#homeMaisonBtn')) { allerMaison(); return; }
+    if (t.closest('#mzBack')) { if (document.getElementById('mzPage').classList.contains('ti')) tiroir(false); else closeMaison(); return; }   /* tenue en cours de modification : la flèche ferme d'abord le tiroir */
     if (t.closest('#mzEntrer')) {   /* Entrer : le salon */
       if (window.yamMaisonLabo) entrerDans(window.yamMaisonLabo);
       return;

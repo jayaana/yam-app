@@ -2,7 +2,7 @@
 .mzl-page{position:fixed;inset:0;z-index:9500;padding-top:var(--mzl-top,54px);display:none;flex-direction:column;background:#ffeaf0;color:#5a2a35;font-family:'Fredoka',system-ui,sans-serif}
 .mzl-page{--mzl-wall:#ffd3d0;--mzl-floor:#f5a9a3;background:var(--mzl-wall)}
 .mzl-page.active{display:flex}
-.mzl-page::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--yam-safe-px,0px) + 150px);background:linear-gradient(rgb(var(--pa-top,255,194,187)) calc(var(--yam-safe-px,0px) + 10px),rgba(var(--pa-top,255,194,187),0));z-index:1;pointer-events:none}
+html[data-yam-int][data-yam-int][data-yam-tab],html[data-yam-int][data-yam-int][data-yam-tab][data-theme]{background:var(--mzl-haut)!important}   /* intérieur : le mur remplit tout le haut, zone sûre comprise (demande utilisateur, 25 déc) ; couleur calculée par haut(), js/app-maison-labo.js */
 .mzl-top{position:relative;z-index:2}
 .mzl-view{z-index:0}
 .mzl-page{overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -15,7 +15,7 @@
 .mzl-top{padding-left:14px;padding-right:14px;gap:10px}.mzl-tab{font-size:14px}
 .mzl-tab.mzl-soon{opacity:.5;transition:transform .15s}
 .mzl-soon.soon-tap{transform:scale(.92)}
-.mzl-view{position:relative;flex:1;min-height:0;overflow:hidden}
+.mzl-view{position:relative;flex:1;min-height:0}.mzl-view,.mzl-view>#cuiPage{overflow:visible}   /* la pièce monte jusqu'en haut de l'écran, sous l'en-tête (coupée net avant : on voyait la limite du mur) ; .mzl-page coupe aux bords de l'écran */
 .mzl-scene{position:absolute;left:0;top:0;width:393px;height:793px;transform-origin:0 0;overflow:visible}
 /* décor du salon (js/app-salon.js) */
 .mzl-page{--sl-mur:#ffd6d2;--sl-raie:#ffcbc7;--sl-pan:#fff0eb;--sl-clair:#fff;--sl-creux:#efc6be;--sl-plinthe:#ffe3db;--sl-bois0:#e8b98c;--sl-bois1:#e4b384;--sl-bois2:#ecc096;--sl-bois3:#e0ad7d;--sl-joint:#cf9a6e}
@@ -26,11 +26,12 @@ html[data-theme="dark"] .mzl-page.mzl-salon,html[data-theme] .mzl-page.mzl-salon
 .sl-mur{fill:var(--sl-mur)}.sl-raie{fill:var(--sl-raie)}.sl-pan{fill:var(--sl-pan)}.sl-clair{fill:var(--sl-clair)}.sl-plinthe{fill:var(--sl-plinthe)}.sl-joint{fill:var(--sl-joint)}
 html[data-theme="dark"] .sl-soleil,.cui-sombre .sl-soleil{display:none}
 .sl-creux{fill:none;stroke:var(--sl-creux);stroke-width:1.6;stroke-linejoin:round}
-#slDecor,#slDevant{position:absolute;left:-400px;top:-200px;pointer-events:none}
-/* nuit : les objets s'assombrissent (voile), les petites lampes restent allumées */
-.sl-voile{display:none}.sl-lampes{display:none}
-html[data-theme="dark"] :is(.sl-voile,.sl-lampes),.cui-sombre :is(.sl-voile,.sl-lampes){display:block}
-:is(html[data-theme="dark"],.cui-sombre) :is(#jCubes,#jOurs,#jAnneaux){filter:brightness(.7)}:is(html[data-theme="dark"],.cui-sombre) #jBallon{filter:brightness(.93)}
+#slDecor,#slDevant{overflow:visible;position:absolute;left:-400px;top:-200px;pointer-events:none}
+/* nuit : voile doux, lumière large de la suspension, sans guirlande (sa demande, 25 déc) */
+.sl-voile,.sl-noir,#sPlus{display:none}.sans-lampe.edite:not(.zoome) #sPlus{display:block}
+html[data-theme="dark"] .sl-voile,.cui-sombre .sl-voile,html[data-theme="dark"] .sans-lampe .sl-noir,.sans-lampe.cui-sombre .sl-noir{display:block}.sans-lampe.sans-lampe.sans-lampe .sl-voile{display:none}:is(html[data-theme="dark"] .sans-lampe,.sans-lampe.cui-sombre) :is(#jCubes,#jOurs,#jAnneaux,#jBallon):not(#x){filter:brightness(.5)}
+#sX{position:absolute;z-index:9;width:36px;height:36px;margin:-18px;border-radius:50%;background:#c8463c;color:#fff7ee;border:3px solid #fff7ee;display:grid;place-items:center;padding:0;box-shadow:0 3px 8px rgba(110,55,40,.3);cursor:pointer}#sX[hidden],.mzl-page:not(.mzl-salon) #sX{display:none}
+:is(html[data-theme="dark"],.cui-sombre) :is(#jCubes,#jOurs,#jAnneaux){filter:brightness(.97)}:is(html[data-theme="dark"],.cui-sombre) #jBallon{filter:none}
 .sp{animation:sNage 9s ease-in-out infinite}.spB{animation:sBerce 3s ease-in-out infinite alternate}.spQ{animation:sQueue .42s ease-in-out infinite alternate}@keyframes sBerce{from{transform:translateY(-1.6px)}to{transform:translateY(1.6px)}}@keyframes sQueue{to{transform:scaleX(.66)}}
 @keyframes sNage{0%,100%{transform:translateX(0) scaleX(1)}46%{transform:translateX(var(--l)) scaleX(1)}50%{transform:translateX(var(--l)) scaleX(-1)}96%{transform:translateX(0) scaleX(-1)}}
 #sArro,#sFeuil,#gCanape>image,#gJouets>*{transform-box:fill-box;transform-origin:50% 100%}#sArro{transform-origin:50% 50%}
@@ -54,8 +55,9 @@ html[data-theme="dark"] :is(.sl-voile,.sl-lampes),.cui-sombre :is(.sl-voile,.sl-
 .sTeinte[data-mur="1"]{background:repeating-linear-gradient(90deg,#ffe0dc 0 5px,#ffb9b4 5px 10px)}.sTeinte[data-mur="2"]{background:#ffcbc7}.sTeinte[data-mur="3"]{background:#fde8d6}.sTeinte[data-mur="4"]{background:#d3e4d0}
 #sPeindre[hidden],#sTeintes[hidden]{display:none}#sPeindre:active{transform:scale(.94)}
 #sLever[hidden],#sJouer[hidden],#sPts[hidden]{display:none}#sLever:active,#sJouer:active{transform:scale(.94)}
-#sMods{position:absolute;right:14px;top:var(--mzl-top,54px);z-index:8;display:flex;gap:8px}
-.sMod{width:52px;height:52px;padding:6px;box-sizing:border-box;border:3px solid transparent;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(110,55,40,.22)}.sMod.on{border-color:#d4306f}.sMod img{max-width:36px;max-height:36px;display:block}
+/* pastilles des modèles : les mêmes au salon et à la cuisine */
+:is(#sMods,#kMods){position:absolute;right:6px;bottom:calc(8px + max(34px,env(safe-area-inset-bottom)));z-index:8;width:74px;box-sizing:border-box;padding:8px 6px 14px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 26px),transparent)}:is(#sMods,#kMods)::-webkit-scrollbar{display:none}:is(#sMods,#kMods):empty{display:none}
+:is(#sMods,#kMods) .sMod{flex:none;touch-action:pan-y;width:62px;height:62px;padding:6px;box-sizing:border-box;border:3px solid transparent;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(110,55,40,.22)}:is(#sMods,#kMods) .sMod.on{border-color:#d4306f}.sMod:active{transform:scale(.94)}.sMod img{max-width:44px;max-height:44px;display:block}
 #sPts{position:absolute;left:0;right:0;bottom:calc(var(--s-bas) + 6px);z-index:7;display:flex;justify-content:center;gap:10px;pointer-events:none}
 #sPts i{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #fff;box-sizing:border-box;box-shadow:0 2px 6px rgba(110,55,40,.25)}#sPts i.on{background:#ee6a63}
 .sCoeur{position:absolute;z-index:8;pointer-events:none;opacity:0}

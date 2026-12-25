@@ -10,12 +10,12 @@
   try { var th = localStorage.getItem('jayana_theme'), cl = th === 'auto' ? !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) : th !== 'dark'; H.setAttribute('data-theme', cl ? 'warm' : 'dark'); } catch (e) {}
   function session() { try { var s = JSON.parse(localStorage.getItem('yam_session_v3') || 'null'); return !!(s && s.access_token && s.user); } catch (e) { return false; } }
   /* lien : « mot de passe oublié » reçu par email, le dessin reste derrière le formulaire que js/app-inline.js ouvre */
-  function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); H.classList.remove('ouv-vue', 'ouv-sort'); if (!e) H.classList.remove('ouv-haute'); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
+  function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); H.classList.remove('ouv-vue', 'ouv-sort'); if (!e) H.classList.remove('ouv-haute', 'ouv-ma'); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
   function pret(t) { return document.readyState !== 'loading' && !!window.yamP3dHabillee && window.yamP3dHabillee() && (window.yamTenueLue || t > TENUE); }
   /* sortie : la barre finit, l'accueil est montré SOUS la photo, et la photo ne s'efface qu'une fois l'accueil dessiné (téléphone occupé : on attend) */
   function sortir() {
     H.classList.add('ouv-vue'); var fait = false;
-    function effacer() { if (fait || etat !== 'plein') return; fait = true; clearTimeout(suite); etat = 'fin'; H.setAttribute('data-ouv', 'fin'); H.classList.add('ouv-sort'); suite = setTimeout(function () { mettre(''); }, 800); }
+    function effacer() { if (fait || etat !== 'plein') return; fait = true; clearTimeout(suite); if (H.classList.contains('ouv-ma')) { mettre(''); return; } /* maison : d'un coup, sans fondu (sa demande) */ etat = 'fin'; H.setAttribute('data-ouv', 'fin'); H.classList.add('ouv-sort'); suite = setTimeout(function () { mettre(''); }, 800); }
     requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(effacer, 250); }); });
     suite = setTimeout(effacer, 1800);
   }
@@ -29,30 +29,35 @@
       suite = setTimeout(sortir, 400);   /* la barre finit d'abord */
     }, 80);
   }
-  /* entrée dans la maison : même écran. La photo arrive en fondu, la barre suit la vraie préparation, puis la maison est ouverte dessous et la photo s'efface. travail(av) : promesse ; montrer() : ouvre la page */
+  /* entrée dans la maison : sa propre scène (.ouv-ma), la salle de jeux de la patate. Elle arrive en fondu, la barre suit la vraie préparation, puis la maison est ouverte dessous et la photo s'efface. travail(av) : promesse ; montrer() : ouvre la page */
   function maison(travail, montrer) {
     if (etat || H.classList.contains('ouv-entre')) return;
-    var im = new Image(), parti = false, t0;
-    im.src = 'assets/images/ouverture-hiver' + (H.getAttribute('data-theme') === 'dark' ? '-nuit' : '') + '-2.webp';
+    var nuit = H.getAttribute('data-theme') === 'dark', parti = false, t0, pat = document.getElementById('yamOuvPat');
+    if (!pat) { pat = document.createElement('div'); pat.id = 'yamOuvPat'; pat.innerHTML = '<img alt=""><i></i><img alt="">'; document.getElementById('yamOuvVie').parentNode.appendChild(pat); }
+    var ims = [pat.firstChild, pat.lastChild]; ims.forEach(function (m, k) { m.src = SCENE[+nuit][k]; });
+    plein.className = 'ma'; av(0); H.classList.add('ouv-ma', 'ouv-entre');   /* toute la scène est dessinée sur place, invisible ; montrée seulement une fois prête (sinon : fond uni, accueil, puis l'écran) */
     function av(p) { plein.style.transform = 'translateX(' + (-100 + 91 * p) + '%)'; }
     function entrer() {
       if (parti) return; parti = true; t0 = Date.now();
-      plein.className = 'ma'; av(0); H.classList.add('ouv-entre');
+      H.classList.add('ouv-la');
       setTimeout(function () {
-        mettre('charge'); H.classList.remove('ouv-entre');
+        mettre('charge'); H.classList.remove('ouv-entre', 'ouv-la');
         var fini = false;
         function fin() {
           if (fini || etat !== 'charge') return; fini = true; clearTimeout(suite);
-          suite = setTimeout(function () { plein.style.transform = ''; mettre('plein'); montrer(); suite = setTimeout(sortir, 450); }, Math.max(0, 1300 - (Date.now() - t0)));
+          suite = setTimeout(function () { plein.style.transform = ''; mettre('plein'); var t1 = Date.now(); Promise.resolve(montrer()).catch(function () {}).then(function () { suite = setTimeout(sortir, Math.max(0, 450 - (Date.now() - t1))); }); }, Math.max(0, 1300 - (Date.now() - t0)));
         }
         suite = setTimeout(fin, 32000);   /* jamais bloqué */
         travail(av).then(fin, fin);
-      }, 380);
+      }, 420);
     }
-    if (im.decode) im.decode().then(entrer, entrer); else im.onload = im.onerror = entrer;
-    setTimeout(entrer, 700);
+    function peinte() { requestAnimationFrame(function () { requestAnimationFrame(entrer); }); }
+    Promise.all(ims.map(function (m) { return m.decode(); })).then(peinte, peinte);
+    setTimeout(entrer, 1500);
   }
+  var GARDE = [], SCENE = ['jour', 'nuit'].map(function (n, k) { return ['assets/maison-chargement/piece-' + n + '.webp', 'assets/maison-chargement/patate-' + (k ? 'doudou' : 'jour') + '.webp']; });
   window.yamOuverture = {
+    scenes: function () { SCENE[+(H.getAttribute('data-theme') === 'dark')].forEach(function (u, k) { var m = GARDE[k] = new Image(); m.src = u; if (m.decode) m.decode().catch(function () {}); }); },   /* accueil calme : prête avant le premier appui */
     maison: maison,
     connecte: function () { if (etat === 'co' && !(lien && document.readyState !== 'complete')) charger(); },            /* v2HideLogin */
     deconnecte: function () { if (etat !== 'co' && !session()) mettre('co'); },   /* v2ShowLogin */

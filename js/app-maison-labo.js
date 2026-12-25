@@ -27,9 +27,18 @@
       }
       if ((el = t.closest('.mzl-tab'))) { show(el.getAttribute('data-v')); return; }
     });
+    new MutationObserver(haut).observe(page, { attributes: true, attributeFilter: ['class', 'data-mur'] }); new MutationObserver(haut).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     page.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });   /* pages du Labo non défilables */
     window.addEventListener('resize', fit);
   }
+  /* zone sûre du haut (peinte par <html>) : la couleur du mur de la pièce, assombrie comme lui la nuit */
+  function haut() {
+    var h = document.documentElement, on = !!page && page.classList.contains('active'); h.toggleAttribute('data-yam-int', on); if (!on) return;
+    var cui = view === 'cuisine', m = cui ? $('kMur') : null, c = m ? m.getAttribute('fill') : getComputedStyle(page).getPropertyValue('--sl-mur').trim(), n = page.classList.contains('cui-sombre') || h.getAttribute('data-theme') === 'dark';
+    var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }), o = cui ? [31, 19, 21, .7] : [36, 16, 26, .64]; if (isNaN(v[0] + v[1] + v[2])) return;
+    if (n) v = v.map(function (x, i) { return Math.round(x * (1 - o[3]) + o[i] * o[3]); }); h.style.setProperty('--mzl-haut', 'rgb(' + v.join(',') + ')');
+  }
+  window.yamMurHaut = haut;
   function fit() {
     var s = $('mzlScene'), v = $('mzlView'); if (!s || !v || !v.clientWidth) return;
     var k = Math.min(v.clientWidth / 393, v.clientHeight / 793, 1.4);
@@ -51,7 +60,7 @@
       onglet(v);
       $('mzlScene').style.display = 'none';
       window.yamCuisine.ouvrir({ hote: $('mzlView'), placer3d: placer3d });
-      guetter(); return;
+      haut(); guetter(); return;
     }
     if (window.yamCuisine) window.yamCuisine.fermer();
     var deCuisine = view === 'cuisine'; view = v;
@@ -59,7 +68,7 @@
     $('mzlScene').style.display = 'block';
     window.yamSalon.entrer(!!placer3d && !!placer3d($('mzlSlotS')), deCuisine);
     if (window.yamCuisine) window.yamCuisine.veiller($('mzlSlotS'));   /* ventre qui gargouille au salon */
-    fit(); guetter();
+    fit(); haut(); guetter();
   }
   function guetter() {   /* patate 3D pas encore prête : on rouvre la pièce avec elle dès qu'elle l'est */
     if (prete()) return;

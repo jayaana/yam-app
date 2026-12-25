@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v768';
+var CACHE_NAME = 'yam-v769';
 
 // Patate 3D (assets/patate3d/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
@@ -82,6 +82,12 @@ var STATIC_ASSETS = [
   '/yam-app/css/connexion.css',
   '/yam-app/assets/images/ouverture-hiver-2.webp',
   '/yam-app/assets/images/ouverture-hiver-nuit-2.webp',
+  '/yam-app/assets/facade/facade-jour.webp',
+  '/yam-app/assets/facade/facade-nuit.webp',
+  '/yam-app/assets/maison-chargement/piece-jour.webp',
+  '/yam-app/assets/maison-chargement/piece-nuit.webp',
+  '/yam-app/assets/maison-chargement/patate-jour.webp',
+  '/yam-app/assets/maison-chargement/patate-doudou.webp',
   '/yam-app/js/app-salon.js',
   '/yam-app/assets/salon/anneaux.webp',
   '/yam-app/assets/salon/aquarium.webp',
@@ -129,6 +135,18 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-cuisine.js',
   '/yam-app/js/app-cuisine-piece.js',
   '/yam-app/assets/cuisine-da/aura-four.webp',
+  '/yam-app/assets/cuisine-da/lampe-2.webp',
+  '/yam-app/assets/cuisine-da/contour-lampe-2.webp',
+  '/yam-app/assets/cuisine-da/lampe-3.webp',
+  '/yam-app/assets/cuisine-da/contour-lampe-3.webp',
+  '/yam-app/assets/cuisine-da/lampe-4.webp',
+  '/yam-app/assets/cuisine-da/contour-lampe-4.webp',
+  '/yam-app/assets/cuisine-da/lampe-5.webp',
+  '/yam-app/assets/cuisine-da/contour-lampe-5.webp',
+  '/yam-app/assets/cuisine-da/lampe-6.webp',
+  '/yam-app/assets/cuisine-da/contour-lampe-6.webp',
+  '/yam-app/assets/cuisine-da/lampe-7.webp',
+  '/yam-app/assets/cuisine-da/contour-lampe-7.webp',
   '/yam-app/assets/cuisine-da/bebe-tablette.webp',
   '/yam-app/assets/cuisine-da/bebe.webp',
   '/yam-app/assets/cuisine-da/biscuits.webp',

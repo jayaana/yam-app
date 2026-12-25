@@ -121,6 +121,7 @@ html[data-theme="dark"] .gh-bubble { filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)
 @keyframes ghNeige { 0% { translate: 0 -16px; opacity: 0; } 10% { opacity: .95; } 82% { opacity: .95; } 100% { translate: 0 322px; opacity: 0; } }
 @keyframes ghNeigeVent { from { transform: translateX(calc(var(--e) * -1)) rotate(-25deg); } to { transform: translateX(var(--e)) rotate(25deg); } }
 html.neige-stop .gh-neige { display: none; }   /* Accueil caché ou recouvert (neigeVue, app-patate3d.js) */
+html:is([data-yam-tab="messages"], [data-yam-settings]) :is(#yamHomeTab, #yamMusiqueTab) :is(*, *::before, *::after) { animation-play-state: paused !important; }   /* Messages et Paramètres s'ouvrent PAR-DESSUS l'onglet d'avant : ce qui est dessous ne tourne plus (25 déc) */
 @media (prefers-reduced-motion: reduce) { .gh-neige { display: none; } }
 
 /* Autocollants latéraux */

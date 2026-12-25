@@ -29,7 +29,7 @@ html[data-yam-cui][data-yam-tab],html[data-yam-cui][data-yam-tab][data-theme]{ba
 html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--pa-top:25,18,21;background:var(--mzl-wall);color:#fff}
 .mzl-page.cui-sombre .mzl-back,.mzl-page.cui-sombre .mzl-tab{background:#554045;color:#fff;border-color:#554045}
 .mzl-page.cui-sombre .mzl-tab.on{background:#ffb3c6;color:#2a1018;border-color:#ffb3c6}
-#cuiPage.nuit::after{content:'';position:absolute;left:0;right:0;top:0;height:90px;z-index:1;pointer-events:none;background:linear-gradient(#2b2125,rgba(43,33,37,0))}
+#cuiPage.nuit::after{content:none}
 
 .cui-scene{position:absolute;left:0;top:0;width:393px;height:852px;transform-origin:0 0;pointer-events:none}
 .cui-scene img{position:absolute;display:block;-webkit-user-drag:none}

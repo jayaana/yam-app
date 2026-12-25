@@ -115,7 +115,7 @@
   }
   function table() { PROF = 0.62; var t = '<g id="kTable">' + ombre(cercle(TA[0] + 3, TA[1] - 3, 25 * KO, 0), 0.32) + tourne(TA[0], TA[1], [[20, 0], [21, 2], [15, 52]], '#e6d6bf') + tourne(TA[0], TA[1], [[46.5, 52], [48, 53], [48, 56], [47, 57]], '#e9dcc6', '#f6ecdc'); PROF = 1; return t + bolTable() + '</g>'; }
   function lampe() {   /* grappe de boules */
-    var X = 0, Z = TA[1], q = pr(X, 304, Z), t = '', e = ech(Z), h0 = pr(X, 640, Z); t = '<path d="M' + h0 + 'L' + q + '" stroke="#b5875f" stroke-width="2.400"/>';
+    var X = 0, Z = TA[1], q = pr(X, 304, Z), t = '', e = ech(Z), h0 = pr(X, 640, Z); t = '<path d="M' + h0 + 'L' + q + 'v16" fill="none" stroke="#eab78b" stroke-width="2.400"/>';   /* câble : même couleur que ceux des ampoules, pour toutes les lampes */
     [[-19, 262], [2, 284], [21, 270], [8, 244], [-7, 226]].forEach(function (b, i) { var a = pr(X + b[0], b[1], Z), r = [10, 8, 11, 8, 9][i] * e; t += '<path d="M' + (q[0] + b[0] * 0.5) + ' ' + q[1] + 'L' + a[0] + ' ' + (a[1] - r) + '" stroke="#b5875f" stroke-width="1.600"/><circle cx="' + a[0] + '" cy="' + a[1] + '" r="' + r * 1.5 + '" fill="#ffe9a8" opacity=".35"/><circle cx="' + a[0] + '" cy="' + a[1] + '" r="' + r + '" fill="' + deg('#f3cf8a', 'b') + '"/>'; });
     return '<g id="kLampe">' + t + tourne(X, Z, [[24, 302 / KO], [24, 307 / KO], [21, 309 / KO]], BLANC) + '</g>';
   }
@@ -297,7 +297,7 @@
   }
   function menu(o) { ouvert = o; cp.classList.toggle('k2ouvert', o); if (o) { voulu = X.siege ? X.siege() : 'haute'; cp.classList.toggle('k2table', voulu === 'gauche'); } cadrer(); if (o) { demander(voulu); X.dire(voulu); } E.bas(); X.menu(o); }   /* fermé : elle reste assise, « Se lever » apparaît */
   var MURS = [['Crème', '#fde8d6'], ['Rose', '#ffcbc7'], ['Vert doux', '#d3e4d0'], ['Bleu doux', '#cfe0e6']];   /* le carrelage et la bande corail ne changent pas */
-  function peindre(n) { if (!MURS[n]) return; $('kMur').setAttribute('fill', MURS[n][1]); [].forEach.call($('kTeintes').children, function (x, i) { x.classList.toggle('on', i === n); }); }
+  function peindre(n) { if (!MURS[n]) return; $('kMur').setAttribute('fill', MURS[n][1]); if (window.yamMurHaut) window.yamMurHaut(); [].forEach.call($('kTeintes').children, function (x, i) { x.classList.toggle('on', i === n); }); }
   function remettre() { loin = false; Q = []; cancelAnimationFrame(raf); raf = 0; der = 0; sur = voulu = enJeu = null; bout(); M.s = M.h = M.roule = M.tient = M.mar = 0; M.sq = 1; M.X = CENTRE[0]; M.Z = CENTRE[1]; M.cap = 0; P.X = PF[0]; P.Z = PF[1]; placerPouf(); G.c = G.v = 0; portillon(); if (trois) yamP3d.assise(false, true); dessiner(); }   /* mode Modifier : tout le monde à sa place */
   function monter(el, traits) {   /* traits : ventre qui gargouille */
     cp = el; var d = document.createElement('div'); d.id = 'k2'; d.className = 'mzl-scene';
@@ -366,6 +366,9 @@
   var PI = { fenetre: ['fenetre', ['kFenetre']], lampe: ['lampe', ['kLampe']], cadre: ['cadre', ['kTableau']], tasses: ['tasses', ['kTasses']], bocaux: ['bocaux', ['kBocaux']], biscuits: ['biscuits', ['kBiscuits']], vase: ['vase', ['kVase']], plan: ['plan', ['kFour']], pouf: ['pouf', ['kPouf']],
     table: ['repas', ['kTable', 'kGauche', 'kDroite']] /* les deux chaises vont toujours avec la table */, bebe: ['repas', ['kHaute', 'kTablette', 'kPorte']], tapis: [null, ['kTapis']] };
   var ote = {};
+  /* modèles au choix, par pièce : [groupe, [images et places]] ; un objet sans ligne ici n'a qu'un modèle. Mêmes suspensions au salon */
+  var MODS = { lampe: ['kLampe', [['lampe', 161.66, 104.87, 73.18, 120.07], ['lampe-2', 148.5, 104.87, 96.00, 99.41], ['lampe-3', 154.5, 104.87, 84.00, 106.48], ['lampe-4', 152.5, 104.87, 88.00, 106.86], ['lampe-5', 148.5, 104.87, 96.00, 94.43], ['lampe-6', 148.5, 104.87, 96.00, 93.68], ['lampe-7', 148.5, 104.87, 96.00, 93.68]]] }, mod = { lampe: 0 }, LMOD = { lampe: 'l' };
+  function modele(n, i) { var a = MODS[n][1][i], e = principale(MODS[n][0]); if (!a) return; mod[n] = i; DA[MODS[n][0]] = a; e.setAttribute('href', 'assets/cuisine-da/' + a[0] + '.webp'); ['x', 'y', 'width', 'height'].forEach(function (k, j) { e.setAttribute(k, a[j + 1]); }); }
   var charge = null;
   window.yamCuisinePiece.precharger = function () {   /* dès l'entrée dans la maison : les images sont prêtes avant d'ouvrir la cuisine */
     if (charge) return charge.fin; charge = Object.keys(DA).map(function (k) { return DA[k][0]; }).concat('fenetre-nuit', 'lumiere', 'aura-four').map(function (n) { var i = new Image(); i.src = 'assets/cuisine-da/' + n + '.webp'; if (i.decode) i.ok = i.decode().catch(function () {}); return i; });
@@ -389,6 +392,7 @@
     }
     if (V.o) { var av = Object.keys(ote).sort().join(), o2 = {}; Object.keys(PI).forEach(function (n) { if (V.o.indexOf(LET[n]) >= 0) o2[n] = true; }); if (Object.keys(o2).sort().join() !== av) { ote = o2; montrer(); reposer(); } }
     if (V.m) K.peindre(+V.m);
+    Object.keys(MODS).forEach(function (n) { var i = +V[LMOD[n]] - 1; if (MODS[n][1][i] && i !== mod[n]) modele(n, i); });
     if (!F.occupe && (m = /^([0-4])([csm])([0-9a-z]+)$/.exec(V.f || ''))) {   /* c : au four ; s : servi, pas encore mangé ; m : mangé */
       F.plat = PLATS[m[1]]; F.fin = parseInt(m[3], 36) * 1000; F.don = m[2] === 's' ? F.plat : null;
       F.e = m[2] === 'c' ? (E.maintenant() >= F.fin ? 'pret' : 'cuit') : m[2] === 'm' && hier() ? 'libre' : 'fini';
@@ -423,13 +427,13 @@
   function nuitHtml() {   /* obscurité avec un cône découpé sous la lampe : assets/cuisine-da/lumiere.webp (outils-patate/lumieres.py) */
     return '<image class="kLum" href="assets/cuisine-da/lumiere.webp" y="-200" width="1602" height="1200" preserveAspectRatio="none"/><rect class="kNoir" x="-400" y="-200" width="1193" height="1200" fill="#1f1315" opacity=".66"/><use href="#kFenetre"/><use href="#kLampe"/>';
   }
-  function clarte(x, y) { if (!la('lampe')) return 0.42; var t = (y - 205) / 585, u = (Math.abs(x - RANGS.haut[ou('lampe')][0]) / (80 + 195 * t) - 0.3) / 0.98; u = Math.max(0, Math.min(1, u)); return 1 - 0.56 * u * u * (3 - 2 * u); }   /* même cône, pour les meubles dessinés devant elle */
+  function clarte(x, y) { if (!la('lampe')) return 0.42; var t = (y - 205) / 585, u = (Math.abs(x - RANGS.haut[ou('lampe')][0]) / (135 + 305 * t) - 0.55) / 0.8; u = Math.max(0, Math.min(1, u)); return 1 - 0.56 * u * u * (3 - 2 * u); }   /* même cône, pour les meubles dessinés devant elle */
   function eclairer() {
     if (!document.querySelector('.kLum')) return; var m = miroir(); page.classList.toggle('k2noir', !la('lampe')); document.querySelector('.kLum').setAttribute('x', RANGS.haut[ou('lampe')][0] - 800); document.querySelector('.kFeu').style.left = (m ? 329.4 : 63.6) - 120 + 'px';
     [['kDroite', 235, 430], ['kHaute', 330, 440], ['kTablette', 300, 420], ['kPorte', 290, 430], ['kGauche', 160, 460], ['kTable', 239, 460], ['kPouf', 0, 590]].forEach(function (a) { var x = a[0] === 'kPouf' ? RANGS.pouf[ou('pouf')][0] : m ? 393 - a[1] : a[1]; $(a[0]).style.setProperty('--lum', clarte(x, a[2]).toFixed(2)); });
   }
   function img(h, b) { return '<image href="' + h + '" x="' + b[0].toFixed(2) + '" y="' + b[1].toFixed(2) + '" width="' + b[2].toFixed(2) + '" height="' + b[3].toFixed(2) + '"/>'; }
-  function contour(g, au) { var d = DA[g]; if (au) return img('assets/cuisine-da/aura-' + d[0] + '.webp', [d[1] - 13.2, d[2] - 13.2, d[3] + 26.4, d[4] + 26.4]); return img('assets/cuisine-da/contour-' + d[0] + '.webp', [d[1] - 3.2, d[2] - 3.2, d[3] + 6.4, d[4] + 6.4]); }
+  function contour(g, au) { var d = DA[g]; if (au) return img('assets/cuisine-da/aura-' + d[0] + '.webp', [d[1] - 13.2, d[2] - 13.2, d[3] + 26.4, d[4] + 26.4]); return img('assets/cuisine-da/contour-' + d[0] + '.webp', [d[1] - 6.4, d[2] - 6.4, d[3] + 12.8, d[4] + 12.8]); }
   function principale(g) { return [].filter.call($(g).children, function (e) { return e.tagName === 'image'; })[0]; }
   /* où attend le plat : sur la table ; sans table, sur la tablette de la chaise bébé ; sinon par terre, devant elle */
   function endroit() {
@@ -466,14 +470,21 @@
       if (!ote[n] || choisi) return; var b = cadre([PI[n][1][0]]), x = Math.max(28, Math.min(365, b[0] + b[2] / 2)), y = b[1] + b[3] / 2;
       if (surPlan(n) && ote.plan) return; h += '<g class="kPlus" data-n="' + n + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"><rect x="-22" y="-22" width="44" height="44" rx="13"/><path d="M-7 0H7M0-7V7"/></g>';
     }); V.innerHTML = h;
-    if (choisi) { var c = cadre(vus(choisi)), q = aEcran([Math.min(380, c[0] + c[2] - 4), c[1] + 6]); X0.style.left = q[0] + 'px'; X0.style.top = q[1] + 'px'; X0.hidden = false; }
+    if (choisi && zc) { var c = cadre(vus(choisi)), q = vueDe(page.clientWidth, page.clientHeight); X0.style.left = Math.min(page.clientWidth - 32, q[0] + (c[0] + c[2]) * q[2] + 6) + 'px'; X0.style.top = q[1] + c[1] * q[2] + 'px'; X0.hidden = false; $('kLoupe').style.left = Math.max(14, q[0] + c[0] * q[2] - 48) + 'px'; $('kLoupe').style.top = q[1] + c[1] * q[2] - 24 + 'px'; }   /* à côté de l'objet, une fois la vue rapprochée ; la loupe au coin opposé */
     liste();
   }
   function tailleDe(n) { var x = 1e9, y = 1e9, X1 = -1e9, Y1 = -1e9; PI[n][1].forEach(function (g) { var d = DA[g]; if (!d) return; x = Math.min(x, d[1]); y = Math.min(y, d[2]); X1 = Math.max(X1, d[1] + d[3]); Y1 = Math.max(Y1, d[2] + d[4]); }); return [x, y, X1 - x, Y1 - y]; }
   function vignette(n) { return '<svg viewBox="' + tailleDe(n).join(' ') + '" aria-hidden="true">' + PI[n][1].slice(n === 'table' ? 1 : 0).concat(n === 'table' ? 'kTable' : []).map(function (g) { var d = DA[g]; return d ? img('assets/cuisine-da/' + d[0] + '.webp', d.slice(1)) : ''; }).join('') + '</svg>'; }
   function liste() {
-    var l = Object.keys(ote).filter(function (n) { return !(surPlan(n) && ote.plan); }); $('kAide').hidden = !edite || !!l.length; $('kListe').hidden = !edite || !l.length;
+    var l = Object.keys(ote).filter(function (n) { return !(surPlan(n) && ote.plan); }); $('kAide').hidden = !edite || !!choisi || !!l.length; $('kListe').hidden = !edite || !!choisi || !l.length;
     $('kListe').innerHTML = l.map(function (n) { return '<button type="button" class="kMis" data-n="' + n + '" aria-label="Remettre">' + vignette(n) + '</button>'; }).join('');
+  }
+  /* même système qu'au salon : toucher un objet = il se rapproche, ses modèles en pastilles à droite (yamPastilles, js/app-salon.js), la croix à côté pour le retirer ; toucher ailleurs ou la loupe = toute la pièce */
+  var zc = null;
+  function choisir(n) { choisi = n; zc = n ? cadre(vus(n)) : null; page.classList.toggle('k2modif', !!n); K.cadrer(); halos(); pastilles(); if (!n) $('kLoupe').style.left = $('kLoupe').style.top = ''; }
+  function vueDe(W, H) { var h = 70, b = H - 70, w = W - (MODS[choisi] ? 84 : 0), z = Math.min(2.4, (w - 76) / zc[2], (b - h) / zc[3]); return [w / 2 - (zc[0] + zc[2] / 2) * z, (h + b) / 2 - (zc[1] + zc[3] / 2) * z, z]; }
+  function pastilles() {
+    var L = choisi && MODS[choisi]; window.yamPastilles($('kMods'), page, L ? choisi : '', L ? L[1].map(function (a) { return 'assets/cuisine-da/' + a[0] + '.webp'; }) : [], L ? mod[choisi] + 1 : 0);
   }
   function vise(x, y) {   /* pièce sous le doigt : celle dont il est le plus près du milieu */
     var r = '', s = 1e9; Object.keys(PI).forEach(function (n) { if (!la(n)) return; PI[n][1].forEach(function (g) { if (/kTablette|kPorte/.test(g)) return; var e = principale(g), b, d; if (!dans(e, x, y, 4)) return; b = e.getBoundingClientRect(); d = Math.max(Math.abs(x - b.left - b.width / 2) / b.width, Math.abs(y - b.top - b.height / 2) / b.height) + (n === 'tapis' ? 0.3 : 0); if (d < s) { s = d; r = n; } }); }); return r;
@@ -492,7 +503,7 @@
   }
   X.doigt = function (n, e) {
     if (n === 'pointerdown') finDemo();
-    if (!edite || e.isPrimary === false) return; var x = e.clientX, y = e.clientY, k;
+    if (!edite || choisi || e.isPrimary === false) return; var x = e.clientX, y = e.clientY, k;
     if (n === 'pointerdown') {
       if ((k = e.target.closest('.kMis'))) { glisse = { n: k.dataset.n, liste: k, x: x, y: y, actif: false }; return; }
       if (e.target.closest('button,#kListe,#kAide')) return; var v = vise(x, y); glisse = v ? { n: v, x: x, y: y, actif: false } : null; return;
@@ -515,10 +526,12 @@
   };
   function toucher(e, x, y) {
     if (Date.now() - (page.dataset.fin || 0) < 350) return; var k = e.target.closest('.kMis');
-    if (k) { choisi = ''; mettre(k.dataset.n, true); return halos(); }
-    if (e.target.closest('#kX')) { var n = choisi, c = cadre([PI[n][1][0]]); choisi = ''; mettre(n, false); etoiles([c[0] + c[2] / 2, c[1] + c[3] / 2], 6); return halos(); }
-    var p = !choisi && [].filter.call($('kVides').children, function (g) { return dans(g, x, y, 2); })[0]; if (p) { mettre(p.dataset.n, true); return halos(); }
-    var v = vise(x, y); choisi = v === choisi || choisi && !v ? '' : v; halos();
+    if (k) { mettre(k.dataset.n, true); return choisir(''); }
+    if ((k = e.target.closest('.sMod'))) { if (+k.dataset.n !== mod[choisi] + 1) { modele(choisi, +k.dataset.n - 1); E.dire(LMOD[choisi], k.dataset.n); halos(); pastilles(); pop(principale(MODS[choisi][0])); } return; }
+    if (e.target.closest('#kX')) { var n = choisi, c = cadre([PI[n][1][0]]); mettre(n, false); etoiles([c[0] + c[2] / 2, c[1] + c[3] / 2], 6); return choisir(''); }
+    if (choisi) return choisir('');
+    var p = [].filter.call($('kVides').children, function (g) { return dans(g, x, y, 2); })[0]; if (p) { mettre(p.dataset.n, true); return halos(); }
+    var v = vise(x, y); if (v) choisir(v);
   }
 
   /* ================= PLAT DU JOUR AU FOUR ================= */
@@ -654,12 +667,12 @@
 
   /* ================= BRANCHEMENTS ================= */
   X.monter = function (cp) {
-    page = cp; cp.insertAdjacentHTML('beforeend', '<div id="kEclats" aria-hidden="true"></div><div id="kAide" role="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.500V4.300a1.750 1.750 0 0 1 3.500 0V10l5.200 1.100a2.400 2.400 0 0 1 1.900 2.700l-.8 4.700a3 3 0 0 1-3 2.500h-4.200a3.500 3.500 0 0 1-2.800-1.400L5 15a1.600 1.600 0 0 1 2.400-2.100L9 14.300z" fill="#fff" stroke="#7a4636" stroke-width="1.500" stroke-linejoin="round"/></svg>Glisse un objet</div><div id="kListe" hidden></div><button type="button" id="kX" aria-label="Retirer" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.600" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="kCuire">Cuire</button><button type="button" id="kLoupe" aria-label="Dézoomer"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"/><path d="M15.800 15.800L21 21M7.500 10.500h6"/></svg></button>');
+    page = cp; cp.insertAdjacentHTML('beforeend', '<div id="kEclats" aria-hidden="true"></div><div id="kMods"></div><div id="kAide" role="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.500V4.300a1.750 1.750 0 0 1 3.500 0V10l5.200 1.100a2.400 2.400 0 0 1 1.900 2.700l-.8 4.700a3 3 0 0 1-3 2.500h-4.200a3.500 3.500 0 0 1-2.800-1.400L5 15a1.600 1.600 0 0 1 2.400-2.100L9 14.300z" fill="#fff" stroke="#7a4636" stroke-width="1.500" stroke-linejoin="round"/></svg>Glisse un objet</div><div id="kListe" hidden></div><button type="button" id="kX" aria-label="Retirer" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.600" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="kCuire">Cuire</button><button type="button" id="kLoupe" aria-label="Dézoomer"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"/><path d="M15.800 15.800L21 21M7.500 10.500h6"/></svg></button>');
     $('kVides').insertAdjacentHTML('beforebegin', '<g id="kSol"></g>'); $('kNuit').innerHTML = nuitHtml(); var sa = document.createElement('div'); sa.id = 'kSale'; sa.appendChild(cp.querySelector('.cui-sol')); $('k2').appendChild(sa); sa.appendChild(cp.querySelector('.cui-coins')); toutPlacer(); montrer(); four.bati();
   };
   X.ouvrir = function () { F.zoom = false; choisi = ''; vuAssis = ''; four.tic(); four.etat(); clearInterval(veille); calme = 0; bientot = 6; veille = setInterval(envieDeVoir, 1000); };
   X.fermer = function () { clearInterval(tic); clearInterval(veille); F.mange = false; if (T && !T.don) enlever(); };
-  X.edite = function (o) { edite = o; choisi = ''; glisse = null; F.zoom = false; $('kAide').hidden = $('kListe').hidden = !o; four.etat(); finDemo(); halos(); if (o) setTimeout(function () { if (edite && !glisse && !choisi) montrerGeste(); }, 700); K.cadrer(); };
+  X.edite = function (o) { edite = o; choisi = ''; zc = null; page.classList.remove('k2modif'); $('kLoupe').style.left = $('kLoupe').style.top = ''; pastilles(); glisse = null; F.zoom = false; $('kAide').hidden = $('kListe').hidden = !o; four.etat(); finDemo(); halos(); if (o) setTimeout(function () { if (edite && !glisse && !choisi) montrerGeste(); }, 700); K.cadrer(); };
   X.assis = function (s) { if (F.mange) { F.mange = false; if (s === siege()) setTimeout(mangerPlat, 350); } };
   X.siege = siege; X.siegeLa = function (s) { return la({ pouf: 'pouf', haute: 'bebe', gauche: 'table' }[s]); };
   window.yamCuisinePiece.bas = function (bas) {   /* la barre du bas vient d'être redessinée */
@@ -667,12 +680,12 @@
   };
   window.yamCuisinePiece.tete = function () { return aEcran(K.tete()); };
   X.menu = function (o) { if (!o && T && !T.don && !F.mange && !E.occupe()) { enlever(); E.choisir(null); } barre(); };
-  X.vue = function (k, W, H) { if ($('kSale')) $('kSale').style.setProperty('--dx', ((393 - W / k) / 2).toFixed(1) + 'px'); if (!F.zoom) return; var b = DA.kFour, z = Math.min(2.7, (W - 24) / b[3]), x = b[1] + b[3] / 2; return [W / 2 - (miroir() ? 393 - x : x) * z, H * 0.44 - (b[2] + b[4] / 2) * z, z]; };
+  X.vue = function (k, W, H) { if ($('kSale')) $('kSale').style.setProperty('--dx', ((393 - W / k) / 2).toFixed(1) + 'px'); if (edite && choisi && zc) return vueDe(W, H); if (!F.zoom) return; var b = DA.kFour, z = Math.min(2.7, (W - 24) / b[3]), x = b[1] + b[3] / 2; return [W / 2 - (miroir() ? 393 - x : x) * z, H * 0.44 - (b[2] + b[4] / 2) * z, z]; };
   X.clic = function (e, b) {   /* vrai = traité ici */
     var x = e.clientX, y = e.clientY;
-    if (b && b.id === 'kLoupe') { four.zoomer(false); return true; } if (b && b.id === 'kCuire') { four.agir(); return true; }
+    if (b && b.id === 'kLoupe') { if (edite) choisir(''); else four.zoomer(false); return true; } if (b && b.id === 'kCuire') { four.agir(); return true; }
     if (edite && e.target.closest('#kAide')) { montrerGeste(); return true; }
-    if (edite && (e.target.closest('.kMis,#kX,#kListe'))) { toucher(e, x, y); return true; }
+    if (edite && (e.target.closest('.kMis,#kX,#kListe,#kMods'))) { toucher(e, x, y); return true; }
     if (!edite && K.ouvert() && b) { if (b.classList.contains('cui-d')) { if (!F.occupe && !F.mange && !E.occupe()) choisirPlat(b); return true; } if (b.classList.contains('cui-nourrir')) { if (T) demanderRepas(); else bouge(page.querySelector('.cui-plats')); return true; } }
     if (b) { if (b.id === 'kPeindre' || b.classList.contains('cui-crayon')) return false; return edite ? false : F.occupe || E.occupe(); }
     if (edite) { page.classList.remove('k2peint'); toucher(e, x, y); return true; }

@@ -66,7 +66,21 @@ function evol(n) { return '<div class="evol"><div><img class="des" loading="lazy
 
 var PIECE2 = [['fenC', 84, 318], ['horC', 196, 288], ['boules', 310, 296], ['etaC', 83, 377], ['tapT', 196, 600], ['planC', 83, 497], ['mieC', 55, 418], ['tabC', 292, 497], ['corb', 292, 421], ['tabouC', 46, 625], ['pan2', 332, 625]];
 var PIECE = [['fenetre', 84, 318], ['horloge', 196, 288], ['lampe', 310, 294], ['etagere', 83, 372], ['tapis', 196, 600], ['plan', 83, 497], ['miel', 55, 418], ['table', 310, 497]];
+/* vue(image, style) : grande image d'une pièce ou de la façade, toute la largeur (faites depuis la vraie appli) */
+function vue(n, st) { return '<img loading="lazy" src="assets/nouveautes/' + n + '.webp" alt="" style="left:0;width:100%;height:auto;' + (st || 'bottom:0') + '">'; }
 var MAJ = [
+  { m: 'Décembre', d: '25 décembre', g: 1, t: 'La maison de la patate', r: 'Un salon, une nouvelle cuisine, des meubles à choisir et une nouvelle entrée.',
+    img: pan('rose', vue('facade-jour') + p('nueSalut', 50, 0, 196)),
+    porte: pan('rose', vue('facade-jour') + p('nueSalut', 50, -4, 150)),
+    intro: 'La patate a maintenant un salon, et sa cuisine a été entièrement refaite. À vous deux de choisir les meubles et les couleurs.',
+    blocs: [
+      ['Le salon', 'La patate s\'installe sur son canapé, devant la télé. Arrose sa plante une fois par jour et nourris ses poissons deux fois par jour.', haute(480, '', pan('rose', vue('salon-jour', 'bottom:-30px')))],
+      ['La nouvelle cuisine', 'Tout a été redessiné. Lance le four, attends la cuisson, puis sers le plat à la patate.', haute(460, '', pan('rose', vue('cuisine-jour', 'bottom:-10px')))],
+      ['Choisir ses meubles', 'Touche le crayon, puis un objet : ses modèles s\'affichent à droite. Il y a sept lampes, quatre canapés, deux télés et plusieurs couleurs de murs.', haute(330, '', vitrine('', ['cuisine-da/lampe.webp', 'cuisine-da/lampe-2.webp', 'cuisine-da/lampe-4.webp', 'cuisine-da/lampe-6.webp', 'salon/canape.webp|l2', 'salon/canape2.webp|l2', 'salon/canape3.webp|l2', 'salon/canape4.webp|l2']))],
+      ['Le jour et la nuit', 'La façade a changé, avec sa porte jaune et sa fenêtre fleurie. La nuit, la lampe éclaire la pièce.', haute(360, 'd2', pan('rose', vue('salon-nuit', 'left:-22%;top:-20px')) + pan('rose', vue('facade-nuit')))],
+      ['L\'ouverture de l\'appli', 'Un nouveau dessin d\'hiver, un nouveau logo et une page de connexion plus simple.', ecrans([['ouverture-jour', 'Jour'], ['ouverture-nuit', 'Nuit']])]],
+    plus: ['Un écran de chargement prépare la maison : la patate et ses habits sont prêts en entrant', 'Un œil permet d\'afficher le mot de passe', 'Dans la cuisine, les objets peuvent se retirer et se remettre'],
+    fix: ['Les bras de la patate ne tremblent plus avec la tétine', 'Ses habits n\'arrivent plus après elle', 'La flèche de retour ferme d\'abord le menu Tenue', 'L\'appli travaille moins quand Messages ou Paramètres est ouvert'] },
   { m: 'Décembre', d: '23 décembre', g: 1, t: 'La mise à jour de Noël', r: 'Tenue de Noël, doudous, sapin, sièges, jauge à deux et road map.',
     img: pan('neige', flocons + o('sapin', 17, 34, 118) + o('cadeaux', 84, 22, 92) + p('noelSalut', 50, 6, 214)),
     porte: pan('neige', flocons + o('sapin', 17, 18, 82) + o('cadeaux', 84, 14, 60) + p('noelSalut', 50, -4, 160)),

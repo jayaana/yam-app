@@ -1,6 +1,6 @@
 /* La pièce de la cuisine (nouvelle DA) : js/app-cuisine-piece.js. Après css/cuisine.css. */
 #cuiPage>.cui-fond,#cuiPage>.cui-scene{display:none!important}
-#k2{z-index:0;pointer-events:none;transition:transform .55s cubic-bezier(.3,.8,.3,1)}
+#kFond,#kNuit{overflow:visible}#k2{z-index:0;pointer-events:none;transition:transform .55s cubic-bezier(.3,.8,.3,1)}
 #cuiPage .cui-bas{top:auto!important;bottom:calc(14px + max(34px,env(safe-area-inset-bottom)))}
 #cuiPage .cui-rang{height:46px}
 #cuiPage .cui-jauge{border-radius:23px}
@@ -62,7 +62,7 @@
 #cuiPage #kCuire.f-fini{color:#9b8579;background:#f3e6db}
 #cuiPage #kCuire:not(:disabled):active{transform:scale(.96)}
 #cuiPage #kLoupe{position:absolute;left:14px;top:122px;z-index:8;width:48px;height:48px;border-radius:50%;background:#fff;color:#d4306f;box-shadow:0 3px 10px rgba(110,55,40,.22);display:none;place-items:center}
-#cuiPage.k2four #kLoupe{display:grid}
+#cuiPage:is(.k2four,.k2modif) #kLoupe{display:grid}#cuiPage.k2modif :is(#kPeindre,#kTeintes){display:none}
 #cuiPage.k2sert :is(#kCuire,#kLoupe){visibility:hidden}
 .k2four .cui-bas,.k2four #kLever,.k2four .cui-niv,.k2four .mzl-top{visibility:hidden}
 .kDemo,.kDoigt{position:absolute;pointer-events:none;opacity:0}.kDemo{z-index:6;translate:-50% -50%}.kDemo svg{display:block;width:100%;height:100%}.kDoigt{z-index:9;width:64px;height:64px;margin:-12px 0 0 -29px;filter:drop-shadow(0 3px 4px rgba(70,35,25,.35))}.kDoigt svg{display:block;width:100%;height:100%;animation:none}

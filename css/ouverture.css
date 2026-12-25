@@ -38,8 +38,8 @@ html:not(.ouv-img) .ouv-nei,html:not(.ouv-img) .ouv-bas{opacity:0}   /* tout arr
 #yamOuvPlein{height:100%;border-radius:10px;background:linear-gradient(#ff9db5,#f0587f);transform:translateX(-100%)}   /* avance par transition : fluide même quand l'appli travaille */
 html[data-ouv="charge"] #yamOuvPlein.va{transform:translateX(-9%);transition:transform 7s cubic-bezier(.12,.62,.3,1)}
 html #yamOuvPlein.ma{transition:transform .6s ease-out}   /* maison : avance avec la vraie préparation */
-html.ouv-entre #yamOuv{display:block;animation:ouv-entre .35s ease-out both}
-@keyframes ouv-entre{from{opacity:0}}
+html.ouv-entre #yamOuv{display:block;opacity:.01}html.ouv-la #yamOuv{opacity:1;transition:opacity .36s ease-out!important}   /* !important : une règle de main.css sur body > * (transform) annulait le fondu */
+html.ouv-ma #yamOuv{will-change:opacity}   /* même calque du début à la fin : rien n'est redessiné entre le fondu et le chargement */
 html[data-ouv="plein"] #yamOuvPlein,html[data-ouv="fin"] #yamOuvPlein{transform:none;transition:transform .35s ease-out}
 #yamSplashBtn{display:none;border:0;padding:0 46px;height:52px;border-radius:26px;background:linear-gradient(#ff86a5,#ee4f7d);color:#fff;font:400 21px/52px 'Lilita One','Fredoka',sans-serif;box-shadow:0 4px 0 #b92f5b,0 9px 18px rgba(150,40,70,.28);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #yamSplashBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b92f5b}
@@ -54,3 +54,21 @@ html[data-theme="dark"] #yamOuv{background:linear-gradient(#050407,#171216 45%,#
 html[data-theme="dark"] .ouv-vie{background-image:url(../assets/images/ouverture-hiver-nuit-2.webp)}
 html[data-theme="dark"] .ouv-barre{box-shadow:0 4px 0 #8d97c2,0 8px 18px rgba(10,6,10,.45)}
 html[data-theme="dark"] .ouv-fu{background:radial-gradient(circle,rgba(165,158,162,.42),transparent 70%)}
+/* ENTRÉE DANS LA MAISON (.ouv-ma) : salle de jeux de la patate, sans lien avec le dessin d'ouverture (il change avec les saisons). Jour : elle sautille ; nuit : assise avec son doudou. Places en % du dessin 393 x 851,5. */
+#yamOuvPat{display:none}
+html.ouv-ma #yamOuv{background:#fce4dd}html.ouv-ma[data-theme="dark"] #yamOuv{background:#755651}
+html.ouv-ma .ouv-vie,html.ouv-ma .ouv-nei{display:none}
+html.ouv-ma[data-ouv][data-ouv][data-ouv]:not(.ouv-sort){--ouv-h:#fce4dd;background-image:url(../assets/maison-chargement/piece-jour.webp)!important}
+html.ouv-ma[data-ouv][data-ouv][data-ouv][data-theme="dark"]:not(.ouv-sort){--ouv-h:#755651;background-image:url(../assets/maison-chargement/piece-nuit.webp)!important}
+html.ouv-ma .ouv-bas{transform:translateY(24px)}
+html.ouv-ma #yamOuvPat{display:block;position:absolute;inset:0}
+#yamOuvPat img{display:block;width:100%;height:100%}
+#yamOuvPat i+img{position:absolute;height:auto;left:28.1%;top:54.26%;width:43.77%;transform-origin:50% 96%;animation:ouv-saut 1.7s ease-in-out infinite}
+#yamOuvPat i{position:absolute;left:35.75%;top:77.5%;width:28.5%;aspect-ratio:14/3;border-radius:50%;background:radial-gradient(closest-side,rgba(91,44,30,.5),rgba(91,44,30,0));animation:ouv-omb 1.7s ease-in-out infinite}
+html[data-theme="dark"] #yamOuvPat i+img{left:32.2%;top:59.7%;width:35.1%;transform-origin:50% 100%;filter:brightness(.86) saturate(.96);animation:ouv-souffle 3.6s ease-in-out infinite}
+html[data-theme="dark"] #yamOuvPat i{left:30.15%;top:76.8%;width:39.7%;aspect-ratio:13/3;animation:none}
+html.ouv-ma[data-theme="dark"] .ouv-barre{background:#6d525a;box-shadow:0 4px 0 #35272c,0 8px 16px rgba(20,10,12,.35)}html.ouv-ma[data-theme="dark"] .ouv-piste{background:#3a2b30}
+@keyframes ouv-saut{0%,100%{transform:translateY(0) scale(1.015,.985)}50%{transform:translateY(-4.3%) scale(.995,1.005)}}
+@keyframes ouv-omb{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.93);opacity:.86}}
+@keyframes ouv-souffle{0%,100%{transform:none}50%{transform:scale(1.008,1.018)}}
+@media (prefers-reduced-motion:reduce){#yamOuvPat *{animation:none!important}}

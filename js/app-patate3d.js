@@ -282,8 +282,21 @@
     }
     return prepP = attends(function () { return pretH && !accN; }, 9000).then(function () { return un(0); }).then(function () { prepT = null; if (prepKO) { prepP = null; prepApres = Date.now() + 60000; } else prepFin = true; majTenue(); });
   };
+  /* 25 déc (demande utilisateur) : décor visible avant la patate, puis avant ses habits. Recouverte par l'écran de chargement, elle ne se dessinait plus (réveil toutes les 0,4 s). Ici : promesse tenue quand elle est habillée ET dessinée plusieurs fois à sa place, même recouverte (S.force) */
+  window.yamP3dDessinee = function (el) {
+    var fin = performance.now() + 6000, n = -1, s0 = null;
+    return new Promise(function (ok) { (function v() {
+      if (performance.now() > fin) return ok();
+      if (T && S && !S.dead && pretH && !accN && el && el.contains(canvas)) {
+        if (s0 !== S) { s0 = S; n = S.dessins || 0; S.force = true; if (S.reveil) S.reveil(); }
+        else if ((S.dessins || 0) - n >= 3) { setTimeout(function () { s0.force = false; }, 1500); return ok(); }
+      } else s0 = null;
+      setTimeout(v, 25);
+    })(); });
+  };
   window.yamP3dGardeRobe = function () { return prepFin || Date.now() < prepApres; };
   function prechargerHabits() {   /* accueil calme : les fichiers sont rangés sur l'appareil, un par un, sans rien préparer (aucune gêne) */
+    if (window.yamOuverture && window.yamOuverture.scenes) window.yamOuverture.scenes();
     var L = Object.keys(ACC).map(function (k) { return ACC[k]; });
     (function suivant() { if (prepP || !L.length) return; if (document.hidden) { setTimeout(suivant, 3000); return; } fetch(L.shift()).then(function (r) { return r.arrayBuffer(); }).catch(function () {}).then(function () { setTimeout(suivant, 250); }); })();
   }
@@ -930,9 +943,9 @@
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
       if (!canvas.isConnected || !btn.isConnected) rattache();
-      if (++chk >= 30 || S.pause) { chk = 0; S.visible = aLEcran(); neigeVue(); var mu = musiqueOn() + '' + musiqueChargee(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
+      if (++chk >= 30 || S.pause) { chk = 0; S.visible = S.force || aLEcran(); neigeVue(); var mu = musiqueOn() + '' + musiqueChargee(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
       if (document.hidden || !S.visible || document.documentElement.hasAttribute('data-yam-journal')) {   /* cachée (autre onglet, page par-dessus, Journal) : pas de rendu, et la boucle ne se réveille que toutes les 0,4 s */
-        S.pause = true; S.raf = setTimeout(function () { requestAnimationFrame(boucle); }, 400); return;
+        S.pause = true; S.dodo = setTimeout(function () { S.dodo = 0; S.raf = requestAnimationFrame(boucle); }, 400); S.reveil = function () { if (S.dodo) { clearTimeout(S.dodo); S.dodo = 0; S.raf = requestAnimationFrame(boucle); } }; return;
       }
       S.pause = false; S.raf = requestAnimationFrame(boucle);
       mixer.timeScale = S.hum === 'triste' && S.saut === -1 && !S.acts.bras_haut ? 0.6 : 1;   /* triste = ralenti, SAUF pendant un saut ou la fête : le saut (S.saut) n'est pas ralenti, bras et visage à 0,6 le rendaient saccadé */
@@ -960,7 +973,7 @@
       root.rotation.z = bal; root.position.x = box.min.y * Math.sin(bal); root.position.y += box.min.y * (1 - Math.cos(bal));
       SOUF.x = souffle(ph); SOUF.z = souffle(ph + SOUFFLE.p - SOUFFLE.ret); SOUF.y = root.position.y;
       feuilleMaj(dt, root.position.y); larmesMaj(dt);
-      renderer.render(scene, cam);
+      renderer.render(scene, cam); S.dessins = (S.dessins || 0) + 1;
       if (first) { first = false; M.tFirst = performance.now() - t0; }
       var ms = dt * 1000; if (ms > M.worst || nfr === 0) M.worst = ms;
       acc += dt; nfr++; if (acc >= 1) { M.fps = nfr / acc; acc = 0; nfr = 0; M.worst = ms; if (panelOpen) majStats(); }
