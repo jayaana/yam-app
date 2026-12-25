@@ -1,0 +1,49 @@
+/* FORMULAIRES DE CONNEXION (index.html #v2LoginOverlay, js/app-account.js) : carte posée sur le dessin de l'écran d'ouverture (css/ouverture.css).
+   Règles (25 déc) : la carte ne change jamais de taille (messages et bulle hors de la mise en page) ; elle reste sous le visage de la maman ; rien dans la zone de la barre d'accueil ; thème sombre : textes blancs, jamais roses. */
+#v2LoginOverlay{--sb:env(safe-area-inset-bottom,0px);--fo:#fff8f1;--ch:#fff;--bo:#f0d5cb;--tx:#5a2a35;--dx:#9a6570;--ac:#d4306f;--on:#fbe3dc;--om:rgba(150,70,60,.22);--er:#c8323c;display:none;position:fixed;inset:0;z-index:99995;align-items:flex-end;justify-content:center;font-family:'Fredoka',sans-serif}
+html[data-theme="dark"] #v2LoginOverlay{--fo:#2d2328;--ch:#1c1518;--bo:#5a4852;--tx:#fff;--dx:#cfc4c8;--ac:#fff;--on:#4a3a42;--om:rgba(0,0,0,.45);--er:#ff9a9f}
+#v2LoginOverlay.active{display:flex}
+.v2-backdrop{position:absolute;inset:0}   /* le dessin reste net derrière */
+html:not([data-ouv]) .v2-backdrop{background:rgba(0,0,0,.45)}   /* pas de dessin derrière : voile */
+#v2LoginBox,#v2MfaBox{position:relative;z-index:1;box-sizing:border-box;width:100%;max-width:480px;padding:24px 22px calc(var(--sb) + 10px);background:var(--fo);box-shadow:0 -10px 26px var(--om),0 60px 0 var(--fo);color:var(--tx);animation:v2-monte .36s cubic-bezier(.2,.8,.3,1)}
+#v2LoginBox[hidden]{display:none}
+@keyframes v2-monte{from{transform:translateY(110%)}}
+#v2LoginBox:before,#v2MfaBox:before{content:"";position:absolute;left:0;right:0;top:-20px;height:38px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 393 38' preserveAspectRatio='none'%3E%3Cpath d='M0 38V17C22 4 48 5 70 12 96 0 132 1 154 11 182 3 212 4 232 13 262 1 300 3 320 12 344 4 372 5 393 15V38C376 38 372 27 352 27 334 27 332 34 314 34 292 34 290 25 266 25 246 25 242 36 218 36 196 36 194 27 170 27 150 27 146 33 126 33 104 33 102 25 78 25 56 25 54 35 34 35 16 35 14 38 0 38Z' fill='%23fff'/%3E%3C/svg%3E") center/100% 100%}   /* rebord de neige */
+html[data-theme="dark"] #v2LoginBox:before,html[data-theme="dark"] #v2MfaBox:before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 393 38' preserveAspectRatio='none'%3E%3Cpath d='M0 38V17C22 4 48 5 70 12 96 0 132 1 154 11 182 3 212 4 232 13 262 1 300 3 320 12 344 4 372 5 393 15V38C376 38 372 27 352 27 334 27 332 34 314 34 292 34 290 25 266 25 246 25 242 36 218 36 196 36 194 27 170 27 150 27 146 33 126 33 104 33 102 25 78 25 56 25 54 35 34 35 16 35 14 38 0 38Z' fill='%23cdd6f2'/%3E%3C/svg%3E")}
+#themeToggleLogin{position:absolute;z-index:1;right:14px;top:max(calc(env(safe-area-inset-top,0px) + 8px),14px);width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:var(--fo);color:var(--ac);box-shadow:0 3px 10px var(--om);cursor:pointer}
+#themeToggleLogin svg{width:20px;height:20px}
+.v2-form{display:flex;flex-direction:column;gap:10px}
+.v2-txt{margin-bottom:2px;font-size:16px;font-weight:500;text-align:center}
+.v2-input-wrap{position:relative;display:flex;align-items:center}
+.v2-input-ico{position:absolute;left:15px;z-index:1;width:18px;height:18px;color:var(--ac);pointer-events:none}
+html[data-theme="dark"] .v2-input-ico{color:var(--dx)}
+#v2LoginOverlay .v2-input{width:100%;box-sizing:border-box;height:50px;margin:0;padding:0 16px 0 44px;font:500 16px 'Fredoka',sans-serif;background:var(--ch);border:2px solid var(--bo);border-radius:16px;color:var(--tx);outline:none;transition:border-color .2s}   /* 16 px : l'iPhone ne zoome pas dans la page quand on écrit */
+#v2LoginOverlay .v2-input::placeholder{color:var(--dx);opacity:1}
+#v2LoginOverlay .v2-input:focus{border-color:#ee4f7d;box-shadow:0 0 0 3px rgba(238,79,125,.18)}
+#v2LoginOverlay .v2-btn{display:flex;align-items:center;justify-content:center;width:100%;height:52px;margin:2px 0 4px;padding:0;border:0;border-radius:26px;background:linear-gradient(#ff86a5,#ee4f7d);color:#fff;font:400 20px 'Lilita One','Fredoka',sans-serif;box-shadow:0 4px 0 #b92f5b;cursor:pointer}
+#v2LoginOverlay .v2-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b92f5b}
+.v2-liens{display:flex;justify-content:space-between;margin:0 -8px}
+.v2-liens.seul{justify-content:center}
+#v2LoginOverlay .v2-liens button{padding:9px 8px;border:0;background:none;color:var(--ac);font:600 15px/19px 'Fredoka',sans-serif;cursor:pointer}
+.v2-roles{display:flex;align-items:center;gap:8px}
+#v2RoleSelect,#v2JoinRoleSelect{flex:1;display:flex;gap:8px}
+#v2LoginOverlay .v2-role-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:50px;padding:0;background:var(--ch);border:2px solid var(--bo);border-radius:16px;color:var(--tx);font:600 16px 'Fredoka',sans-serif;cursor:pointer}
+#v2LoginOverlay .v2-role-btn.selected{border-color:#ee4f7d;background:var(--on)}
+#v2RoleInfoBtn{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--on);color:var(--ac);font:600 16px 'Fredoka',sans-serif;cursor:pointer}
+#v2RoleInfoBox{position:absolute;z-index:3;left:22px;right:22px;bottom:calc(var(--sb) + 182px);padding:12px 16px;border-radius:16px;background:var(--ch);box-shadow:0 0 0 2px var(--bo),0 8px 20px var(--om);font-size:14px;line-height:1.5}   /* bulle au-dessus de Rose / Bleu */
+/* inscription en deux étapes : 1 = email, mot de passe ; 2 = pseudo, couleur */
+#v2FormRegister[data-etape="1"]>.v2-e2,#v2FormRegister[data-etape="2"]>.v2-e1{display:none!important}
+/* messages et attente : étiquette posée sur le rebord de neige */
+#v2LoginOverlay .v2-msg,#v2LoginLoader{position:absolute;z-index:2;left:50%;top:-3px;transform:translate(-50%,-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 36px);padding:9px 18px;border-radius:20px;background:var(--ch);box-shadow:0 0 0 2px var(--bo),0 6px 16px var(--om);color:var(--tx)!important;font:600 15px/1.25 'Fredoka',sans-serif;text-align:center}
+#v2LoginOverlay .v2-msg:empty{display:none}
+#v2LoginOverlay .v2-msg.err{color:var(--er)!important;box-shadow:0 0 0 2px #e8808a,0 6px 16px var(--om)}
+#v2LoginLoader{padding:8px;border-radius:50%}
+.v2-spinner{width:20px;height:20px;border-radius:50%;border:2px solid var(--bo);border-top-color:#ee4f7d;animation:v2-tour .7s linear infinite}
+@keyframes v2-tour{to{transform:rotate(360deg)}}
+/* code de sécurité (double authentification) */
+#v2MfaBox{display:flex;flex-direction:column;align-items:center;gap:8px}
+.v2-mfa-t{font:400 22px/25px 'Lilita One',sans-serif}
+.v2-mfa-s{font-size:15px;line-height:19px;color:var(--dx)}
+#v2MfaCodeInput{width:100%;box-sizing:border-box;height:52px;margin:0;padding:0;font:600 28px 'Fredoka',sans-serif;letter-spacing:10px;text-align:center;border:2px solid var(--bo);border-radius:16px;background:var(--ch);color:var(--tx);outline:none}
+#v2MfaCodeInput::placeholder{color:var(--dx);opacity:.6}
+#v2MfaCodeInput:focus{border-color:#ee4f7d}

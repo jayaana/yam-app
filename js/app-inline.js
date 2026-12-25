@@ -152,7 +152,7 @@ if ('serviceWorker' in navigator) {
 
 
 // ══════════════════════════════════════════════════════════════════
-// BLOC 6b — Reset password + affichage splash si pas de session
+// BLOC 6b — Reset password (l'écran d'ouverture est dans app-ouverture.js)
 // ← logique extraite du BLOC 6 original, reste ici car doit
 //   s'exécuter EN DERNIER (après que toutes les fonctions login
 //   soient définies dans app-account.js)
@@ -191,16 +191,10 @@ if ('serviceWorker' in navigator) {
       ['v2FormLogin','v2FormForgot','v2FormRegister','v2FormJoin'].forEach(function(id){
         var el = document.getElementById(id); if(el) el.style.display = 'none';
       });
-      var tabs = document.getElementById('v2LoginTabs');
-      if(tabs) tabs.style.display = 'none';
       var resetForm = document.getElementById('v2FormReset');
       if(resetForm) resetForm.style.display = '';
     });
-  } else if(!checkV2Session()){
-    var _sp = document.getElementById('yamSplashScreen');
-    if(_sp) _sp.style.display = 'block';
-    document.body.classList.add('splash-active');
-  } else {
+  } else if(checkV2Session()){
     window.addEventListener('load', function(){
       setTimeout(function(){ if(typeof v2ApplyDynamicNames === 'function') v2ApplyDynamicNames(); }, 200);
     });
@@ -314,9 +308,12 @@ document.addEventListener('DOMContentLoaded', function(){
   _on('v2BtnReset',      'click', function(){ window.v2DoResetPassword && window.v2DoResetPassword(); });
   _on('v2BtnRegister',   'click', function(){ window.v2DoRegister && window.v2DoRegister(); });
   _on('v2BtnJoin',       'click', function(){ window.v2DoJoin && window.v2DoJoin(); });
-  _on('v2TabLogin',    'click', function(){ window.v2SwitchTab && window.v2SwitchTab('login'); });
-  _on('v2TabRegister', 'click', function(){ window.v2SwitchTab && window.v2SwitchTab('register'); });
-  _on('v2TabJoin',     'click', function(){ window.v2SwitchTab && window.v2SwitchTab('join'); });
+  _on('v2LinkRegister',   'click', function(){ window.v2SwitchTab && window.v2SwitchTab('register'); });
+  _on('v2LinkDejaCompte', 'click', function(){ window.v2SwitchTab && window.v2SwitchTab('login'); });
+  _on('v2LinkEtape1',     'click', function(){ window.v2Etape && window.v2Etape(1); });
+  _on('v2BtnSuite',       'click', function(){ window.v2Suite && window.v2Suite(); });
+  _on('v2RoleInfoBox',    'click', function(){ this.style.display = 'none'; });
+  _on('v2LoginBox',       'input', function(){ window.v2EffacerMsg && window.v2EffacerMsg(); });
   _on('v2RoleGirl', 'click', function(){ window.v2SelectRole && window.v2SelectRole('girl'); });
   _on('v2RoleBoy',  'click', function(){ window.v2SelectRole && window.v2SelectRole('boy'); });
   _on('v2RoleInfoBtn', 'click', function(){

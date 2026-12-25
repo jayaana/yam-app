@@ -9,5 +9,7 @@
   d.brut = fetch(U).then(function (r) { if (!r.ok) throw new Error('modèle introuvable'); return r.arrayBuffer(); })
     .then(function (gz) { d.gz = gz.byteLength; return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
     .catch(function () { return null; });
+  /* ses habits de la dernière fois (liste tenue par majTenue), en même temps que le modèle : pris par charger() */
+  d.habits = {}; try { (JSON.parse(localStorage.getItem('yam_patate3d_fich')) || []).forEach(function (u) { if (/^assets\/patate3d\/[\w-]+\.glb\.gz$/.test(u)) d.habits[u] = fetch(u).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).catch(function () { return null; }); }); } catch (e) {}
   import('./vendor/three.module.js').catch(function () {}); import('./vendor/GLTFLoader.js').catch(function () {});
 })();

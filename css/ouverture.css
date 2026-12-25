@@ -1,0 +1,38 @@
+/* ÉCRAN D'OUVERTURE (js/app-ouverture.js) : dessin plein écran, logo peint dans l'image.
+   html[data-ouv] = charge (barre), plein (barre au bout), fin (il s'efface), co (pas connecté : bouton Connexion) ; absent = caché. */
+#yamOuv{display:none;position:fixed;inset:0 0 -60px 0;z-index:99990;overflow:hidden;touch-action:none;background:linear-gradient(#fbc3b1,#f9d8c4 45%,#f5d7cc)}
+html[data-ouv] #yamOuv{display:block}
+html[data-ouv="charge"] body,html[data-ouv="plein"] body,html[data-ouv="co"] body{background:#f5d7cc!important}   /* bas de l'écran iPhone : couleur du bas du dessin */
+/* le dessin (672 x 1456) couvre l'écran ; écran court : coupé surtout en bas, le logo reste visible */
+.ouv-sc{position:absolute;left:50%;top:min(0px,calc((100vh - 100vw*2.16667)*.3));width:max(100vw,calc(100vh*.461538));aspect-ratio:672/1456;transform:translateX(-50%)}
+.ouv-vie{position:absolute;inset:0;background:url(../assets/images/ouverture-hiver.webp) center/100% 100%}   /* image FIXE : le zoom lent donnait la nausée (refusé) */
+@media (min-aspect-ratio:3/5){.ouv-sc{top:0;width:calc(100vh*.461538)}}
+.ouv-vie i{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+.ouv-lu{width:7%;aspect-ratio:1;background:radial-gradient(circle,rgba(255,236,160,.95),rgba(255,205,100,.35) 42%,transparent 70%);animation:ouv-lu 2.4s ease-in-out infinite}
+.ouv-fe{aspect-ratio:1;background:radial-gradient(circle,rgba(255,214,120,.55),transparent 70%);animation:ouv-lu 3.8s ease-in-out infinite}
+@keyframes ouv-lu{0%,100%{opacity:.25}50%{opacity:1}}
+.ouv-fu{width:9%;aspect-ratio:1;background:radial-gradient(circle,rgba(255,250,246,.75),transparent 70%);animation:ouv-fu 5s linear infinite}
+@keyframes ouv-fu{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:.9}100%{opacity:0;transform:translate(70%,-330%) scale(2.1)}}
+.ouv-nei b{position:absolute;top:-14px;border-radius:50%;background:#fff;animation:ouv-nei linear infinite}
+@keyframes ouv-nei{to{transform:translate(34px,105vh)}}
+.ouv-bas{position:absolute;left:0;right:0;bottom:calc(60px + max(env(safe-area-inset-bottom,0px) + 16px,50px));height:52px;display:flex;align-items:center;justify-content:center}
+.ouv-barre{width:270px;height:24px;padding:4px;box-sizing:border-box;border-radius:14px;background:#fff;box-shadow:0 4px 0 #e3b9b0,0 8px 16px rgba(150,70,60,.2)}
+.ouv-piste{height:100%;border-radius:10px;overflow:hidden;background:#fbdfe0}
+#yamOuvPlein{height:100%;border-radius:10px;background:linear-gradient(#ff9db5,#f0587f);transform:translateX(-100%)}   /* avance par transition : fluide même quand l'appli travaille */
+html[data-ouv="charge"] #yamOuvPlein.va{transform:translateX(-9%);transition:transform 7s cubic-bezier(.12,.62,.3,1)}
+html[data-ouv="plein"] #yamOuvPlein,html[data-ouv="fin"] #yamOuvPlein{transform:none;transition:transform .35s ease-out}
+#yamSplashBtn{display:none;border:0;padding:0 46px;height:52px;border-radius:26px;background:linear-gradient(#ff86a5,#ee4f7d);color:#fff;font:400 21px/52px 'Lilita One','Fredoka',sans-serif;box-shadow:0 4px 0 #b92f5b,0 9px 18px rgba(150,40,70,.28);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#yamSplashBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b92f5b}
+html[data-ouv="co"] .ouv-barre{display:none}
+html[data-ouv="co"] #yamSplashBtn{display:block}
+/* sortie en deux temps : le dessin se fond dans le fond de l'appli, puis l'accueil apparaît */
+.ouv-voile{position:absolute;inset:0;background:var(--gu-bg-page);opacity:0;pointer-events:none}
+html[data-ouv="fin"] #yamOuv{pointer-events:none;opacity:0;transition:opacity .55s cubic-bezier(.3,0,.3,1) .4s}
+html[data-ouv="fin"] .ouv-voile{opacity:1;transition:opacity .4s cubic-bezier(.4,0,.6,1)}
+@media (prefers-reduced-motion:reduce){.ouv-vie i,.ouv-nei b{animation:none}}
+/* thème sombre : même dessin, la nuit */
+html[data-theme="dark"] #yamOuv{background:linear-gradient(#050407,#171216 45%,#6a77a1)}
+html[data-theme="dark"][data-ouv="charge"] body,html[data-theme="dark"][data-ouv="plein"] body,html[data-theme="dark"][data-ouv="co"] body{background:#6a77a1!important}
+html[data-theme="dark"] .ouv-vie{background-image:url(../assets/images/ouverture-hiver-nuit.webp)}
+html[data-theme="dark"] .ouv-barre{box-shadow:0 4px 0 #8d97c2,0 8px 18px rgba(10,6,10,.45)}
+html[data-theme="dark"] .ouv-fu{background:radial-gradient(circle,rgba(165,158,162,.42),transparent 70%)}

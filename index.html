@@ -97,6 +97,8 @@
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/design-system.css">
 <link rel="stylesheet" href="css/theme-tokens.css">
+<link rel="stylesheet" href="css/ouverture.css">
+<link rel="stylesheet" href="css/connexion.css">
 <link rel="stylesheet" href="css/game-ui.css">
 <link rel="stylesheet" href="css/da-accueil.css">
 <link rel="stylesheet" href="css/mascotte.css">
@@ -118,66 +120,6 @@ body, .bottom-nav, header, .yam-tab-panel, .section, .card, .tl-card, .counter-b
   transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
-/* ══ SPLASH SCREEN ══ */
-#yamSplashScreen {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  z-index: 99990;
-  margin: 0;
-  padding: 0;
-  display: none;
-}
-#yamSplashScreen.hiding {
-  opacity: 0;
-  pointer-events: none;
-}
-#yamSplashBg {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  bottom: -50px;
-  background: url('assets/images/home-screen.jpg') center bottom / cover no-repeat;
-  margin: 0;
-  padding: 0;
-}
-/* Couleur safe zone bas = couleur du bas de l'image */
-#yamSplashScreen::after {
-  content: '';
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
-  height: 60px;
-  background: linear-gradient(to bottom, transparent 0%, #dcc9b0 100%);
-  z-index: 2;
-  pointer-events: none;
-}
-/* La safe zone iOS prend la couleur du body — on la force pendant le splash */
-body.splash-active {
-  background-color: #dcc9b0 !important;
-}
-#yamSplashBtn {
-  position: fixed;
-  bottom: max(env(safe-area-inset-bottom, 0px) + 32px, 48px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  padding: 16px 56px;
-  background: #fff;
-  color: #1a0a0a;
-  border: none;
-  border-radius: 50px;
-  font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.3);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-#yamSplashBtn:active {
-  transform: translateX(-50%) scale(0.96);
-  box-shadow: 0 2px 12px rgba(0,0,0,0.2);
-}
 </style>
 
 
@@ -1122,6 +1064,15 @@ body.light .streak-tick::before { background: rgba(160,120,90,0.25); }
 </style>
 </head>
 <body>
+<!-- ÉCRAN D'OUVERTURE : premier élément de la page, piloté par js/app-ouverture.js -->
+<div id="yamOuv" role="status" aria-label="Chargement">
+  <div class="ouv-sc"><div class="ouv-vie" id="yamOuvVie"></div></div>
+  <div class="ouv-nei" id="yamOuvNeige"></div>
+  <div class="ouv-bas"><div class="ouv-barre"><div class="ouv-piste"><div id="yamOuvPlein"></div></div></div><button id="yamSplashBtn" type="button">Connexion</button></div>
+  <div class="ouv-voile"></div>
+</div>
+<script src="js/app-ouverture.js"></script>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="ygA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9db8"/><stop offset="1" stop-color="#e84a73"/></linearGradient><linearGradient id="ygB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc2ac"/><stop offset="1" stop-color="#ff7a68"/></linearGradient><linearGradient id="ygC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f0a22c"/></linearGradient><linearGradient id="ygB2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6dcff"/><stop offset="1" stop-color="#3f9be0"/></linearGradient><linearGradient id="ygT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#96ebe3"/><stop offset="1" stop-color="#25aeb5"/></linearGradient><linearGradient id="ygO" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc2ac"/><stop offset="1" stop-color="#ff7a68"/></linearGradient><linearGradient id="ygR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a5e"/><stop offset="1" stop-color="#d91f26"/></linearGradient><linearGradient id="ygG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4ec9f"/><stop offset="1" stop-color="#46b455"/></linearGradient><linearGradient id="ygS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7eb"/><stop offset="1" stop-color="#8d97a3"/></linearGradient><linearGradient id="ygW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffe6e0"/></linearGradient><linearGradient id="ygM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8f2dc"/><stop offset="1" stop-color="#6fcfa6"/></linearGradient></defs></svg>
 
 <!-- ═══════════════════════════════════════════
@@ -1144,39 +1095,12 @@ body.light .streak-tick::before { background: rgba(160,120,90,0.25); }
 <!-- ═══════════════════════════════════════════════════════════
      ÉCRAN LOGIN V2
 ════════════════════════════════════════════════════════════ -->
-<!-- ═══════════════════════════════════════════
-     SPLASH SCREEN — écran d'accueil
-════════════════════════════════════════════ -->
-<div id="yamSplashScreen">
-  <div id="yamSplashBg"></div>
-  <button id="yamSplashBtn">Connexion</button>
-</div>
-
 <div id="v2LoginOverlay">
 
-  <!-- Fond semi-transparent — non cliquable, on ne peut pas quitter sans se connecter -->
+  <!-- Le dessin de l'écran d'ouverture est derrière ; non cliquable, on ne peut pas quitter sans se connecter. Styles : css/connexion.css -->
   <div class="v2-backdrop"></div>
 
   <div id="v2LoginBox">
-
-    <!-- Barre supérieure : logo + actions -->
-    <div class="v2-topbar">
-      <span class="v2-logo">♥ YAM</span>
-      <div class="v2-topbar-actions">
-        <button id="themeToggleLogin" class="v2-icon-btn" title="Thème">
-          <svg id="v2LoginIconMoon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
-          <svg id="v2LoginIconSun"  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Onglets pill : Connexion / Inscription -->
-    <div id="v2LoginTabs">
-      <button class="v2-tab active" id="v2TabLogin">Connexion</button>
-      <button class="v2-tab"        id="v2TabRegister">Inscription</button>
-      <!-- Rejoindre conservé masqué pour compatibilité JS -->
-      <button class="v2-tab" id="v2TabJoin" style="display:none;">Rejoindre</button>
-    </div>
 
     <!-- Formulaire Connexion -->
     <div id="v2FormLogin" class="v2-form">
@@ -1189,28 +1113,25 @@ body.light .streak-tick::before { background: rgba(160,120,90,0.25); }
         <input class="v2-input" id="v2LoginPassword" type="password" placeholder="Mot de passe" autocomplete="current-password" />
       </div>
       <button id="v2BtnLogin" class="v2-btn">Se connecter</button>
-      <div style="text-align:center;margin-top:10px;">
-        <span id="v2LinkForgot" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;">Mot de passe oublié ?</span>
-      </div>
+      <div class="v2-liens"><button type="button" id="v2LinkForgot">Mot de passe oublié ?</button><button type="button" id="v2LinkRegister">Créer un compte</button></div>
+      <div id="v2LoginMsg" class="v2-msg"></div>
     </div>
 
     <!-- Section mot de passe oublié -->
     <div id="v2FormForgot" class="v2-form" style="display:none;">
-      <div style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:12px;">Saisis ton email ou ton pseudo — on t'envoie un lien de réinitialisation 📩</div>
+      <div class="v2-txt">On t'envoie un lien par email</div>
       <div class="v2-input-wrap">
         <svg class="v2-input-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <input class="v2-input" id="v2ForgotIdentifier" type="text" placeholder="Email ou pseudo" autocomplete="username" />
       </div>
       <button id="v2BtnForgot" class="v2-btn">Envoyer le lien</button>
-      <div style="text-align:center;margin-top:10px;">
-        <span id="v2LinkBackLogin" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;">← Retour à la connexion</span>
-      </div>
-      <div id="v2ForgotFormMsg" style="font-size:13px;margin-top:8px;text-align:center;"></div>
+      <div class="v2-liens seul"><button type="button" id="v2LinkBackLogin">Retour</button></div>
+      <div id="v2ForgotFormMsg" class="v2-msg"></div>
     </div>
 
     <!-- Formulaire Nouveau mot de passe (arrivée depuis lien email Supabase) -->
     <div id="v2FormReset" class="v2-form" style="display:none;">
-      <div style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:12px;">🔐 Choisis ton nouveau mot de passe</div>
+      <div class="v2-txt">Nouveau mot de passe</div>
       <div class="v2-input-wrap">
         <svg class="v2-input-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         <input class="v2-input" id="v2ResetPassword" type="password" placeholder="Nouveau mot de passe" autocomplete="new-password" />
@@ -1220,40 +1141,43 @@ body.light .streak-tick::before { background: rgba(160,120,90,0.25); }
         <input class="v2-input" id="v2ResetPassword2" type="password" placeholder="Confirme le mot de passe" autocomplete="new-password" />
       </div>
       <button id="v2BtnReset" class="v2-btn">Changer le mot de passe</button>
-      <div id="v2ResetMsg" style="font-size:13px;margin-top:8px;text-align:center;"></div>
+      <div id="v2ResetMsg" class="v2-msg"></div>
     </div>
 
     <!-- Formulaire Inscription -->
-    <div id="v2FormRegister" class="v2-form" style="display:none;">
-      <div class="v2-input-wrap">
+    <div id="v2FormRegister" class="v2-form" data-etape="1" style="display:none;">
+      <div class="v2-input-wrap v2-e1">
         <svg class="v2-input-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <input class="v2-input" id="v2RegEmail" type="email" placeholder="Email" autocomplete="email" />
       </div>
-      <div class="v2-input-wrap">
+      <div class="v2-input-wrap v2-e2">
         <svg class="v2-input-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <input class="v2-input" id="v2RegPseudo" type="text" placeholder="Choisis un pseudo" autocomplete="username" />
       </div>
-      <div class="v2-input-wrap">
+      <div class="v2-input-wrap v2-e1">
         <svg class="v2-input-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         <input class="v2-input" id="v2RegPassword" type="password" placeholder="Mot de passe" autocomplete="new-password" />
       </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div id="v2RoleSelect" style="flex:1;display:flex;gap:8px;">
-          <button class="v2-role-btn" id="v2RoleGirl" style="display:flex;align-items:center;justify-content:center;gap:6px;">
+      <div class="v2-roles v2-e2">
+        <div id="v2RoleSelect">
+          <button class="v2-role-btn" id="v2RoleGirl" type="button">
             <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2U4NDA2YSIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="20" height="20" style="flex-shrink:0;border-radius:50%;"> Rose
           </button>
-          <button class="v2-role-btn" id="v2RoleBoy" style="display:flex;align-items:center;justify-content:center;gap:6px;">
+          <button class="v2-role-btn" id="v2RoleBoy" type="button">
             <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzBmNGRiMCIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="20" height="20" style="flex-shrink:0;border-radius:50%;"> Bleu
           </button>
         </div>
-        <button id="v2RoleInfoBtn" type="button" style="width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border);background:var(--s2);color:var(--sub);font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;">?</button>
+        <button id="v2RoleInfoBtn" type="button">?</button>
       </div>
-      <div id="v2RoleInfoBox" style="display:none;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--sub);line-height:1.5;margin-top:2px;">
-        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2U4NDA2YSIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="16" height="16" style="vertical-align:middle;margin-right:4px;border-radius:50%;"> Rose et <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzBmNGRiMCIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="16" height="16" style="vertical-align:middle;margin-right:4px;border-radius:50%;"> Bleu sont des <strong>profils de couleur</strong>, pas des genres.<br>
+      <div id="v2RoleInfoBox" class="v2-e2" style="display:none;">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2U4NDA2YSIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="16" height="16" style="vertical-align:middle;margin-right:4px;border-radius:50%;"> Rose et <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzBmNGRiMCIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="16" height="16" style="vertical-align:middle;margin-right:4px;border-radius:50%;"> Bleu sont des <strong>profils de couleur</strong>.<br>
         Choisis celui qui te plaît — ton/ta partenaire devra simplement choisir l'autre couleur pour pouvoir se lier à toi.
       </div>
-      <button id="v2BtnRegister" class="v2-btn">Créer mon compte</button>
-      <div id="v2RegInfo" class="v2-info" style="display:none;"></div>
+      <button id="v2BtnSuite" type="button" class="v2-btn v2-e1">Continuer</button>
+      <button id="v2BtnRegister" class="v2-btn v2-e2">Créer mon compte</button>
+      <div class="v2-liens seul v2-e1"><button type="button" id="v2LinkDejaCompte">J'ai déjà un compte</button></div>
+      <div class="v2-liens seul v2-e2"><button type="button" id="v2LinkEtape1">Retour</button></div>
+      <div id="v2RegInfo" class="v2-msg"></div>
     </div>
 
     <!-- Formulaire Rejoindre — conservé masqué pour compatibilité JS -->
@@ -1282,167 +1206,27 @@ body.light .streak-tick::before { background: rgba(160,120,90,0.25); }
         <button id="v2JoinRoleInfoBtn" type="button" style="width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border);background:var(--s2);color:var(--sub);font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;">?</button>
       </div>
       <div id="v2JoinRoleInfoBox" style="display:none;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--sub);line-height:1.5;margin-top:2px;">
-        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2U4NDA2YSIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="16" height="16" style="vertical-align:middle;margin-right:4px;border-radius:50%;"> Rose et <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzBmNGRiMCIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="16" height="16" style="vertical-align:middle;margin-right:4px;border-radius:50%;"> Bleu sont des <strong>profils de couleur</strong>, pas des genres.<br>
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2U4NDA2YSIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="16" height="16" style="vertical-align:middle;margin-right:4px;border-radius:50%;"> Rose et <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzBmNGRiMCIvPjxwYXRoIGQ9Ik01MCA2MCBDNDggNTgsMzIgNDgsMzIgMzcgQzMyIDI5LDM5IDI1LDQ0IDI4IEM0NyAzMCw1MCAzNCw1MCAzNCBDNTAgMzQsNTMgMzAsNTYgMjggQzYxIDI1LDY4IDI5LDY4IDM3IEM2OCA0OCw1MiA1OCw1MCA2MFoiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC44NSkiLz48L3N2Zz4=" width="16" height="16" style="vertical-align:middle;margin-right:4px;border-radius:50%;"> Bleu sont des <strong>profils de couleur</strong>.<br>
         Choisis celui qui te plaît — ton/ta partenaire devra simplement choisir l'autre couleur pour pouvoir se lier à toi.
       </div>
       <button id="v2BtnJoin" class="v2-btn">Rejoindre</button>
     </div>
 
-    <div id="v2LoginError" class="v2-error"></div>
+    <div id="v2LoginError" class="v2-msg err"></div>
     <div id="v2LoginLoader" class="v2-loader" style="display:none;">
       <div class="v2-spinner"></div>
     </div>
 
   </div>
+
+  <button id="themeToggleLogin" title="Thème" aria-label="Thème">
+    <svg id="v2LoginIconMoon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+    <svg id="v2LoginIconSun"  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+  </button>
 </div>
 
 
 <style>
-/* ══════════════════════════════════════════════
-   ÉCRAN DE CONNEXION — Design v2 (duo-theme)
-══════════════════════════════════════════════ */
-/* ── Overlay login : transparent, laisse voir le fond derrière ── */
-#v2LoginOverlay {
-  display: none;
-  position: fixed; inset: 0; z-index: 99995;
-  align-items: flex-end;
-  justify-content: center;
-}
-#v2LoginOverlay.active { display: flex; }
-
-/* Fond flouté cliquable */
-.v2-backdrop {
-  position: absolute; inset: 0;
-  background: rgba(0,0,0,0.4);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  animation: v2FadeIn 0.22s ease;
-}
-@keyframes v2FadeIn { from { opacity:0; } to { opacity:1; } }
-
-/* Carte bottom sheet */
-#v2LoginBox {
-  position: relative; z-index: 1;
-  width: 100%; max-width: 480px;
-  padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  background: var(--s1);
-  border: 1px solid var(--border);
-  border-radius: 22px 22px 0 0;
-  box-shadow: 0 -6px 40px rgba(0,0,0,0.18);
-  animation: v2SlideUp 0.32s cubic-bezier(0.34,1.1,0.64,1);
-}
-@keyframes v2SlideUp {
-  from { transform: translateY(110%); }
-  to   { transform: translateY(0); }
-}
-
-/* Barre supérieure */
-.v2-topbar {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 16px;
-}
-.v2-logo {
-  font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 14px; font-weight: 800;
-  color: var(--green); letter-spacing: 0.5px;
-}
-.v2-topbar-actions { display: flex; gap: 6px; }
-.v2-icon-btn {
-  width: 28px; height: 28px; border-radius: 50%;
-  background: var(--s2); border: 1px solid var(--border);
-  color: var(--sub); display: flex; align-items: center; justify-content: center;
-  cursor: pointer; padding: 0;
-  transition: background 0.15s, transform 0.12s;
-}
-.v2-icon-btn:active { transform: scale(0.88); }
-
-/* Onglets pill */
-#v2LoginTabs {
-  display: flex; gap: 3px; margin-bottom: 16px;
-  background: var(--s2); border-radius: 11px; padding: 3px;
-}
-.v2-tab {
-  flex: 1; padding: 8px 4px;
-  font-size: 12px; font-weight: 600;
-  font-family: 'Bricolage Grotesque', sans-serif;
-  background: transparent; border: none;
-  border-radius: 8px; color: var(--muted); cursor: pointer;
-  transition: all 0.2s;
-}
-.v2-tab.active {
-  background: var(--s1); color: var(--text);
-  box-shadow: var(--sh-sm);
-}
-
-/* Formulaires */
-.v2-form { display: flex; flex-direction: column; gap: 8px; }
-
-/* Inputs */
-.v2-input-wrap { position: relative; display: flex; align-items: center; }
-.v2-input-ico {
-  position: absolute; left: 12px;
-  color: var(--muted); pointer-events: none; z-index: 1;
-}
-.v2-input {
-  width: 100%; padding: 11px 13px 11px 36px;
-  font-size: 14px; font-family: 'Bricolage Grotesque', sans-serif;
-  background: var(--s2); border: 1px solid var(--border);
-  border-radius: 11px; color: var(--text); outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.2s, background 0.2s;
-}
-.v2-input::placeholder { color: var(--muted); }
-.v2-input:focus {
-  border-color: var(--green);
-  background: var(--s1);
-  box-shadow: 0 0 0 3px rgba(201,120,96,0.1);
-}
-
-/* Bouton principal — couleur thème uniquement */
-.v2-btn {
-  width: 100%; padding: 12px; margin-top: 2px;
-  background: var(--green); color: #fff;
-  font-weight: 700; font-size: 14px;
-  font-family: 'Bricolage Grotesque', sans-serif;
-  border: none; border-radius: 11px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 3px 14px rgba(201,120,96,0.3);
-  transition: opacity 0.2s, transform 0.15s;
-}
-.v2-btn:active { transform: scale(0.98); opacity: 0.88; }
-
-/* Boutons Elle / Lui */
-#v2RoleSelect, #v2JoinRoleSelect { display: flex; gap: 8px; }
-.v2-role-btn {
-  flex: 1; padding: 9px 8px;
-  background: var(--s2); border: 1.5px solid var(--border);
-  border-radius: 11px; color: var(--sub);
-  font-size: 13px; font-weight: 600;
-  font-family: 'Bricolage Grotesque', sans-serif;
-  cursor: pointer; transition: all 0.18s;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-}
-.v2-role-emoji { font-size: 15px; }
-.v2-role-btn.selected {
-  border-color: var(--green);
-  background: rgba(201,120,96,0.1);
-  color: var(--text);
-}
-
-/* Messages */
-.v2-error { font-size: 11px; color: #d95f5f; margin-top: 4px; min-height: 16px; }
-.v2-info  { font-size: 12px; color: var(--sage); margin-top: 4px; line-height: 1.5; }
-
-/* Loader */
-.v2-loader { display: flex; justify-content: center; margin-top: 10px; }
-.v2-spinner {
-  width: 20px; height: 20px; border-radius: 50%;
-  border: 2px solid rgba(201,120,96,0.2);
-  border-top-color: var(--green);
-  animation: v2Spin 0.7s linear infinite;
-}
-@keyframes v2Spin { to { transform: rotate(360deg); } }
-
 /* ── Réactions Skyjo ── */
 #sjReactBtn {
   position: absolute;

@@ -108,7 +108,7 @@
       '#p3dBtn{position:absolute;left:-6px;top:-6px;z-index:5;min-width:44px;height:36px;padding:0 12px;border:0;border-radius:18px;background:#ff6f61;color:#fff;font:700 15px/36px "Lilita One","Fredoka",sans-serif;letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.25)}' +
       '#p3dBtn.on{background:#c4352a}' +
       'html:not(.yam-fps-on) #p3dBtn,html:not(.yam-fps-on) #p3dPanel{display:none!important}' +   /* bouton « 3D » visible seulement en mode suivi des perf (appui sur le logo, app-fps.js) */
-      '#p3dCanvas{position:absolute;left:50%;top:50%;width:220px;height:240px;margin:-120px 0 0 -110px;pointer-events:none;z-index:2}' +
+      '#p3dCanvas{position:absolute;left:50%;top:50%;width:220px;height:240px;margin:-120px 0 0 -110px;pointer-events:none;z-index:2;transition:opacity .25s}#p3dCanvas.attend{opacity:0}' +
       '#p3dPanel{position:fixed;left:8px;right:8px;top:380px;bottom:84px;overflow:auto;-webkit-overflow-scrolling:touch;z-index:9990;background:rgba(255,248,244,.97);color:#4a2a24;border-radius:16px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 13px/1.35 "Fredoka",sans-serif}' +
       '#p3dPanel[hidden]{display:none}' +
       '#p3dPanel h4{margin:8px 0 6px;font:700 14px "Lilita One","Fredoka",sans-serif;color:#c4352a}' +
@@ -248,16 +248,28 @@
       h.parentNode.insertBefore(d, i ? h.nextSibling : h);
     });
   }
+  /* 25 déc (demande utilisateur) : la patate ne se montre que déjà habillée. accN = habits en cours de chargement ; pretH = montrée une première fois */
+  var totHab = {}, accN = 0, pretH = false;
+  function attendreHabits() {
+    var t0 = performance.now(), n = 0; canvas.classList.add('attend');
+    var iv = setInterval(function () {
+      var t = performance.now() - t0, lu = window.yamTenueLue || t > (Object.keys(tenueGet()).length ? 1000 : 3000);   /* tenue du serveur : attendue un peu, davantage si ce téléphone n'en connaît aucune */
+      n = lu && !accN ? n + 1 : 0; if (n < 3 && t < 7000) return;
+      clearInterval(iv); pretH = true; canvas.classList.remove('attend');
+    }, 50);
+  }
+  window.yamP3dHabillee = function () { return pretH && !accN; };   /* lu par js/app-ouverture.js */
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
-    if (!T) return; var t = stade(tenueGet()); neige(!!t.noe);
+    if (!T) return; var t = stade(tenueGet()), fich = []; neige(!!t.noe);
     if (SAL && SAL.jeux) { delete t.dou; delete t.del; delete t.tet; t.cqe = t.cqe || 'blanc'; t.cqeMus = false; }   /* salon, écran des jeux : casque sur les oreilles, mains libres pour la console (tenue enregistrée inchangée) */
     Object.keys(CAT).forEach(function (k) {
       if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : vn && CAT[vn].f ? vn : CAT[k].fC && CAT[k].fC[c] ? k + '_' + c : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha' || !!CAT[k].fC;   /* q : nom du fichier à charger */
       if (!c) { if (o) o.visible = false; return; }
+      var fic = q === 'shoN' ? CAT[k].fN : q === k + '_' + c ? CAT[k].fC[c] : CAT[q === vn ? vn : k].f; fich.push(fic);
       if (dbl && accV[q]) { if (o) o.visible = false; o = accObj[k] = accV[q]; }   /* deux fichiers pour le même emplacement : l'ancien reste montré tant que l'autre se charge */
       if (o && (!dbl || accV[q])) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueChargee() || !!(S && S.eT); if (k === 'hau' && t.sho && !shoV.sho && !shoKO) o.visible = false; teinte(o, c, palDe(vn || k), vn && CAT[vn]); if (k !== 'sho' || shoV[q]) return; }   /* casque gardé tant que les mains de la pose écoute ne sont pas redescendues */
-      if (accLoad[q]) return; accLoad[q] = 1;
-      charger(q === 'shoN' ? CAT[k].fN : q === k + '_' + c ? CAT[k].fC[c] : CAT[q === vn ? vn : k].f, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+      if (accLoad[q]) return; accLoad[q] = 1; accN++;
+      charger(fic, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { var ch = new GLTF(); ch.register(function (ps) { ps.textureLoader = new T.THREE.TextureLoader(ps.options.manager); return { name: 'yam_img' }; }); ch.parse(raw, '', ok, ko); }); })   /* textures du fichier lues par <img> : le chargeur d'origine passe par fetch(blob:), refusé par la CSP de l'appli (connect-src), et le doudou n'apparaissait pas */
         .then(function (g) {
           if (CAT[k].fam === 'doudou') { var pel = []; g.scene.traverse(function (m) { if (m.isMesh) pel.push(m); }); pel.forEach(function (m) { m.renderOrder = DOU.ordre; peluche(m); }); if (dbl) { if (accObj[k]) accObj[k].visible = false; accV[q] = g.scene; } accObj[k] = g.scene; T.root.add(g.scene); douPrep(); majTenue(); return; }   /* doudou : suit la main (douMaj), couleurs du fichier */
@@ -274,8 +286,10 @@
           if (dbl) accV[q] = accObj[k];   /* 16 déc : le « else » s'était raccroché au test des moufles -> haut, short, chaussures impossibles à enlever ou recolorer */
           majTenue();
         })
-        .catch(function (e) { accLoad[q] = 0; if (q === 'sho') { shoKO = true; if (accObj.hau && tenueGet().hau) accObj.hau.visible = true; } console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); });
+        .catch(function (e) { accLoad[q] = 0; if (q === 'sho') { shoKO = true; if (accObj.hau && tenueGet().hau) accObj.hau.visible = true; } console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); })
+        .then(function () { accN--; });
     });
+    if (!(SAL && SAL.jeux)) try { localStorage.setItem('yam_patate3d_fich', JSON.stringify(fich)); } catch (e) {}   /* chargés dès la prochaine ouverture */
     if (accObj.gan) accObj.gan.traverse(function (m) { if (m.isMesh && m.material.name === 'gan_poignet') m.visible = !(accObj.noe && accObj.noe.visible) || CACHE.poiN > 0; });   /* Noël : la fourrure du poignet remplace la manchette du gant */
     ordreBavoir(); if (TP) TP.geos = null; if (DP) DP.geos = null; ALL[0].geos = ALL[1].geos = null;   /* nouvel habit chargé : les manches et moufles suivent aussi l'allongement du bras de la tétine */
   }
@@ -669,7 +683,7 @@
     btn.textContent = '...'; var t0 = performance.now();
     Promise.all([import('./vendor/three.module.js'), import('./vendor/GLTFLoader.js')]).then(function (mods) {
       var THREE = mods[0], GLTFLoader = GLTF = mods[1].GLTFLoader;
-      var tot = window.yamP3dTot; window.yamP3dTot = null;   /* modèle déjà en route depuis l'ouverture : js/app-patate3d-tot.js */
+      var tot = window.yamP3dTot; window.yamP3dTot = null; if (tot && tot.habits) totHab = tot.habits;   /* modèle déjà en route depuis l'ouverture : js/app-patate3d-tot.js */
       return Promise.resolve(tot && tot.url === GLB ? tot.brut : null).then(function (pret) {
         if (pret) { M.gz = tot.gz; M.raw = pret.byteLength; M.tFetch = performance.now() - t0; return pret; }
         return charger(GLB, 3).then(function (gz) {
@@ -682,10 +696,14 @@
         var t2 = performance.now();
         return new Promise(function (ok, ko) { new GLTFLoader().parse(raw, '', function (g) { M.tParse = performance.now() - t2; ok(g); }, ko); });
       }).then(function (gltf) { demarrer(THREE, gltf, t0); });
-    }).catch(function (e) { loading = false; btn.textContent = '3D'; console.warn('Patate 3D : ' + (e && e.message || e)); });   /* le bouton 3D relance le chargement */
+    }).catch(function (e) { loading = false; pretH = true; btn.textContent = '3D'; console.warn('Patate 3D : ' + (e && e.message || e)); });   /* le bouton 3D relance le chargement */
   }
-  function charger(u, n) {   /* nouvel essai si la connexion est coupée */
-    return fetch(u).then(function (r) { if (!r.ok) throw new Error('modèle introuvable'); return r.arrayBuffer(); }).catch(function (e) { if (n > 1) return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return charger(u, n - 1); }); throw e; });
+  function charger(u, n) {   /* habit déjà en route depuis l'ouverture (js/app-patate3d-tot.js), sinon téléchargé */
+    var p = totHab[u]; if (p) { delete totHab[u]; return p.then(function (b) { return b || charger(u, n); }); }
+    return telecharger(u, n);
+  }
+  function telecharger(u, n) {   /* nouvel essai si la connexion est coupée */
+    return fetch(u).then(function (r) { if (!r.ok) throw new Error('modèle introuvable'); return r.arrayBuffer(); }).catch(function (e) { if (n > 1) return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return telecharger(u, n - 1); }); throw e; });
   }
 
   /* ---------- scène ---------- */
@@ -854,7 +872,7 @@
     aRest = ASSISE_OS.map(function (n) { var b = gltf.scene.getObjectByName(n); return b && { b: b, p: b.position.clone(), q: b.quaternion.clone(), n: n }; }).filter(Boolean);   /* os de la pose assise : pose d'origine du fichier */
     baseMaj(); mixer.update(0); avK =avancePaupiere(THREE, gltf.scene) || [];
     poseRefE = etatOs(root); var brasE = [], tE = performance.now(); gltf.scene.traverse(function (o) { if (o.isSkinnedMesh && /^bras[01]$/.test(o.name)) brasE.push(o); }); formeEcoute(THREE, scene, brasE, brasE); M.tEcoute = performance.now() - tE; ecoutePrep(scene); faimPrep(scene);   /* forme correctrice de la pose écoute (poids 0) */
-    majTenue();
+    majTenue(); attendreHabits();
     /* Fin d'un clip traitée APRÈS mixer.update : arrêter une action (et changer le repos) pendant la mise à jour réordonne la liste des actions
        en cours → une autre action (ex. la joie, quand un regard finit pendant elle) était sautée une image : yeux rouverts 1 image (« clignement parasite »). */
     var finis = [];
@@ -2857,7 +2875,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    if (!build()) return;
+    if (!build()) { pretH = true; return; }
     activer();   /* la 3D est la seule patate de l'Accueil (les photos n'y sont plus) */
   });
 })();

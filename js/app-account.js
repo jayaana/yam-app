@@ -129,6 +129,7 @@ window.v2ShowLogin = function(){
   var el = document.getElementById('v2LoginOverlay');
   if(el){ el.style.display = ''; el.classList.add('active'); }
   document.body.classList.add('v2-login-active');
+  if(window.yamOuverture) window.yamOuverture.deconnecte();   // le dessin derrière, jamais l'accueil vide
 };
 window.v2HideLogin = function(){
   window.yamLog('[YAM DEBUG] v2HideLogin appelé', new Error().stack);
@@ -137,24 +138,41 @@ window.v2HideLogin = function(){
   document.body.classList.remove('v2-login-active');
   document.body.style.top = '';
   document.body.style.position = '';
-  // Cacher le splash définitivement et révéler l'app
-  var sp = document.getElementById('yamSplashScreen');
-  window.yamLog('[YAM DEBUG] v2HideLogin - splash display avant:', sp ? sp.style.display : 'null');
-  if(sp){ sp.style.display = 'none'; sp.style.visibility = 'hidden'; }
-  document.body.classList.remove('splash-active');
-  window.yamLog('[YAM DEBUG] v2HideLogin - splash caché, splash-active retiré');
+  if(window.yamOuverture) window.yamOuverture.connecte();   // écran d'ouverture : barre de chargement jusqu'à l'accueil prêt
 };
 
 window.v2SwitchTab = function(tab){
   ['login','register','join'].forEach(function(t){
     var form = document.getElementById('v2Form' + t.charAt(0).toUpperCase() + t.slice(1));
-    var btn  = document.getElementById('v2Tab'  + t.charAt(0).toUpperCase() + t.slice(1));
     if(form) form.style.display = (t === tab) ? '' : 'none';
-    if(btn)  btn.classList.toggle('active', t === tab);
   });
-  // Cacher la section forgot password si on change d'onglet
+  // Cacher la section forgot password si on change de formulaire
   var forgot = document.getElementById('v2FormForgot');
   if(forgot) forgot.style.display = 'none';
+  window.v2Etape(1);
+};
+
+// Messages des formulaires : effacés dès qu'on écrit ou qu'on change de formulaire
+window.v2EffacerMsg = function(){
+  document.querySelectorAll('#v2LoginOverlay .v2-msg').forEach(function(m){ m.textContent = ''; });
+};
+
+// Inscription en deux étapes : 1 = email + mot de passe, 2 = pseudo + couleur
+window.v2Etape = function(n){
+  var f = document.getElementById('v2FormRegister'), box = document.getElementById('v2RoleInfoBox');
+  if(f) f.setAttribute('data-etape', n);
+  if(box) box.style.display = 'none';
+  window.v2EffacerMsg();
+};
+function _v2ErreurEtape1(){
+  var m = (document.getElementById('v2RegEmail').value || '').trim(), p = document.getElementById('v2RegPassword').value || '';
+  if(!m || !p) return 'Remplis les deux champs';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return 'Email incomplet, exemple : nom@mail.fr';
+  return p.length < 6 ? 'Mot de passe : 6 caractères minimum' : '';
+}
+window.v2Suite = function(){
+  var t = _v2ErreurEtape1();
+  if(t) _v2SetMsg('v2RegInfo', t, true); else window.v2Etape(2);
 };
 
 window.v2ShowForgot = function(){
@@ -162,6 +180,7 @@ window.v2ShowForgot = function(){
   var forgotForm = document.getElementById('v2FormForgot');
   if(loginForm) loginForm.style.display = 'none';
   if(forgotForm) forgotForm.style.display = '';
+  window.v2EffacerMsg();
   var el = document.getElementById('v2ForgotIdentifier');
   if(el){ el.value = (document.getElementById('v2LoginEmail') ? document.getElementById('v2LoginEmail').value : ''); el.focus(); }
 };
@@ -171,6 +190,7 @@ window.v2ShowLoginForm = function(){
   var forgotForm = document.getElementById('v2FormForgot');
   if(forgotForm) forgotForm.style.display = 'none';
   if(loginForm) loginForm.style.display = '';
+  window.v2EffacerMsg();
 };
 
 window.v2SelectRole = function(role){
@@ -187,6 +207,7 @@ function _v2SetMsg(id, text, isError){
   el.textContent = text;
   el.style.display = text ? '' : 'none';
   el.style.color = isError ? '#e05555' : 'var(--green)';
+  el.classList.toggle('err', !!isError);   // formulaires de connexion : css/connexion.css
 }
 
 function _v2AfterLogin(result, msgId){
@@ -258,24 +279,23 @@ function _v2AfterLogin(result, msgId){
    Affiché quand le serveur retourne mfa_required:true
 ════════════════════════════════════════════ */
 function _v2ShowMfaStep(mfaAccessToken, msgId){
-  // Remplacer le contenu de l'overlay de login par un écran TOTP minimaliste
-  var overlay = document.getElementById('v2LoginOverlay');
-  if(!overlay) return;
-
-  // Sauvegarder le contenu original pour pouvoir revenir en arrière
-  var originalContent = overlay.innerHTML;
-
-  overlay.innerHTML =
-    '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:32px 24px;gap:20px;">' +
-      '<div style="font-size:48px;">🔐</div>' +
-      '<div style="font-size:20px;font-weight:700;color:var(--text);text-align:center;">Double authentification</div>' +
-      '<div style="font-size:14px;color:var(--muted);text-align:center;max-width:280px;">Ouvre Google Authenticator et entre le code à 6 chiffres pour YAM.</div>' +
-      '<input id="v2MfaCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" ' +
-        'style="font-size:32px;letter-spacing:10px;font-weight:700;text-align:center;width:220px;padding:14px 10px;border-radius:14px;border:2px solid var(--border);background:var(--s1);color:var(--text);" />' +
-      '<button id="v2MfaSubmitBtn" style="width:100%;max-width:320px;padding:16px;border-radius:14px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;border:none;cursor:pointer;">Vérifier</button>' +
-      '<div id="v2MfaMsg" style="font-size:13px;color:#e05555;min-height:18px;text-align:center;"></div>' +
-      '<button id="v2MfaBackBtn" style="font-size:13px;color:var(--muted);background:none;border:none;cursor:pointer;padding:8px;">← Retour</button>' +
-    '</div>';
+  // Carte à la place du formulaire, qui reste dans la page (caché) : ses boutons marchent encore après « Retour »
+  var overlay = document.getElementById('v2LoginOverlay'), form = document.getElementById('v2LoginBox');
+  if(!overlay || !form) return;
+  var vieille = document.getElementById('v2MfaBox'); if(vieille) vieille.remove();
+  window.v2EffacerMsg();
+  var carte = document.createElement('div');
+  carte.id = 'v2MfaBox';
+  carte.innerHTML =
+    '<div class="v2-mfa-t">Code de sécurité</div>' +
+    '<div class="v2-mfa-s">6 chiffres, dans Google Authenticator</div>' +
+    '<input id="v2MfaCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" aria-label="Code à 6 chiffres" />' +
+    '<button id="v2MfaSubmitBtn" type="button" class="v2-btn">Vérifier</button>' +
+    '<div class="v2-liens seul"><button id="v2MfaBackBtn" type="button">Retour</button></div>' +
+    '<div id="v2MfaMsg" class="v2-msg err"></div>';
+  form.hidden = true;
+  overlay.insertBefore(carte, form);
+  function fermer(){ carte.remove(); form.hidden = false; }
 
   var input  = document.getElementById('v2MfaCodeInput');
   var submit = document.getElementById('v2MfaSubmitBtn');
@@ -295,10 +315,10 @@ function _v2ShowMfaStep(mfaAccessToken, msgId){
   function doVerify(){
     var code = input ? input.value.trim() : '';
     if(code.length !== 6){
-      if(msgEl) msgEl.textContent = '⚠️ Code à 6 chiffres requis';
+      if(msgEl) msgEl.textContent = 'Il faut 6 chiffres';
       return;
     }
-    if(submit){ submit.disabled = true; submit.textContent = '⏳ Vérification...'; }
+    if(submit){ submit.disabled = true; submit.textContent = 'Vérification...'; }
     if(msgEl) msgEl.textContent = '';
 
     _authPost({ action: 'mfa_verify', mfa_access_token: mfaAccessToken, totp_code: code })
@@ -313,7 +333,7 @@ function _v2ShowMfaStep(mfaAccessToken, msgId){
         if(typeof yamSaveSession === 'function') yamSaveSession(res);
         if(res.user && res.user.role) localStorage.setItem('jayana_profile', res.user.role);
         // MFA validé — restaurer l'overlay et finir le login normalement
-        overlay.innerHTML = originalContent;
+        fermer();
         _v2AfterLogin(res, msgId);
       })
       .catch(function(){
@@ -324,9 +344,7 @@ function _v2ShowMfaStep(mfaAccessToken, msgId){
 
   if(submit) submit.addEventListener('click', doVerify);
   if(back){
-    back.addEventListener('click', function(){
-      overlay.innerHTML = originalContent;
-    });
+    back.addEventListener('click', fermer);
   }
 }
 
@@ -387,7 +405,7 @@ window.v2DoResetPassword = function(){
   var msgId = 'v2ResetMsg';
 
   if(p1.length < 6){
-    _v2SetMsg(msgId, '⚠️ Mot de passe trop court (6 min)', true); return;
+    _v2SetMsg(msgId, '⚠️ Mot de passe : 6 caractères minimum', true); return;
   }
   if(p1 !== p2){
     _v2SetMsg(msgId, '⚠️ Les mots de passe ne correspondent pas', true); return;
@@ -416,16 +434,10 @@ window.v2DoResetPassword = function(){
     window._yamResetTokenHash = null;
     _v2SetMsg(msgId, '✅ Mot de passe changé ! Connecte-toi.', false);
     setTimeout(function(){
-      var tabs = document.getElementById('v2LoginTabs');
-      if(tabs) tabs.style.display = '';
       var resetForm = document.getElementById('v2FormReset');
       if(resetForm) resetForm.style.display = 'none';
       var loginForm = document.getElementById('v2FormLogin');
       if(loginForm) loginForm.style.display = '';
-      var tabLogin = document.getElementById('v2TabLogin');
-      if(tabLogin) tabLogin.classList.add('active');
-      var tabReg = document.getElementById('v2TabRegister');
-      if(tabReg) tabReg.classList.remove('active');
     }, 2000);
   })
   .catch(function(){
@@ -438,12 +450,9 @@ window.v2DoRegister = function(){
   var pseudo   = (document.getElementById('v2RegPseudo').value   || '').trim();
   var password =  document.getElementById('v2RegPassword').value || '';
   var msgId    = 'v2RegInfo';
-  if(!email || !pseudo || !password){
-    _v2SetMsg(msgId, '⚠️ Remplis tous les champs', true); return;
-  }
-  if(password.length < 6){
-    _v2SetMsg(msgId, '⚠️ Mot de passe trop court (6 min)', true); return;
-  }
+  var manque = _v2ErreurEtape1();   // l'étape 1 n'est plus à l'écran : on y revient avec le bon message
+  if(manque){ window.v2Etape(1); _v2SetMsg(msgId, manque, true); return; }
+  if(!pseudo){ _v2SetMsg(msgId, 'Choisis un pseudo', true); return; }
   _v2SetMsg(msgId, '⏳ Création du compte...', false);
   yamRegister(email, password, pseudo, _v2Role).then(function(res){
     if(res.ok && res.data && res.data.user && res.data.user.couple_code){
@@ -490,7 +499,7 @@ window.v2DoJoin = function(){
 };
 
 // Au démarrage : si session active on s'assure que le login est fermé
-// Si pas de session : ne rien faire — c'est le splash + yamSplashOpen qui gèrent tout
+// Si pas de session : ne rien faire — c'est l'écran d'ouverture (app-ouverture.js) + yamSplashOpen qui gèrent tout
 document.addEventListener('DOMContentLoaded', function(){
   var u = yamGetUser ? yamGetUser() : null;
   window.yamLog('[YAM DEBUG] DOMContentLoaded app-account - v2GetUser=', u ? u.pseudo+'/'+u.role : 'NULL');
