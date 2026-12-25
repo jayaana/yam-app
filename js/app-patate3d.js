@@ -669,11 +669,15 @@
     btn.textContent = '...'; var t0 = performance.now();
     Promise.all([import('./vendor/three.module.js'), import('./vendor/GLTFLoader.js')]).then(function (mods) {
       var THREE = mods[0], GLTFLoader = GLTF = mods[1].GLTFLoader;
-      return charger(GLB, 3).then(function (gz) {
+      var tot = window.yamP3dTot; window.yamP3dTot = null;   /* modèle déjà en route depuis l'ouverture : js/app-patate3d-tot.js */
+      return Promise.resolve(tot && tot.url === GLB ? tot.brut : null).then(function (pret) {
+        if (pret) { M.gz = tot.gz; M.raw = pret.byteLength; M.tFetch = performance.now() - t0; return pret; }
+        return charger(GLB, 3).then(function (gz) {
         M.gz = gz.byteLength; M.tFetch = performance.now() - t0; var t1 = performance.now();
         if (typeof DecompressionStream === 'undefined') throw new Error('décompression non supportée');
         var ds = new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip')));
         return ds.arrayBuffer().then(function (raw) { M.raw = raw.byteLength; M.tUnzip = performance.now() - t1; return raw; });
+        });
       }).then(function (raw) {
         var t2 = performance.now();
         return new Promise(function (ok, ko) { new GLTFLoader().parse(raw, '', function (g) { M.tParse = performance.now() - t2; ok(g); }, ko); });
@@ -2557,13 +2561,13 @@
     }
     function marque(P, axe, R0, R1) {
       if (!P.length) return;
-      var C = R1, cells = {}, i, k, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
-      for (i = 0; i < P.length; i += 3) { var key = Math.floor(P[i] / C) + ',' + Math.floor(P[i + 1] / C) + ',' + Math.floor(P[i + 2] / C); (cells[key] || (cells[key] = [])).push(i); for (k = 0; k < 3; k++) { if (P[i + k] < mn[k]) mn[k] = P[i + k]; if (P[i + k] > mx[k]) mx[k] = P[i + k]; } }
+      var C = R1, cells = new Map(), cle = function (a, b, c) { return ((a + 4096) * 8192 + b + 4096) * 8192 + c + 4096; } /* clé en nombre : 5 fois plus rapide qu'un texte */, i, k, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (i = 0; i < P.length; i += 3) { var key = cle(Math.floor(P[i] / C), Math.floor(P[i + 1] / C), Math.floor(P[i + 2] / C)), ce = cells.get(key); if (ce) ce.push(i); else cells.set(key, [i]); for (k = 0; k < 3; k++) { if (P[i + k] < mn[k]) mn[k] = P[i + k]; if (P[i + k] > mx[k]) mx[k] = P[i + k]; } }
       for (i = 0; i < n; i++) {
         var x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
         if (x < mn[0] - R1 || x > mx[0] + R1 || y < mn[1] - R1 || y > mx[1] + R1 || z < mn[2] - R1 || z > mx[2] + R1) continue;
         var cx = Math.floor(x / C), cy = Math.floor(y / C), cz = Math.floor(z / C), d2 = R1 * R1, a, b, c2;
-        for (a = -1; a <= 1; a++) for (b = -1; b <= 1; b++) for (c2 = -1; c2 <= 1; c2++) { var L = cells[(cx + a) + ',' + (cy + b) + ',' + (cz + c2)]; if (!L) continue; for (k = 0; k < L.length; k++) { var j = L[k], dx = P[j] - x, dy = P[j + 1] - y, dz = P[j + 2] - z, dd = dx * dx + dy * dy + dz * dz; if (dd < d2) d2 = dd; } }
+        for (a = -1; a <= 1; a++) for (b = -1; b <= 1; b++) for (c2 = -1; c2 <= 1; c2++) { var L = cells.get(cle(cx + a, cy + b, cz + c2)); if (!L) continue; for (k = 0; k < L.length; k++) { var j = L[k], dx = P[j] - x, dy = P[j + 1] - y, dz = P[j + 2] - z, dd = dx * dx + dy * dy + dz * dz; if (dd < d2) d2 = dd; } }
         var d = Math.sqrt(d2); if (d >= R1) continue;
         var t = Math.min(1, Math.max(0, (R1 - d) / (R1 - R0))); f[i * 2 + axe] = t * t * (3 - 2 * t);
       }
@@ -2579,8 +2583,9 @@
      de repos du sommet : ils suivent la joue en joie). Centre = point de la peau vu de face en (x, y). */
   function points(THREE, corps, skU) {
     var L = [[-0.200, -0.045, 0.0080], [0.2112, -0.045, 0.0080], [-0.1801, -0.0559, 0.0046], [0.1913, -0.0559, 0.0046]]   /* point de droite = miroir du gros point de gauche autour de l'axe du visage (x = 0,0056) */, rc = new THREE.Raycaster();
-    corps.updateMatrixWorld(true);
-    skU.pts = L.map(function (p) {
+    corps.updateMatrixWorld(true); var Zp = GLB.indexOf('patate-v7f.') >= 0 ? [0.18038023681260884, 0.18031265819496367, 0.19497002133031338, 0.1949008078423058] : null;   /* profondeurs déjà mesurées sur ce modèle (4 lancers de rayon sur 290 000 triangles évités) ; nouveau modèle : mesurées */
+    skU.pts = L.map(function (p, i) {
+      if (Zp) return { value: new THREE.Vector4(p[0], p[1], Zp[i], p[2]) };
       rc.set(new THREE.Vector3(p[0], p[1], 2).applyMatrix4(corps.matrixWorld), new THREE.Vector3(0, 0, -1));
       var h = rc.intersectObject(corps, false)[0], q = h ? corps.worldToLocal(h.point.clone()) : new THREE.Vector3(p[0], p[1], 0.18);
       return { value: new THREE.Vector4(q.x, q.y, q.z, p[2]) };
@@ -2669,7 +2674,7 @@
     var noms = S.actifs.concat(S.sortants.map(function (o) { return o._nom; })).filter(function (n, i, l) { return l.indexOf(n) === i; });   /* expression qui s'efface en fondu : ses pistes restent hors du repos jusqu'à la fin */
     var key = noms.sort().join('+'), THREE = T.THREE;
     if (key === S.baseKey) return; S.baseKey = key;
-    if ((S.aT || S.dG) && !S.libre) assiseRepos();   /* voir jouer() ; S.libre : dans la boucle, os déjà rendus au mixer */
+    if (!S.libre) priseRepos(); if ((S.aT || S.dG) && !S.libre) assiseRepos();   /* voir jouer() ; S.libre : dans la boucle, os déjà rendus au mixer */
     if (S.base) S.base.stop();
     var rep = T.clips.repos; if (!rep) return;
     var pris = {}; noms.forEach(function (n) { T.clips[n].tracks.forEach(function (tr) { pris[tr.name] = 1; }); });
@@ -2685,6 +2690,7 @@
     if (/^expr_/.test(nom)) S.actifs.filter(function (n) { return n !== nom && /^expr_/.test(n); }).forEach(function (n) {   /* une expression remplace la précédente : sinon les deux s'additionnaient (colère + joie = bouche triste ET bouche qui rit) */
       var o = S.acts[n]; delete S.acts[n]; S.actifs = S.actifs.filter(function (x) { return x !== n; }); if (o._aide) { o._aide.stop(); o._aide = null; } anc.push(o);
     });
+    if (!S.libre) priseRepos();   /* 25 déc : pareil pour les bras corrigés après le mixer (tétine, doudou, coude) : sinon, à la fin de chaque regard ou mimique, l'épaule sautait de 5 cm une image (« le bras tremble ») */
     if ((S.aT || S.dG) && !S.libre) assiseRepos();   /* le mixer retient la pose des os au départ d'une action et la rend à sa fin : sans ça, une expression lancée assise remettait les jambes assises pendant une image, une fois debout */
     var THREE = T.THREE, a = T.mixer.clipAction(T.clips[nom]); a._nom = nom;
     a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false; a.timeScale = /^regard/.test(nom) ? 1.6 : 1;

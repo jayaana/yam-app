@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v756';
+var CACHE_NAME = 'yam-v757';
 
 // Patate 3D (assets/patate3d/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
@@ -76,6 +76,7 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-humeur.js',
   '/yam-app/js/app-mascotte.js',
   '/yam-app/js/app-patate3d.js',
+  '/yam-app/js/app-patate3d-tot.js',
   '/yam-app/js/app-salon.js',
   '/yam-app/assets/salon/anneaux.webp',
   '/yam-app/assets/salon/aquarium.webp',
@@ -256,7 +257,7 @@ self.addEventListener('install', function(event) {
     caches.open(CACHE_NAME).then(function(cache) {
       // On cache ce qu'on peut, sans bloquer si un asset manque
       var jobs = STATIC_ASSETS.map(function(url) {
-        return cache.add(url).catch(function(e) {
+        return cache.add(new Request(url, { cache: 'no-cache' })).catch(function(e) {
           console.warn('[SW] Impossible de cacher :', url, e);
         });
       });
@@ -357,6 +358,8 @@ self.addEventListener('fetch', function(event) {
   event.respondWith(
     caches.match(event.request).then(function(cached) {
       if (cached) {
+        // Images et polices : fixes pour une version donnee (CACHE_NAME change a chaque mise en ligne), aucune verification reseau a chaque affichage
+        if (/\.(webp|png|jpe?g|gif|svg|ttf|woff2?)(\?|$)/.test(url)) return cached;
         // Retourne le cache ET met à jour en arrière-plan (stale-while-revalidate)
         fetch(event.request).then(function(network) {
           if (network && network.status === 200) {

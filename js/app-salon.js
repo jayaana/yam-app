@@ -417,5 +417,10 @@
     if (p3()) { if (window.yamP3d.salon) window.yamP3d.salon(null); window.yamP3d.assise(false, true); }
   }
   function ajuster(k, x) { base = { k: k, x: x }; if (!actif) return; scene.classList.remove('anime'); cadrer(); scene.getBoundingClientRect(); scene.classList.add('anime'); }   /* taille de l'écran changée */
-  window.yamSalon = { monter: monter, entrer: entrer, sortir: sortir, ajuster: ajuster };
+  var pretes = null;
+  function precharger() {   /* 25 déc : images du décor prêtes avant d'entrer (les objets arrivaient un par un) ; gardées en mémoire */
+    if (pretes) return; var L = (Object.keys(DESSINS).map(function (k) { return DESSINS[k]; }).join('') + ' assets/salon/lumiere.webp').match(/assets\/salon\/[\w-]+\.webp/g);
+    pretes = L.filter(function (u, i) { return L.indexOf(u) === i; }).map(function (u) { var i = new Image(); i.src = u; if (i.decode) i.decode().catch(function () {}); return i; });
+  }
+  window.yamSalon = { precharger: precharger, monter: monter, entrer: entrer, sortir: sortir, ajuster: ajuster };
 })();

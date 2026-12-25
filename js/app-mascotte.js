@@ -297,7 +297,7 @@
     document.body.appendChild(d);
   }
   function openMaison() {
-    buildPage();
+    buildPage(); if (window.yamSalon && window.yamSalon.precharger) window.yamSalon.precharger();   /* devant la façade : le salon se prépare */
     var hd = document.getElementById('yamMainHeader'), pg = document.getElementById('mzPage');
     if (hd) pg.style.setProperty('--mz-top', Math.round(hd.getBoundingClientRect().bottom) + 'px');
     document.documentElement.setAttribute('data-yam-maison', '1');
