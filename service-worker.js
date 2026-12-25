@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v766';
+var CACHE_NAME = 'yam-v767';
 
 // Patate 3D (assets/patate3d/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
@@ -245,8 +245,8 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-inline.js',
   'js/app-jeux-icons.js',
   'js/app-jeux-dashboard.js',
-  '/yam-app/assets/icons/icon-192.png',
-  '/yam-app/assets/icons/icon-512.png',
+  '/yam-app/assets/icons/yam2-192.png',
+  '/yam-app/assets/icons/yam2-512.png',
   '/yam-app/assets/images/reaction_1.png',
   '/yam-app/assets/images/reaction_2.png',
   '/yam-app/assets/images/reaction_3.png',
@@ -408,8 +408,8 @@ self.addEventListener('push', function(event) {
   event.waitUntil(
     self.registration.showNotification(payload.title || 'YAM 💕', {
       body:    payload.body  || '',
-      icon:    '/yam-app/assets/icons/icon-192.png',
-      badge:   '/yam-app/assets/icons/icon-192.png',
+      icon:    '/yam-app/assets/icons/yam2-192.png',
+      badge:   '/yam-app/assets/icons/yam2-192.png',
       tag:     payload.tag   || 'yam-notif',
       data:    payload.data  || { url: '/yam-app/' },
       vibrate: [100, 50, 100],
