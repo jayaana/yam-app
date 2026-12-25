@@ -68,7 +68,18 @@
     return '<radialGradient id="sAss"><stop offset="0" stop-color="#7d5f62"/><stop offset=".45" stop-color="#7d5f62" stop-opacity=".72"/><stop offset=".75" stop-color="#7d5f62" stop-opacity=".25"/><stop offset="1" stop-color="#7d5f62" stop-opacity="0"/></radialGradient><clipPath id="slBord"><rect x="-60" y="-60" width="120" height="84"/></clipPath><g id="slAssise" style="mix-blend-mode:multiply" opacity="0" transform="matrix(' + U.concat(V, o).map(function (n) { return n.toFixed(4); }).join(' ') + ')"><g clip-path="url(#slBord)">' +
       [[4, -3, 33, 27, 0.8]].map(function (e) { return '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="url(#sAss)" opacity="' + e[4] + '"/>'; }).join('') + '</g></g>';
   }
-  function decor() { var D = DESSINS; return svg('slDecor', 0, D.defs + piece() + D.lampe + D.photos + D.aqua + D.plante + D.canape + D.tele + D.tapis + '<image class="sl-voile" href="assets/salon/lumiere.webp" x="-400" y="-200" width="1194" height="1200" preserveAspectRatio="none"/><rect class="sl-noir" x="-400" y="-200" width="1193" height="1200" fill="#24101a" opacity=".6"/><use class="sl-voile" href="#gLampe"/><g id="sPlus" class="kPlus" transform="translate(196 56)"><rect x="-22" y="-22" width="44" height="44" rx="13"/><path d="M-7 0H7M0-7V7"/></g><g id="slOmbre"></g>' + assiseOmbre()); }
+  /* FLUIDITÉ (25 déc, 60 -> 22 images par seconde sur son iPhone) : tout ce qui bouge (poissons, halos, bulles, ombre de la patate) était dans le même dessin que la pièce, redessinée en entier à chaque image, flous compris. Comme la cuisine : une petite couche par objet (.sC), et les ombres floues restent dans le décor FIXE. Ne jamais remettre une animation dans #slDecor */
+  function couche(id, x, y, l, h, t) { return '<svg id="' + id + '" class="sC" width="' + l + '" height="' + h + '" viewBox="' + [x, y, l, h].join(' ') + '" style="left:' + x + 'px;top:' + y + 'px" aria-hidden="true">' + t + '</svg>'; }
+  function decor() {
+    var D = {}, flou = '', eau = '';
+    Object.keys(DESSINS).forEach(function (k) { D[k] = DESSINS[k]; });
+    ['aqua', 'plante', 'canape', 'tele'].forEach(function (k) { D[k] = D[k].replace(/<path d="([^"]*)"[^>]*filter="url\(#sFlou\)"\/>/, function (o, d) { flou += o; return '<path d="' + d + '" fill="none"/>'; }); });   /* l'objet garde sa place (contour vide), l'ombre part dans le décor */
+    D.aqua = D.aqua.replace(/<g id="sEau"[^]*(?=<\/g>$)/, function (e) { eau = e; return ''; });
+    return svg('slDecor', 0, D.defs + piece() + flou + D.photos + D.tapis) + couche('cLampe', 130, -60, 133, 180, D.lampe) + couche('cAqua', 280, 270, 150, 190, D.aqua) + couche('cEau', 290, 285, 125, 145, eau) + couche('cPlante', 275, 100, 150, 175, D.plante) +
+      couche('cCanape', 90, 280, 210, 185, D.canape + assiseOmbre()) + couche('cTele', -40, 240, 150, 245, D.tele) +
+      svg('slNuit', 0, '<image class="sl-voile" href="assets/salon/lumiere.webp" x="-400" y="-200" width="1194" height="1200" preserveAspectRatio="none"/><rect class="sl-noir" x="-400" y="-200" width="1193" height="1200" fill="#24101a" opacity=".6"/><use class="sl-voile" href="#gLampe"/>') +
+      couche('cOmbre', -30, 400, 455, 400, '<g id="slOmbre"></g>') + couche('cBulles', 20, 30, 370, 260, '<g id="sPlus" class="kPlus" transform="translate(196 56)"><rect x="-22" y="-22" width="44" height="44" rx="13"/><path d="M-7 0H7M0-7V7"/></g>');
+  }
 
   /* ---------- boutons, menu des jeux ---------- */
   var ICO = {
@@ -418,7 +429,7 @@
   /* ---------- entrée, sortie (js/app-maison-labo.js) ---------- */
   function monter(pg) {
     page = pg; scene = $('mzlScene'); vue = $('mzlView'); slot = $('mzlSlotS');
-    scene.insertAdjacentHTML('afterbegin', decor()); ['sSoif', 'sFaim', 'sEnvie'].forEach(function (i) { $('slDecor').appendChild($(i)); });   /* bulles au-dessus de l'obscurité */ slot.insertAdjacentHTML('afterend', svg('slDevant', 4, ['jCubes', 'jOurs', 'jAnneaux', 'jTrain', 'jBallon'].map(ombre).join('') + DESSINS.jouets));
+    scene.insertAdjacentHTML('afterbegin', decor()); ['sSoif', 'sFaim', 'sEnvie'].forEach(function (i) { $('cBulles').appendChild($(i)); });   /* bulles au-dessus de l'obscurité */ slot.insertAdjacentHTML('afterend', svg('slDevant', 4, ['jCubes', 'jOurs', 'jAnneaux', 'jTrain', 'jBallon'].map(ombre).join('') + DESSINS.jouets));
     page.insertAdjacentHTML('beforeend', jeuxHtml() + boutonsHtml());
     page.addEventListener('pointerdown', function (e) { bx = e.clientX; by = e.clientY; });
     page.addEventListener('click', clic);

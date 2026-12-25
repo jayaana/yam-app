@@ -27,9 +27,10 @@ html[data-theme="dark"] .mzl-page.mzl-salon,html[data-theme] .mzl-page.mzl-salon
 .sl-mur{fill:var(--sl-mur)}.sl-raie{fill:var(--sl-raie)}.sl-pan{fill:var(--sl-pan)}.sl-clair{fill:var(--sl-clair)}.sl-plinthe{fill:var(--sl-plinthe)}.sl-joint{fill:var(--sl-joint)}
 html[data-theme="dark"] .sl-soleil,.cui-sombre .sl-soleil{display:none}
 .sl-creux{fill:none;stroke:var(--sl-creux);stroke-width:1.6;stroke-linejoin:round}
-#slDecor,#slDevant{overflow:visible;position:absolute;left:-400px;top:-200px;pointer-events:none}
+.sC{position:absolute;pointer-events:none;overflow:visible;will-change:transform}   /* une couche par objet qui bouge, voir decor() dans js/app-salon.js */
+#slDecor,#slDevant,#slNuit{overflow:visible;position:absolute;left:-400px;top:-200px;pointer-events:none}
 /* nuit : voile doux, lumière large de la suspension, sans guirlande (sa demande, 25 déc) */
-.sl-voile,.sl-noir,#sPlus{display:none}.sans-lampe.edite:not(.zoome) #sPlus{display:block}
+.sl-voile,.sl-noir,#sPlus,#slNuit{display:none}html[data-theme="dark"] #slNuit,.cui-sombre #slNuit{display:block}.sans-lampe.edite:not(.zoome) #sPlus{display:block}
 html[data-theme="dark"] .sl-voile,.cui-sombre .sl-voile,html[data-theme="dark"] .sans-lampe .sl-noir,.sans-lampe.cui-sombre .sl-noir{display:block}.sans-lampe.sans-lampe.sans-lampe .sl-voile{display:none}:is(html[data-theme="dark"] .sans-lampe,.sans-lampe.cui-sombre) :is(#jCubes,#jOurs,#jAnneaux,#jBallon):not(#x){filter:brightness(.5)}
 #sX{position:absolute;z-index:9;width:36px;height:36px;margin:-18px;border-radius:50%;background:#c8463c;color:#fff7ee;border:3px solid #fff7ee;display:grid;place-items:center;padding:0;box-shadow:0 3px 8px rgba(110,55,40,.3);cursor:pointer}#sX[hidden],.mzl-page:not(.mzl-salon) #sX{display:none}
 :is(html[data-theme="dark"],.cui-sombre) :is(#jCubes,#jOurs,#jAnneaux){filter:brightness(.97)}:is(html[data-theme="dark"],.cui-sombre) #jBallon{filter:none}
