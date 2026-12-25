@@ -233,21 +233,6 @@
     accObj.sho = shoV[m]; return v;
   }
   var accV = {};   /* moufles, bonnet et chaussures : fichier normal ou de Noël */
-  /* 22 déc (demande utilisateur) : tenue de Noël portée = il neige doucement autour de la patate, sur l'Accueil seulement (css .gh-neige, da-accueil.css).
-     Deux couches : derrière le halo, et devant la patate (sous les autocollants et la bulle). [gauche %, taille px, chute s, départ (part de la chute), écart px, cristal] */
-  var NEIGE = [
-    [[5, 5, 13, .1, 9], [16, 9, 15, .62, 12, 1], [27, 5, 14, .35, 8], [38, 6, 12, .85, 10], [52, 9, 16, .2, 12, 1], [64, 5, 13, .7, 9], [75, 6, 15, .45, 11], [86, 9, 14, .05, 12, 1], [95, 5, 12, .55, 8]],
-    [[10, 7, 10, .4, 14], [24, 13, 12, .0, 16, 1], [36, 6, 9.5, .7, 12], [57, 12, 11.5, .5, 16, 1], [69, 7, 10.5, .15, 13], [81, 6, 9, .82, 12], [91, 13, 12.5, .3, 15, 1]]];
-  function neige(oui) {
-    var h = document.querySelector('.gh-stage > .gh-halo'), L = document.querySelectorAll('.gh-neige'); if (!h) return;
-    if (!oui) { L.forEach(function (x) { x.remove(); }); return; }
-    if (L.length) return;
-    NEIGE.forEach(function (fl, i) {
-      var d = document.createElement('div'); d.className = 'gh-neige'; d.setAttribute('aria-hidden', 'true');
-      d.innerHTML = fl.map(function (f) { return '<i' + (f[5] ? ' class="c"' : '') + ' style="left:' + f[0] + '%;width:' + f[1] + 'px;height:' + f[1] + 'px;--e:' + f[4] + 'px;animation-duration:' + f[2] + 's,' + (f[2] / 4) + 's;animation-delay:-' + (f[2] * f[3]) + 's,-' + (f[2] * f[3] / 3) + 's"></i>'; }).join('');
-      h.parentNode.insertBefore(d, i ? h.nextSibling : h);
-    });
-  }
   /* 25 déc (demande utilisateur) : la patate ne se montre que déjà habillée. accN = habits en cours de chargement ; pretH = montrée une première fois */
   var totHab = {}, accN = 0, pretH = false;
   function attendreHabits() {
@@ -302,7 +287,7 @@
   }
   window.yamP3dHabillee = function () { return pretH && !accN; };   /* lu par js/app-ouverture.js */
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
-    if (!T) return; var t = prepT ? Object.assign({}, prepT) : stade(tenueGet()), fich = []; if (!prepT) neige(!!t.noe);
+    if (!T) return; var t = prepT ? Object.assign({}, prepT) : stade(tenueGet()), fich = [];
     if (SAL && SAL.jeux) { delete t.dou; delete t.del; delete t.tet; t.cqe = t.cqe || 'blanc'; t.cqeMus = false; }   /* salon, écran des jeux : casque sur les oreilles, mains libres pour la console (tenue enregistrée inchangée) */
     Object.keys(CAT).forEach(function (k) {
       if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : vn && CAT[vn].f ? vn : CAT[k].fC && CAT[k].fC[c] ? k + '_' + c : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha' || !!CAT[k].fC;   /* q : nom du fichier à charger */
@@ -936,11 +921,6 @@
       var cui = canvas.closest('#cuiPage,#cuaPage');   /* cuisine : le décor est « au-dessus » pour le doigt, pas pour l'œil */
       return !e || !p || p.contains(e) || e.contains(canvas) || !!(cui && cui.contains(e));
     }
-    var neiOff = null;
-    function neigeVue() {   /* 22 déc (demande utilisateur, chauffe) : neige seulement quand la patate de l'Accueil est vraiment à l'écran ; sinon (onglet, page ou fenêtre par-dessus) retirée de l'affichage, plus rien ne tourne (da-accueil.css) */
-      var h = document.documentElement, off = !S.visible || !canvas.closest('.gh-stage') || h.hasAttribute('data-yam-journal') || h.hasAttribute('data-yam-maison');
-      if (off !== neiOff) { neiOff = off; h.classList.toggle('neige-stop', off); }
-    }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
     window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, salon: salon, geste: geste, pret: pret, frotter: frotter, frotte: function () { return !!(S && !S.dead && S.mb && S.mb.k === 5); }, applaudir: applaudir };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
@@ -948,7 +928,7 @@
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
       if (!canvas.isConnected || !btn.isConnected) rattache();
-      if (++chk >= 30 || S.pause) { chk = 0; S.visible = S.force || aLEcran(); neigeVue(); var mu = musiqueOn() + '' + musiqueChargee(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
+      if (++chk >= 30 || S.pause) { chk = 0; S.visible = S.force || aLEcran(); var mu = musiqueOn() + '' + musiqueChargee(); if (mu !== musPrec) { musPrec = mu; majTenue(); } }   /* musique lancée / arrêtée : casque « avec la musique » */   /* toutes les ~0,5 s : vraie place à l'écran (l'observateur restait parfois bloqué sur « caché » après la connexion ou une reconstruction de l'Accueil → patate figée) */
       if (document.hidden || !S.visible || document.documentElement.hasAttribute('data-yam-journal')) {   /* cachée (autre onglet, page par-dessus, Journal) : pas de rendu, et la boucle ne se réveille que toutes les 0,4 s */
         S.pause = true; S.dodo = setTimeout(function () { S.dodo = 0; S.raf = requestAnimationFrame(boucle); }, 400); S.reveil = function () { if (S.dodo) { clearTimeout(S.dodo); S.dodo = 0; S.raf = requestAnimationFrame(boucle); } }; return;
       }
