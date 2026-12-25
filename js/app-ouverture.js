@@ -10,7 +10,7 @@
   try { var th = localStorage.getItem('jayana_theme'), cl = th === 'auto' ? !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) : th !== 'dark'; H.setAttribute('data-theme', cl ? 'warm' : 'dark'); } catch (e) {}
   function session() { try { var s = JSON.parse(localStorage.getItem('yam_session_v3') || 'null'); return !!(s && s.access_token && s.user); } catch (e) { return false; } }
   /* lien : « mot de passe oublié » reçu par email, le dessin reste derrière le formulaire que js/app-inline.js ouvre */
-  function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
+  function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); if (e !== 'fin') H.classList.remove('ouv-vue'); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
   function pret(t) { return document.readyState !== 'loading' && !!window.yamP3dHabillee && window.yamP3dHabillee() && (window.yamTenueLue || t > TENUE); }
   function charger() {
     mettre('charge'); t0 = Date.now(); var bons = 0;
@@ -19,7 +19,7 @@
       var t = Date.now() - t0; bons = pret(t) ? bons + 1 : 0;
       if (t < MAX && (t < MIN || bons < 2)) return;
       mettre('plein');
-      suite = setTimeout(function () { mettre('fin'); suite = setTimeout(function () { mettre(''); }, 1000); }, 700);   /* 0,35 s pour finir la barre, 0,35 s pleine */
+      suite = setTimeout(function () { mettre('fin'); suite = setTimeout(function () { H.classList.add('ouv-vue'); suite = setTimeout(function () { mettre(''); }, 600); }, 400); }, 700);   /* 0,35 s pour finir la barre, 0,35 s pleine */
     }, 80);
   }
   window.yamOuverture = {

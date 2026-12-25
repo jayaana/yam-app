@@ -1,7 +1,8 @@
 /* FORMULAIRES DE CONNEXION (index.html #v2LoginOverlay, js/app-account.js) : carte posée sur le dessin de l'écran d'ouverture (css/ouverture.css).
    Règles (25 déc) : la carte ne change jamais de taille (messages et bulle hors de la mise en page) ; elle reste sous le visage de la maman ; rien dans la zone de la barre d'accueil ; thème sombre : textes blancs, jamais roses. */
-#v2LoginOverlay{--sb:env(safe-area-inset-bottom,0px);--fo:#fff8f1;--ch:#fff;--bo:#f0d5cb;--tx:#5a2a35;--dx:#9a6570;--ac:#d4306f;--on:#fbe3dc;--om:rgba(150,70,60,.22);--er:#c8323c;display:none;position:fixed;inset:0;z-index:99995;align-items:flex-end;justify-content:center;font-family:'Fredoka',sans-serif}
-html[data-theme="dark"] #v2LoginOverlay{--fo:#2d2328;--ch:#1c1518;--bo:#5a4852;--tx:#fff;--dx:#cfc4c8;--ac:#fff;--on:#4a3a42;--om:rgba(0,0,0,.45);--er:#ff9a9f}
+#v2LoginOverlay,#themeToggleLogin{--sb:env(safe-area-inset-bottom,0px);--fo:#fff8f1;--ch:#fff;--bo:#f0d5cb;--tx:#5a2a35;--dx:#9a6570;--ac:#d4306f;--on:#fbe3dc;--om:rgba(150,70,60,.22);--er:#c8323c}
+#v2LoginOverlay{display:none;position:fixed;inset:0;z-index:99995;align-items:flex-end;justify-content:center;font-family:'Fredoka',sans-serif}
+html[data-theme="dark"] #v2LoginOverlay,html[data-theme="dark"] #themeToggleLogin{--fo:#2d2328;--ch:#1c1518;--bo:#5a4852;--tx:#fff;--dx:#cfc4c8;--ac:#fff;--on:#4a3a42;--om:rgba(0,0,0,.45);--er:#ff9a9f}
 #v2LoginOverlay.active{display:flex}
 .v2-backdrop{position:absolute;inset:0}   /* le dessin reste net derrière */
 html:not([data-ouv]) .v2-backdrop{background:rgba(0,0,0,.45)}   /* pas de dessin derrière : voile */
@@ -10,7 +11,10 @@ html:not([data-ouv]) .v2-backdrop{background:rgba(0,0,0,.45)}   /* pas de dessin
 @keyframes v2-monte{from{transform:translateY(110%)}}
 #v2LoginBox:before,#v2MfaBox:before{content:"";position:absolute;left:0;right:0;top:-20px;height:38px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 393 38' preserveAspectRatio='none'%3E%3Cpath d='M0 38V17C22 4 48 5 70 12 96 0 132 1 154 11 182 3 212 4 232 13 262 1 300 3 320 12 344 4 372 5 393 15V38C376 38 372 27 352 27 334 27 332 34 314 34 292 34 290 25 266 25 246 25 242 36 218 36 196 36 194 27 170 27 150 27 146 33 126 33 104 33 102 25 78 25 56 25 54 35 34 35 16 35 14 38 0 38Z' fill='%23fff'/%3E%3C/svg%3E") center/100% 100%}   /* rebord de neige */
 html[data-theme="dark"] #v2LoginBox:before,html[data-theme="dark"] #v2MfaBox:before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 393 38' preserveAspectRatio='none'%3E%3Cpath d='M0 38V17C22 4 48 5 70 12 96 0 132 1 154 11 182 3 212 4 232 13 262 1 300 3 320 12 344 4 372 5 393 15V38C376 38 372 27 352 27 334 27 332 34 314 34 292 34 290 25 266 25 246 25 242 36 218 36 196 36 194 27 170 27 150 27 146 33 126 33 104 33 102 25 78 25 56 25 54 35 34 35 16 35 14 38 0 38Z' fill='%23cdd6f2'/%3E%3C/svg%3E")}
-#themeToggleLogin{position:absolute;z-index:1;right:14px;top:max(calc(env(safe-area-inset-top,0px) + 8px),14px);width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:var(--fo);color:var(--ac);box-shadow:0 3px 10px var(--om);cursor:pointer}
+#themeToggleLogin{position:fixed;z-index:99996;right:14px;top:max(calc(env(safe-area-inset-top,0px) + 8px),14px);width:44px;height:44px;display:none;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:var(--fo);color:var(--ac);box-shadow:0 3px 10px var(--om);cursor:pointer}
+html[data-ouv="co"] #themeToggleLogin,#v2LoginOverlay.active+#themeToggleLogin{display:flex}   /* visible dès le dessin, avant d'appuyer sur Connexion */
+html[data-theme="warm"] #v2LoginIconMoon,html[data-theme="dark"] #v2LoginIconSun{display:none!important}
+html[data-theme="warm"] #v2LoginIconSun,html[data-theme="dark"] #v2LoginIconMoon{display:block!important}
 #themeToggleLogin svg{width:20px;height:20px}
 .v2-form{display:flex;flex-direction:column;gap:10px}
 .v2-txt{margin-bottom:2px;font-size:16px;font-weight:500;text-align:center}
