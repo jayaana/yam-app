@@ -33,6 +33,11 @@ html[data-theme="warm"] #v2LoginIconSun,html[data-theme="dark"] #v2LoginIconMoon
 .v2-input-ico{position:absolute;left:15px;z-index:1;width:18px;height:18px;color:var(--ac);pointer-events:none}
 html[data-theme="dark"] .v2-input-ico{color:var(--dx)}
 #v2LoginOverlay .v2-input{width:100%;box-sizing:border-box;height:50px;margin:0;padding:0 16px 0 44px;font:500 16px 'Fredoka',sans-serif;background:var(--ch);border:2px solid var(--bo);border-radius:16px;color:var(--tx);outline:none;transition:border-color .2s}   /* 16 px : l'iPhone ne zoome pas dans la page quand on écrit */
+#v2LoginOverlay .avec-oeil .v2-input{padding-right:50px}
+.v2-oeil{position:absolute;right:3px;top:3px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:var(--dx);cursor:pointer}
+.v2-oeil svg{width:20px;height:20px}
+.v2-oeil.vu{color:var(--ac)}
+.v2-oeil.vu .barre{display:none}   /* barré = caché */
 #v2LoginOverlay .v2-input::placeholder{color:var(--dx);opacity:1}
 #v2LoginOverlay .v2-input:focus{border-color:#ee4f7d;box-shadow:0 0 0 3px rgba(238,79,125,.18)}
 #v2LoginOverlay .v2-btn{display:flex;align-items:center;justify-content:center;width:100%;height:52px;margin:2px 0 4px;padding:0;border:0;border-radius:26px;background:linear-gradient(#ff86a5,#ee4f7d);color:#fff;font:400 20px 'Lilita One','Fredoka',sans-serif;box-shadow:0 4px 0 #b92f5b;cursor:pointer}
@@ -52,6 +57,15 @@ html[data-theme="dark"] .v2-input-ico{color:var(--dx)}
 #v2LoginOverlay .v2-msg,#v2LoginLoader{position:absolute;z-index:2;left:50%;top:-3px;transform:translate(-50%,-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 36px);padding:9px 18px;border-radius:20px;background:var(--ch);box-shadow:0 0 0 2px var(--bo),0 6px 16px var(--om);color:var(--tx)!important;font:600 15px/1.25 'Fredoka',sans-serif;text-align:center}
 #v2LoginOverlay .v2-msg:empty{display:none}
 #v2LoginOverlay .v2-msg.err{color:var(--er)!important;box-shadow:0 0 0 2px #e8808a,0 6px 16px var(--om)}
+#v2LoginOverlay .v2-msg.attente{display:flex;align-items:center;gap:9px}
+.v2-sablier{flex:none;width:20px;height:20px;color:var(--ac);animation:v2-sablier 2s ease-in-out infinite}
+.v2-sablier .haut,.v2-sablier .bas{fill:#ee4f7d;stroke:none}
+.v2-sablier .haut{transform-origin:12px 11px;animation:v2-sable-h 2s linear infinite}
+.v2-sablier .bas{transform-origin:12px 19.4px;animation:v2-sable-b 2s linear infinite}
+@keyframes v2-sablier{0%,72%{transform:none}100%{transform:rotate(180deg)}}   /* le sable descend, puis il se retourne */
+@keyframes v2-sable-h{0%{transform:none}70%,100%{transform:scale(0)}}
+@keyframes v2-sable-b{0%{transform:scaleY(0)}70%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.v2-sablier,.v2-sablier *{animation:none!important}}
 #v2LoginLoader{padding:8px;border-radius:50%}
 .v2-spinner{width:20px;height:20px;border-radius:50%;border:2px solid var(--bo);border-top-color:#ee4f7d;animation:v2-tour .7s linear infinite}
 @keyframes v2-tour{to{transform:rotate(360deg)}}

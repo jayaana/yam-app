@@ -299,6 +299,29 @@ document.addEventListener('DOMContentLoaded', function(){
   _on('v2BtnSuite',       'click', function(){ window.v2Suite && window.v2Suite(); });
   _on('v2RoleInfoBox',    'click', function(){ this.style.display = 'none'; });
   _on('v2LoginBox',       'input', function(){ window.v2EffacerMsg && window.v2EffacerMsg(); });
+  // Œil : montrer / cacher le mot de passe (connexion, inscription, nouveau mot de passe)
+  var _OEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 20 20 4"/></svg>';
+  var _yeux = [];
+  document.querySelectorAll('#v2LoginOverlay input[type="password"]').forEach(function(inp){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'v2-oeil'; b.innerHTML = _OEIL;
+    ['autocapitalize', 'autocorrect'].forEach(function(k){ inp.setAttribute(k, 'off'); });
+    inp.setAttribute('spellcheck', 'false');
+    function voir(oui){
+      if((inp.type === 'text') !== oui){
+        var ici = document.activeElement === inp, p = inp.selectionEnd;
+        inp.type = oui ? 'text' : 'password';
+        if(ici && p !== null) try { inp.setSelectionRange(p, p); } catch(e) {}   // le curseur reste à sa place
+      }
+      b.classList.toggle('vu', oui); b.setAttribute('aria-label', oui ? 'Cacher le mot de passe' : 'Afficher le mot de passe');
+    }
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); });   // le clavier reste ouvert
+    b.addEventListener('click', function(){ voir(inp.type === 'password'); });
+    inp.parentNode.appendChild(b); inp.parentNode.classList.add('avec-oeil'); voir(false);
+    _yeux.push(voir);
+  });
+  // Formulaire envoyé ou changé : mots de passe de nouveau cachés
+  _on('v2LoginOverlay', 'click', function(e){ if(e.target.closest('.v2-btn, .v2-liens button')) _yeux.forEach(function(v){ v(false); }); });
   _on('v2RoleGirl', 'click', function(){ window.v2SelectRole && window.v2SelectRole('girl'); });
   _on('v2RoleBoy',  'click', function(){ window.v2SelectRole && window.v2SelectRole('boy'); });
   _on('v2RoleInfoBtn', 'click', function(){

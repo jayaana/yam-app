@@ -210,6 +210,16 @@ function _v2SetMsg(id, text, isError){
   el.style.display = text ? '' : 'none';
   el.style.color = isError ? '#e05555' : 'var(--green)';
   el.classList.toggle('err', !!isError);   // formulaires de connexion : css/connexion.css
+  el.classList.remove('attente');
+}
+// Message d'attente : sablier dessiné (css/connexion.css), jamais d'emoji sur ces écrans
+var _V2_SABLIER = '<svg class="v2-sablier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path class="haut" d="M9 4.6h6v1.9c0 2-2.2 3-3 4.6-.8-1.6-3-2.6-3-4.6z"/><path class="bas" d="M9 19.4h6v-1.9c0-2-2.2-3-3-4.6-.8 1.6-3 2.6-3 4.6z"/>' +
+  '<path d="M6 3h12M6 21h12M7.5 3v3.5c0 2.6 3.3 3.8 3.3 5.5s-3.3 2.9-3.3 5.5V21M16.5 3v3.5c0 2.6-3.3 3.8-3.3 5.5s3.3 2.9 3.3 5.5V21"/></svg>';
+function _v2Attente(id, text){
+  _v2SetMsg(id, text, false);
+  var el = document.getElementById(id);
+  if(el){ el.classList.add('attente'); el.insertAdjacentHTML('afterbegin', _V2_SABLIER); }
 }
 
 function _v2AfterLogin(result, msgId){
@@ -228,7 +238,7 @@ function _v2AfterLogin(result, msgId){
   }
 
   if(!result.ok){
-    _v2SetMsg(msgId, '❌ ' + (result.error || 'Erreur'), true);
+    _v2SetMsg(msgId, (result.error || 'Erreur'), true);
     return;
   }
 
@@ -293,7 +303,7 @@ function _v2ShowMfaStep(mfaAccessToken, msgId){
     _authPost({ action: 'mfa_verify', mfa_access_token: mfaAccessToken, totp_code: code })
       .then(function(res){
         if(!res.ok){
-          if(msgEl) msgEl.textContent = '❌ ' + (res.error || 'Code incorrect');
+          if(msgEl) msgEl.textContent = (res.error || 'Code incorrect');
           if(submit){ submit.disabled = false; submit.textContent = 'Vérifier'; }
           if(input){ input.value = ''; input.focus(); }
           return;
@@ -306,7 +316,7 @@ function _v2ShowMfaStep(mfaAccessToken, msgId){
         _v2AfterLogin(res, msgId);
       })
       .catch(function(){
-        if(msgEl) msgEl.textContent = '❌ Erreur réseau';
+        if(msgEl) msgEl.textContent = 'Erreur réseau';
         if(submit){ submit.disabled = false; submit.textContent = 'Vérifier'; }
       });
   }
@@ -330,9 +340,9 @@ window.v2DoLogin = function(){
     if(form) form.appendChild(msgEl);
   }
   if(!identifier || !password){
-    _v2SetMsg(msgId, '⚠️ Remplis tous les champs', true); return;
+    _v2SetMsg(msgId, 'Remplis tous les champs', true); return;
   }
-  _v2SetMsg(msgId, '⏳ Connexion...', false);
+  _v2Attente(msgId, 'Connexion');
   yamLogin(identifier, password).then(function(res){
     // yamLogin retourne { ok:false, error:"MFA_REQUIRED:TOKEN" } si 2FA requis
     // → yamSaveSession n'est PAS appelé, aucun poll ne démarre
@@ -352,16 +362,16 @@ window.v2DoForgotPassword = function(){
   var identifier = (document.getElementById('v2ForgotIdentifier').value || '').trim();
   var msgId = 'v2ForgotFormMsg';
   if(!identifier){
-    _v2SetMsg(msgId, '⚠️ Saisis ton email ou pseudo', true); return;
+    _v2SetMsg(msgId, 'Saisis ton email ou pseudo', true); return;
   }
-  _v2SetMsg(msgId, '⏳ Envoi en cours...', false);
+  _v2Attente(msgId, 'Envoi en cours');
   _authPost({ action: 'forgot_password', email: identifier })
     .then(function(data){
       // Message volontairement identique que le compte existe ou non (pas de détail technique)
-      _v2SetMsg(msgId, '✅ Si ce compte existe, un email de réinitialisation a été envoyé', false);
+      _v2SetMsg(msgId, 'Si ce compte existe, un email de réinitialisation a été envoyé', false);
     })
     .catch(function(){
-      _v2SetMsg(msgId, '❌ Erreur réseau — vérifie ta connexion', true);
+      _v2SetMsg(msgId, 'Pas de réseau, vérifie ta connexion', true);
     });
 };
 
@@ -374,16 +384,16 @@ window.v2DoResetPassword = function(){
   var msgId = 'v2ResetMsg';
 
   if(p1.length < 6){
-    _v2SetMsg(msgId, '⚠️ Mot de passe : 6 caractères minimum', true); return;
+    _v2SetMsg(msgId, 'Mot de passe : 6 caractères minimum', true); return;
   }
   if(p1 !== p2){
-    _v2SetMsg(msgId, '⚠️ Les mots de passe ne correspondent pas', true); return;
+    _v2SetMsg(msgId, 'Les mots de passe ne correspondent pas', true); return;
   }
   if(!window._yamResetToken && !window._yamResetTokenHash){
-    _v2SetMsg(msgId, '❌ Lien expiré — refais "Mot de passe oublié"', true); return;
+    _v2SetMsg(msgId, 'Lien expiré, refais « Mot de passe oublié »', true); return;
   }
 
-  _v2SetMsg(msgId, '⏳ Mise à jour...', false);
+  _v2Attente(msgId, 'Mise à jour');
 
   var payload = { action: 'reset_password', new_password: p1 };
   if(window._yamResetTokenHash) payload.token_hash = window._yamResetTokenHash;
@@ -397,11 +407,11 @@ window.v2DoResetPassword = function(){
   .then(function(r){ return r.json(); })
   .then(function(data){
     if(!data.ok){
-      _v2SetMsg(msgId, '❌ ' + (data.error || 'Erreur'), true); return;
+      _v2SetMsg(msgId, (data.error || 'Erreur'), true); return;
     }
     window._yamResetToken = null;
     window._yamResetTokenHash = null;
-    _v2SetMsg(msgId, '✅ Mot de passe changé ! Connecte-toi.', false);
+    _v2SetMsg(msgId, 'Mot de passe changé ! Connecte-toi.', false);
     setTimeout(function(){
       var resetForm = document.getElementById('v2FormReset');
       if(resetForm) resetForm.style.display = 'none';
@@ -410,7 +420,7 @@ window.v2DoResetPassword = function(){
     }, 2000);
   })
   .catch(function(){
-    _v2SetMsg(msgId, '❌ Erreur réseau — réessaie', true);
+    _v2SetMsg(msgId, 'Pas de réseau, réessaie', true);
   });
 };
 
@@ -422,10 +432,10 @@ window.v2DoRegister = function(){
   var manque = _v2ErreurEtape1();   // l'étape 1 n'est plus à l'écran : on y revient avec le bon message
   if(manque){ window.v2Etape(1); _v2SetMsg(msgId, manque, true); return; }
   if(!pseudo){ _v2SetMsg(msgId, 'Choisis un pseudo', true); return; }
-  _v2SetMsg(msgId, '⏳ Création du compte...', false);
+  _v2Attente(msgId, 'Création du compte');
   yamRegister(email, password, pseudo, _v2Role).then(function(res){
     if(res.ok && res.data && res.data.user && res.data.user.couple_code){
-      _v2SetMsg(msgId, '✅ Compte créé ! Ton code couple : ' + res.data.user.couple_code, false);
+      _v2SetMsg(msgId, 'Compte créé ! Ton code couple : ' + res.data.user.couple_code, false);
       setTimeout(function(){ _v2AfterLogin(res, msgId); }, 2000);
     } else {
       _v2AfterLogin(res, msgId);
@@ -449,18 +459,18 @@ window.v2DoJoin = function(){
     if(form) form.appendChild(msgEl);
   }
   if(!email || !pseudo || !password || !code){
-    _v2SetMsg(msgId, '⚠️ Remplis tous les champs', true); return;
+    _v2SetMsg(msgId, 'Remplis tous les champs', true); return;
   }
   if(password.length < 6){
-    _v2SetMsg(msgId, '⚠️ Mot de passe trop court (6 min)', true); return;
+    _v2SetMsg(msgId, 'Mot de passe trop court (6 min)', true); return;
   }
-  _v2SetMsg(msgId, '⏳ Création du compte...', false);
+  _v2Attente(msgId, 'Création du compte');
   // v3 : register d'abord, puis join_couple
   yamRegister(email, password, pseudo, _v2Role).then(function(res){
     if(!res.ok){ _v2AfterLogin(res, msgId); return; }
-    _v2SetMsg(msgId, '⏳ Connexion au couple...', false);
+    _v2Attente(msgId, 'Connexion au couple');
     yamJoinCouple(code).then(function(joinRes){
-      if(!joinRes.ok){ _v2SetMsg(msgId, '❌ ' + (joinRes.error || 'Code couple invalide'), true); return; }
+      if(!joinRes.ok){ _v2SetMsg(msgId, (joinRes.error || 'Code couple invalide'), true); return; }
       // Rafraîchir la session avec le nouveau couple_id
       v2RefreshSession().then(function(){ _v2AfterLogin(res, msgId); });
     });
