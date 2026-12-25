@@ -419,8 +419,9 @@
   function ajuster(k, x) { base = { k: k, x: x }; if (!actif) return; scene.classList.remove('anime'); cadrer(); scene.getBoundingClientRect(); scene.classList.add('anime'); }   /* taille de l'écran changée */
   var pretes = null;
   function precharger() {   /* 25 déc : images du décor prêtes avant d'entrer (les objets arrivaient un par un) ; gardées en mémoire */
-    if (pretes) return; var L = (Object.keys(DESSINS).map(function (k) { return DESSINS[k]; }).join('') + ' assets/salon/lumiere.webp').match(/assets\/salon\/[\w-]+\.webp/g);
-    pretes = L.filter(function (u, i) { return L.indexOf(u) === i; }).map(function (u) { var i = new Image(); i.src = u; if (i.decode) i.decode().catch(function () {}); return i; });
+    if (pretes) return pretes.fin; var L = (Object.keys(DESSINS).map(function (k) { return DESSINS[k]; }).join('') + ' assets/salon/lumiere.webp').match(/assets\/salon\/[\w-]+\.webp/g);
+    pretes = L.filter(function (u, i) { return L.indexOf(u) === i; }).map(function (u) { var i = new Image(); i.src = u; if (i.decode) i.ok = i.decode().catch(function () {}); return i; });
+    return pretes.fin = Promise.all(pretes.map(function (i) { return i.ok; }));   /* attendu par l'écran de chargement de la maison */
   }
   window.yamSalon = { precharger: precharger, monter: monter, entrer: entrer, sortir: sortir, ajuster: ajuster };
 })();

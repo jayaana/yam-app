@@ -255,12 +255,41 @@
     var iv = setInterval(function () {
       var t = performance.now() - t0, lu = window.yamTenueLue || t > (Object.keys(tenueGet()).length ? 1000 : 3000);   /* tenue du serveur : attendue un peu, davantage si ce téléphone n'en connaît aucune */
       n = lu && !accN ? n + 1 : 0; if (n < 3 && t < 7000) return;
-      clearInterval(iv); pretH = true; canvas.classList.remove('attend');
+      clearInterval(iv); pretH = true; canvas.classList.remove('attend'); setTimeout(prechargerHabits, 5000);
     }, 50);
+  }
+  /* 25 déc (demande utilisateur) : GARDE-ROBE PRÊTE avant d'entrer dans la maison. Le premier essai d'un habit figeait l'image (fichier à lire, puis programmes et textures envoyés à la carte graphique).
+     Derrière l'écran de chargement (js/app-ouverture.js), chaque habit est mis une fois et dessiné une fois ; la tenue enregistrée n'est jamais touchée. prepT = tenue d'essai en cours. Nouvel habit du catalogue : pris tout seul. */
+  var prepT = null, prepP = null, prepFin = false, prepKO = 0, prepApres = 0, PREP_MAX = 15000;   /* prepKO : fichier non reçu (connexion coupée) : on entre tout de suite, nouvel essai à une prochaine entrée */
+  function prepListe() {   /* les doudous, les plus lourds, en dernier */
+    var L = [], D = [];
+    Object.keys(CAT).forEach(function (k) { var d = CAT[k].fam === 'doudou' ? D : L; d.push(enfiler({}, k)); Object.keys(CAT[k].fC || {}).forEach(function (c) { d.push(enfiler({}, k, c)); }); });
+    L.push(enfiler(enfiler({}, 'hau'), 'sho')); return L.concat(D);   /* le short a un autre fichier avec le T-shirt */
+  }
+  function attends(f, max) { return new Promise(function (ok) { var t = performance.now(); (function v() { if (f() || performance.now() - t > max) ok(); else setTimeout(v, 25); })(); }); }
+  window.yamP3dPreparer = function (av) {   /* av(part de 0 à 1) */
+    if (prepP) return prepP; prepKO = 0; var t0 = performance.now(), L = prepListe(), n = L.length;
+    function un(i) {
+      if (i >= n || !T || prepKO || performance.now() - t0 > PREP_MAX) return;
+      prepT = L[i]; majTenue();
+      return attends(function () { return !accN; }, Math.max(500, PREP_MAX - (performance.now() - t0)))
+        .then(function () { return T.renderer.compileAsync ? Promise.race([T.renderer.compileAsync(T.scene, T.cam), attends(function () {}, 3000)]) : 0; })
+        .then(function () {
+          var G = []; Object.keys(accObj).forEach(function (k) { if (accObj[k] && accObj[k].visible) accObj[k].traverse(function (m) { if (m.isMesh && m.frustumCulled) { m.frustumCulled = false; G.push(m); } }); });
+          T.renderer.render(T.scene, T.cam); G.forEach(function (m) { m.frustumCulled = true; });
+        }).catch(function (e) { console.warn('Préparation : ' + (e && e.message || e)); })
+        .then(function () { if (av) av((i + 1) / n); return new Promise(function (ok) { setTimeout(ok, 0); }); }).then(function () { return un(i + 1); });
+    }
+    return prepP = attends(function () { return pretH && !accN; }, 9000).then(function () { return un(0); }).then(function () { prepT = null; if (prepKO) { prepP = null; prepApres = Date.now() + 60000; } else prepFin = true; majTenue(); });
+  };
+  window.yamP3dGardeRobe = function () { return prepFin || Date.now() < prepApres; };
+  function prechargerHabits() {   /* accueil calme : les fichiers sont rangés sur l'appareil, un par un, sans rien préparer (aucune gêne) */
+    var L = Object.keys(ACC).map(function (k) { return ACC[k]; });
+    (function suivant() { if (prepP || !L.length) return; if (document.hidden) { setTimeout(suivant, 3000); return; } fetch(L.shift()).then(function (r) { return r.arrayBuffer(); }).catch(function () {}).then(function () { setTimeout(suivant, 250); }); })();
   }
   window.yamP3dHabillee = function () { return pretH && !accN; };   /* lu par js/app-ouverture.js */
   function majTenue() {   /* accessoires portés : chargés à la demande, posés dans la scène de la patate (suivent sauts et écrasements), teintés */
-    if (!T) return; var t = stade(tenueGet()), fich = []; neige(!!t.noe);
+    if (!T) return; var t = prepT ? Object.assign({}, prepT) : stade(tenueGet()), fich = []; if (!prepT) neige(!!t.noe);
     if (SAL && SAL.jeux) { delete t.dou; delete t.del; delete t.tet; t.cqe = t.cqe || 'blanc'; t.cqeMus = false; }   /* salon, écran des jeux : casque sur les oreilles, mains libres pour la console (tenue enregistrée inchangée) */
     Object.keys(CAT).forEach(function (k) {
       if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : vn && CAT[vn].f ? vn : CAT[k].fC && CAT[k].fC[c] ? k + '_' + c : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha' || !!CAT[k].fC;   /* q : nom du fichier à charger */
@@ -286,10 +315,10 @@
           if (dbl) accV[q] = accObj[k];   /* 16 déc : le « else » s'était raccroché au test des moufles -> haut, short, chaussures impossibles à enlever ou recolorer */
           majTenue();
         })
-        .catch(function (e) { accLoad[q] = 0; if (q === 'sho') { shoKO = true; if (accObj.hau && tenueGet().hau) accObj.hau.visible = true; } console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); })
+        .catch(function (e) { accLoad[q] = 0; prepKO++; if (q === 'sho') { shoKO = true; if (accObj.hau && tenueGet().hau) accObj.hau.visible = true; } console.warn('Accessoire ' + k + ' : ' + (e && e.message || e)); })
         .then(function () { accN--; });
     });
-    if (!(SAL && SAL.jeux)) try { localStorage.setItem('yam_patate3d_fich', JSON.stringify(fich)); } catch (e) {}   /* chargés dès la prochaine ouverture */
+    if (!prepT && !(SAL && SAL.jeux)) try { localStorage.setItem('yam_patate3d_fich', JSON.stringify(fich)); } catch (e) {}   /* chargés dès la prochaine ouverture */
     if (accObj.gan) accObj.gan.traverse(function (m) { if (m.isMesh && m.material.name === 'gan_poignet') m.visible = !(accObj.noe && accObj.noe.visible) || CACHE.poiN > 0; });   /* Noël : la fourrure du poignet remplace la manchette du gant */
     ordreBavoir(); if (TP) TP.geos = null; if (DP) DP.geos = null; ALL[0].geos = ALL[1].geos = null;   /* nouvel habit chargé : les manches et moufles suivent aussi l'allongement du bras de la tétine */
   }

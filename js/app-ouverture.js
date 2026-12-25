@@ -29,7 +29,31 @@
       suite = setTimeout(sortir, 400);   /* la barre finit d'abord */
     }, 80);
   }
+  /* entrée dans la maison : même écran. La photo arrive en fondu, la barre suit la vraie préparation, puis la maison est ouverte dessous et la photo s'efface. travail(av) : promesse ; montrer() : ouvre la page */
+  function maison(travail, montrer) {
+    if (etat || H.classList.contains('ouv-entre')) return;
+    var im = new Image(), parti = false, t0;
+    im.src = 'assets/images/ouverture-hiver' + (H.getAttribute('data-theme') === 'dark' ? '-nuit' : '') + '-2.webp';
+    function av(p) { plein.style.transform = 'translateX(' + (-100 + 91 * p) + '%)'; }
+    function entrer() {
+      if (parti) return; parti = true; t0 = Date.now();
+      plein.className = 'ma'; av(0); H.classList.add('ouv-entre');
+      setTimeout(function () {
+        mettre('charge'); H.classList.remove('ouv-entre');
+        var fini = false;
+        function fin() {
+          if (fini || etat !== 'charge') return; fini = true; clearTimeout(suite);
+          suite = setTimeout(function () { plein.style.transform = ''; mettre('plein'); montrer(); suite = setTimeout(sortir, 450); }, Math.max(0, 1300 - (Date.now() - t0)));
+        }
+        suite = setTimeout(fin, 32000);   /* jamais bloqué */
+        travail(av).then(fin, fin);
+      }, 380);
+    }
+    if (im.decode) im.decode().then(entrer, entrer); else im.onload = im.onerror = entrer;
+    setTimeout(entrer, 700);
+  }
   window.yamOuverture = {
+    maison: maison,
     connecte: function () { if (etat === 'co' && !(lien && document.readyState !== 'complete')) charger(); },            /* v2HideLogin */
     deconnecte: function () { if (etat !== 'co' && !session()) mettre('co'); },   /* v2ShowLogin */
     etat: function () { return etat; }

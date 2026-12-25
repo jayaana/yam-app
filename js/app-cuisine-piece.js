@@ -368,7 +368,8 @@
   var ote = {};
   var charge = null;
   window.yamCuisinePiece.precharger = function () {   /* dès l'entrée dans la maison : les images sont prêtes avant d'ouvrir la cuisine */
-    if (charge) return; charge = Object.keys(DA).map(function (k) { return DA[k][0]; }).concat('fenetre-nuit', 'lumiere', 'aura-four').map(function (n) { var i = new Image(); i.src = 'assets/cuisine-da/' + n + '.webp'; if (i.decode) i.decode().catch(function () {}); return i; });
+    if (charge) return charge.fin; charge = Object.keys(DA).map(function (k) { return DA[k][0]; }).concat('fenetre-nuit', 'lumiere', 'aura-four').map(function (n) { var i = new Image(); i.src = 'assets/cuisine-da/' + n + '.webp'; if (i.decode) i.ok = i.decode().catch(function () {}); return i; });
+    return charge.fin = Promise.all(charge.map(function (i) { return i.ok; }));
   };
   /* ---------- commun au couple : table patate_meubles, lignes cui2-* (ignorées par l'ancienne cuisine et par le salon) ----------
      p : places ; o : objets retirés ; m : couleur du mur ; f : four (plat, état, fin de cuisson) ; a : assise et minute où on l'a demandée */

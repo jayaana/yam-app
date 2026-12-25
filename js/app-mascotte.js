@@ -296,6 +296,13 @@
     d.addEventListener('wheel', function (e) { var r = e.target.closest && e.target.closest('.mz-objs, .mz-tabs'); if (r && e.deltaY) { r.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });   /* souris */
     document.body.appendChild(d);
   }
+  /* 25 déc (demande utilisateur) : première entrée depuis l'ouverture de l'appli = écran de chargement, le temps de préparer habits, salon et cuisine ; ensuite, entrée directe */
+  function allerMaison() {
+    if (!window.yamOuverture || !window.yamOuverture.maison || !window.yamP3dPreparer || window.yamP3dGardeRobe()) { openMaison(); return; }
+    window.yamOuverture.maison(function (av) {
+      return Promise.all([window.yamP3dPreparer(av), window.yamSalon && window.yamSalon.precharger && window.yamSalon.precharger(), window.yamCuisinePiece && window.yamCuisinePiece.precharger && window.yamCuisinePiece.precharger()]);
+    }, openMaison);
+  }
   function openMaison() {
     buildPage(); if (window.yamSalon && window.yamSalon.precharger) window.yamSalon.precharger();   /* devant la façade : le salon se prépare */
     var hd = document.getElementById('yamMainHeader'), pg = document.getElementById('mzPage');
@@ -334,12 +341,12 @@
       if (!w._yamHomeBounced && !w._yamJeuxBounced && !w._yamMsgBounced && !w._yamMusBounced && !w._yamBouncing && w.yamSwitchTab) {
         w._yamHomeBounced = true;
         w.yamSwitchTab('home');
-        var attendre = function () { if (w._yamBouncing) { setTimeout(attendre, 50); return; } openMaison(); };
+        var attendre = function () { if (w._yamBouncing) { setTimeout(attendre, 50); return; } allerMaison(); };
         attendre();
         return;
       }
       w._yamHomeBounced = true;
-      openMaison(); return;
+      allerMaison(); return;
     }
     if (t.closest('#mzBack')) { closeMaison(); return; }
     if (t.closest('#mzEntrer')) {   /* Entrer : le salon */

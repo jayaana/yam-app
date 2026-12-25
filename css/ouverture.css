@@ -37,6 +37,9 @@ html:not(.ouv-img) .ouv-nei,html:not(.ouv-img) .ouv-bas{opacity:0}   /* tout arr
 .ouv-piste{height:100%;border-radius:10px;overflow:hidden;background:#fbdfe0}
 #yamOuvPlein{height:100%;border-radius:10px;background:linear-gradient(#ff9db5,#f0587f);transform:translateX(-100%)}   /* avance par transition : fluide même quand l'appli travaille */
 html[data-ouv="charge"] #yamOuvPlein.va{transform:translateX(-9%);transition:transform 7s cubic-bezier(.12,.62,.3,1)}
+html #yamOuvPlein.ma{transition:transform .6s ease-out}   /* maison : avance avec la vraie préparation */
+html.ouv-entre #yamOuv{display:block;animation:ouv-entre .35s ease-out both}
+@keyframes ouv-entre{from{opacity:0}}
 html[data-ouv="plein"] #yamOuvPlein,html[data-ouv="fin"] #yamOuvPlein{transform:none;transition:transform .35s ease-out}
 #yamSplashBtn{display:none;border:0;padding:0 46px;height:52px;border-radius:26px;background:linear-gradient(#ff86a5,#ee4f7d);color:#fff;font:400 21px/52px 'Lilita One','Fredoka',sans-serif;box-shadow:0 4px 0 #b92f5b,0 9px 18px rgba(150,40,70,.28);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #yamSplashBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b92f5b}
