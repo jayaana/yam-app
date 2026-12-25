@@ -135,6 +135,8 @@ window.v2HideLogin = function(){
   window.yamLog('[YAM DEBUG] v2HideLogin appelé', new Error().stack);
   var el = document.getElementById('v2LoginOverlay');
   if(el){ el.classList.remove('active'); el.style.display = ''; }
+  if(el && el.contains(document.activeElement)) document.activeElement.blur();   // ferme le clavier avant de libérer la page
+  if(document.body.classList.contains('v2-login-active')) [0, 100, 400].forEach(function(ms){ setTimeout(function(){ window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, ms); });
   document.body.classList.remove('v2-login-active');
   document.body.style.top = '';
   document.body.style.position = '';

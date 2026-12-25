@@ -187,7 +187,7 @@ if ('serviceWorker' in navigator) {
     history.replaceState(null, '', window.location.pathname);
     window.addEventListener('load', function(){
       var overlay = document.getElementById('v2LoginOverlay');
-      if(overlay) overlay.classList.add('active');
+      if(overlay) overlay.classList.add('active'), document.body.classList.add('v2-login-active');
       ['v2FormLogin','v2FormForgot','v2FormRegister','v2FormJoin'].forEach(function(id){
         var el = document.getElementById(id); if(el) el.style.display = 'none';
       });

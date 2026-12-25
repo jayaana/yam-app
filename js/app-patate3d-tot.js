@@ -2,6 +2,13 @@
    app-patate3d-tot.js — la patate commence à se charger dès l'ouverture, pendant que le reste de l'appli se lit (avant : après tout le reste).
    Chargé dans <head>. Résultat pris UNE fois par activer() (js/app-patate3d.js) ; échec ou fichier différent : elle charge normalement.
    ============================================================ */
+/* Écran d'ouverture (js/app-ouverture.js) : dessin demandé tout de suite, avant les feuilles de style ; page haute dès le début (piège iPhone, css/ouverture.css) */
+(function () {
+  var t = null; try { t = localStorage.getItem('jayana_theme'); } catch (e) {}
+  var nuit = t === 'dark' || t === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.add('ouv-haute');
+  window.yamOuvImg = new Image(); window.yamOuvImg.src = 'assets/images/ouverture-hiver' + (nuit ? '-nuit' : '') + '.webp';
+})();
 (function () {
   'use strict';
   if (typeof DecompressionStream === 'undefined') return;

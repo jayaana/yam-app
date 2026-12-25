@@ -39,7 +39,7 @@
       if (id === 'hiddenPage'     || id === 'descEditModal'  ||
           id === 'accountModal'   || id === 'searchOverlay'  ||
           id === 'memoModal'      || id === 'memoAuthModal'  ||
-          id === 'v2LoginOverlay' || id === 'sgModal'        ||
+          id === 'sgModal'        ||   /* connexion : clavier géré par js/app-ouverture.js */
           id === 'sgEditModal'    || id === 'sgAuthModal'    ||
           id === 'prankMsgModal'  || id === 'lockPopup') {
         // Vérifier que l'élément est réellement visible

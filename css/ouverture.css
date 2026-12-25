@@ -1,7 +1,11 @@
 /* ÉCRAN D'OUVERTURE (js/app-ouverture.js) : dessin plein écran, logo peint dans l'image.
    html[data-ouv] = charge (barre), plein (barre au bout), fin (il s'efface), co (pas connecté : bouton Connexion) ; absent = caché. */
-#yamOuv{display:none;position:fixed;inset:-100px 0 -60px;z-index:99990;overflow:hidden;touch-action:none;background:linear-gradient(#fbc3b1,#f9d8c4 45%,#f5d7cc)}
+#yamOuv{display:none;position:fixed;top:-100px;left:0;right:0;height:calc(100vh + 160px);z-index:99990;overflow:hidden;touch-action:none;background:linear-gradient(#fbc3b1,#f9d8c4 45%,#f5d7cc)}
 html[data-ouv] #yamOuv{display:block}
+/* PIÈGE iPHONE (vu sur ses captures) : au lancement, tant que la page est courte, la fenêtre s'arrête 59 px trop haut (793 au lieu de 852) puis s'agrandit : bande vide en bas et barre qui saute.
+   Page plus haute que l'écran dès le <head> (.ouv-haute, js/app-patate3d-tot.js), et tout est placé depuis le HAUT en 100vh, qui ne change pas. */
+html.ouv-haute{min-height:calc(100vh + env(safe-area-inset-top,0px))!important}
+html[data-ouv]:has(body.v2-login-active){overflow-y:auto!important}
 /* Rien de l'appli ne doit se voir autour du dessin (zones de l'heure et de la barre d'accueil) : tout le reste est caché jusqu'à .ouv-vue, posée sous le voile de sortie.
    iPhone : la zone de l'heure n'est peinte qu'avec la couleur unie de html (mesuré, voir css/da-accueil.css) = haut du dessin ; en bas, couleur du bas du dessin. */
 html[data-ouv]:not(.ouv-vue) body>:not(#yamOuv):not(#v2LoginOverlay):not(#themeToggleLogin):not(#uxToast):not(#yamNotif):not(.yam-cf-ov){opacity:0!important;transition:none!important}
@@ -9,8 +13,9 @@ html[data-ouv][data-ouv][data-ouv]:not(.ouv-vue){--ouv-h:#fbc3b1;--ouv-b:#f5d7cc
 html[data-ouv][data-ouv][data-ouv][data-theme="dark"]:not(.ouv-vue){--ouv-h:#050407;--ouv-b:#6a77a1}
 html[data-ouv][data-ouv][data-ouv]:not(.ouv-vue) body{background:transparent!important}
 /* le dessin (672 x 1456) couvre l'écran ; écran court : coupé surtout en bas, le logo reste visible */
-.ouv-sc{position:absolute;left:50%;top:calc(100px + min(0px,(100vh - 100vw*2.16667)*.3));width:max(100vw,calc(100vh*.461538));aspect-ratio:672/1456;transform:translateX(-50%)}
-.ouv-vie{position:absolute;inset:0;background:url(../assets/images/ouverture-hiver.webp) center/100% 100%}   /* image FIXE : le zoom lent donnait la nausée (refusé) */
+.ouv-sc{position:absolute;left:50%;top:calc(100px + min(0px,(100vh - 100vw*2.16667)*.3));width:max(100vw,calc(100vh*.461538));aspect-ratio:672/1456;transform:translateX(-50%);background:url(data:image/webp;base64,UklGRtoBAABXRUJQVlA4IM4BAADQCQCdASoeAEEAPtlYpEyoJSOiLM1RABsJZgDGjfqoJGyA3INKm0edhEa0l2KAEfvOjXo2BzDd3pLz4AR6Dx0iRHbrsvAzEyPQ9HyYmAr8fIJk7UpzmwAA/vTKOHS6XD/RcY7LKtcSeUWi1bOwR2Gox85kZrcBXzfg3I1+Ti2r7ec2btIS67nl+kGhFsQcNKpffdnt3AjenN3n73cCAVQTlc7JguI4HvFYx8O5PHXCu76iPwnz5YncR6UTqACc2tC/fkbX9Nmxah91jdCOsSuhX5qyKsN2IsF8dMSkYYZYGmnlyoOFoo0GjkupU4jnLBtxadklqiL4fXuMnWLMl/FOBpv8brMCL/kxis/9mt338ojXMsd7OgjpfrQhO9yrzVrhBjusKDyuPin7/kJ6ibXoUNMWnrrTqEvjYnyNXr2PXwIjmWGYF/1diAsHEobzPjj5V+C7Aw5LamaNeu7BL/Qej0CpX0/cTnzW1hjlDgsOV3RvXk/ps3MLPoVaAgDt5jnwpAp1ZBt0BjZghRSqY6WsYX7D5TF95dW6IjELv0GvGuw4Hg4tPhUFVnWQWchUjC50TKQ6NUbXIShMyk+VDyMlEuQlplC37ELMpFaAAAA=) center/100% 100%}   /* tout petit dessin flou, là dès la première image */
+.ouv-vie{position:absolute;inset:0;background:url(../assets/images/ouverture-hiver.webp) center/100% 100%;opacity:0}   /* image FIXE : le zoom lent donnait la nausée (refusé) */
+html.ouv-img .ouv-vie{opacity:1;transition:opacity .25s}   /* dessin net, avec lampes et fumée : seulement une fois chargé */
 @media (min-aspect-ratio:3/5){.ouv-sc{top:100px;width:calc(100vh*.461538)}}
 .ouv-vie i{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
 .ouv-lu{width:7%;aspect-ratio:1;background:radial-gradient(circle,rgba(255,236,160,.95),rgba(255,205,100,.35) 42%,transparent 70%);animation:ouv-lu 2.4s ease-in-out infinite}
@@ -33,11 +38,13 @@ html[data-ouv="co"] .ouv-barre{display:none}
 html[data-ouv="co"] #yamSplashBtn{display:block}
 /* sortie en deux temps : le dessin se fond dans le fond de l'appli, puis l'accueil apparaît */
 .ouv-voile{position:absolute;inset:0;background:var(--gu-bg-page);opacity:0;pointer-events:none}
-html[data-ouv="fin"] #yamOuv{pointer-events:none;opacity:0;transition:opacity .55s cubic-bezier(.3,0,.3,1) .4s}
+html[data-ouv="fin"] #yamOuv{pointer-events:none}
+html.ouv-sort #yamOuv{opacity:0;transition:opacity .55s cubic-bezier(.3,0,.3,1)}   /* posée par le JS une fois l'accueil dessiné dessous : jamais de fond vide entre les deux */
 html[data-ouv="fin"] .ouv-voile{opacity:1;transition:opacity .4s cubic-bezier(.4,0,.6,1)}
 @media (prefers-reduced-motion:reduce){.ouv-vie i,.ouv-nei b{animation:none}}
 /* thème sombre : même dessin, la nuit */
 html[data-theme="dark"] #yamOuv{background:linear-gradient(#050407,#171216 45%,#6a77a1)}
+html[data-theme="dark"] .ouv-sc{background-image:url(data:image/webp;base64,UklGRkICAABXRUJQVlA4IDYCAACQCwCdASoeAEEAPtFQpkyoJKOiMzqsAQAaCWoAwP0gmD/wwwiFc34y1dL0z4YkilmpbsGmxIP/8DaG9vxECeIBLI930TzrMaWuHs1vK6KBwxsXSeovhLUcpxvbNt8PXEDAuuj5EAD++l1d0ESjMvg7kYfIH/oTgLCtVnFnd4a8iGVH6axSeLAQP0ddl81Qy/PETw+Zx8NaWmKHTCInDrH3CvzYNJuKbXhedF16Y9eLbVceqRNZPRB6HjamQ30Sf1BMy+2CeuDnweBjpPDY0s/1DOBsr618mxhjqUc/Hpn8rfnUpkPb5S4cMxJwbjfhMSmmK580O+7hhAkNJg70CgjXk+DSrSx4YzW+Y1NHiivlOQd+Fu1itI6GN8JP7Jba0O/0J6pbB8q/i6u7gFuIWWkV8J7BC/GPo7wdL8nT5sYheIeWkZ83XMXDMkIxw/stMvvrrUD11i3hTVPscD4z1X1BgCyeQTQz3YwvKu7BdViy9dNaR/dyRWk8O8QAQ82XduQE7VutZpFexwAOynR2GwgYsK9rZ0NIUyr795IZuceMdGczS8HdfuZTtRo/QCWNZzXWav8r6I6R8p0wAiyMV7tXBEeMyChgrMoSg2UUNUyvoZIvJH6vzxCMDDJrxZD9c68ceyP6VAK+WhUSTQrDMqooUcw73dWTm//hXBBSoJjJzTDkW5cFaGy9zEGu2hdxJ3OM3KP74EDs5Gs6x6GU6zRMcCSuCZS01A7RYbDXj5bp7qWo/3gAAA==)}
 html[data-theme="dark"] .ouv-vie{background-image:url(../assets/images/ouverture-hiver-nuit.webp)}
 html[data-theme="dark"] .ouv-barre{box-shadow:0 4px 0 #8d97c2,0 8px 18px rgba(10,6,10,.45)}
 html[data-theme="dark"] .ouv-fu{background:radial-gradient(circle,rgba(165,158,162,.42),transparent 70%)}
