@@ -3,6 +3,7 @@
 #v2LoginOverlay,#themeToggleLogin{--sb:env(safe-area-inset-bottom,0px);--fo:#fff8f1;--ch:#fff;--bo:#f0d5cb;--tx:#5a2a35;--dx:#9a6570;--ac:#d4306f;--on:#fbe3dc;--om:rgba(150,70,60,.22);--er:#c8323c}
 #v2LoginOverlay{display:none;position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:99995;align-items:flex-end;justify-content:center;font-family:'Fredoka',sans-serif}
 html[data-theme="dark"] #v2LoginOverlay,html[data-theme="dark"] #themeToggleLogin{--fo:#2d2328;--ch:#1c1518;--bo:#5a4852;--tx:#fff;--dx:#cfc4c8;--ac:#fff;--on:#4a3a42;--om:rgba(0,0,0,.45);--er:#ff9a9f}
+#v2LoginOverlay,#v2LoginOverlay *,#yamOuv *,#themeToggleLogin,#themeToggleLogin *{-webkit-tap-highlight-color:transparent}   /* pas de cadre gris de l'iPhone au toucher */
 #v2LoginOverlay.active{display:flex}
 /* PIÈGE iPHONE (session fraîche) : une carte accrochée par le BAS est dessinée 59 px plus bas que ses zones de toucher -> calque accroché par le HAUT (100dvh), comme #rappelSheet ; et page figée pour que le clavier ne la fasse pas défiler. */
 body.v2-login-active{position:fixed!important;top:0!important;left:0;right:0;width:100%}
