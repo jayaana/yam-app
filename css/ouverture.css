@@ -5,7 +5,6 @@ html[data-ouv] #yamOuv{display:block}
 /* PIÈGE iPHONE (vu sur ses captures) : au lancement, tant que la page est courte, la fenêtre s'arrête 59 px trop haut (793 au lieu de 852) puis s'agrandit : bande vide en bas et barre qui saute.
    Page plus haute que l'écran dès le <head> (.ouv-haute, js/app-patate3d-tot.js), et tout est placé depuis le HAUT en 100vh, qui ne change pas. */
 html.ouv-haute{min-height:calc(100vh + env(safe-area-inset-top,0px))!important}
-html[data-ouv]:has(body.v2-login-active){overflow-y:auto!important}
 /* Rien de l'appli ne doit se voir autour du dessin (zones de l'heure et de la barre d'accueil) : tout le reste est caché jusqu'à .ouv-vue, posée sous le voile de sortie.
    iPhone : la zone de l'heure n'est peinte qu'avec la couleur unie de html (mesuré, voir css/da-accueil.css) = haut du dessin ; en bas, couleur du bas du dessin. */
 html[data-ouv]:not(.ouv-vue) body>:not(#yamOuv):not(#v2LoginOverlay):not(#themeToggleLogin):not(#uxToast):not(#yamNotif):not(.yam-cf-ov){opacity:0!important;transition:none!important}
@@ -17,6 +16,7 @@ html[data-ouv][data-ouv][data-ouv]:not(.ouv-sort) body{background:transparent!im
 .ouv-sc{position:absolute;left:50%;top:calc(100px + min(0px,(100vh - 100vw*2.16667)*.3));width:max(100vw,calc(100vh*.461538));aspect-ratio:672/1456;transform:translateX(-50%)}
 .ouv-vie{position:absolute;inset:0;background:url(../assets/images/ouverture-hiver-2.webp) center/100% 100%;opacity:0}   /* image FIXE : le zoom lent donnait la nausée (refusé) */
 html.ouv-img .ouv-vie{opacity:1}
+html:not(.ouv-pol) #yamSplashBtn{visibility:hidden}   /* bouton montré avec sa vraie police */
 html:not(.ouv-img) .ouv-nei,html:not(.ouv-img) .ouv-bas{opacity:0}   /* tout arrive en même temps que la photo : jamais de lampes ni de barre seules (image floue d'attente : refusée) */
 @media (min-aspect-ratio:3/5){.ouv-sc{top:100px;width:calc(100vh*.461538)}}
 .ouv-vie i{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}

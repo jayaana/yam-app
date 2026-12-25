@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v761';
+var CACHE_NAME = 'yam-v762';
 
 // Patate 3D (assets/patate3d/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.

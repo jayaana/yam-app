@@ -10,7 +10,7 @@
   try { var th = localStorage.getItem('jayana_theme'), cl = th === 'auto' ? !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) : th !== 'dark'; H.setAttribute('data-theme', cl ? 'warm' : 'dark'); } catch (e) {}
   function session() { try { var s = JSON.parse(localStorage.getItem('yam_session_v3') || 'null'); return !!(s && s.access_token && s.user); } catch (e) { return false; } }
   /* lien : « mot de passe oublié » reçu par email, le dessin reste derrière le formulaire que js/app-inline.js ouvre */
-  function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); H.classList.remove('ouv-vue', 'ouv-sort'); H.classList.toggle('ouv-haute', !!e); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
+  function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); H.classList.remove('ouv-vue', 'ouv-sort'); if (!e || e === 'co') H.classList.remove('ouv-haute'); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
   function pret(t) { return document.readyState !== 'loading' && !!window.yamP3dHabillee && window.yamP3dHabillee() && (window.yamTenueLue || t > TENUE); }
   /* sortie : la barre finit, l'accueil est montré SOUS la photo, et la photo ne s'efface qu'une fois l'accueil dessiné (téléphone occupé : on attend) */
   function sortir() {
@@ -50,30 +50,39 @@
   function champ() { var a = document.activeElement, c = calque(); return !!(a && a.tagName === 'INPUT' && c && c.contains(a)); }
   function poser(y, doux) { var c = calque(); if (!c) return; c.classList.toggle('kb-doux', !!doux); c.style.setProperty('--kb', Math.round(Math.min(0, y)) + 'px'); }
   function marge() { var b = document.getElementById('v2MfaBox') || document.getElementById('v2LoginBox'); return Math.max(0, parseFloat(getComputedStyle(b).paddingBottom) - 10); }   /* zone de la barre d'accueil : glisse sous le clavier */
+  /* l'iPhone fait glisser la page quand on change de champ (le clavier des mots de passe est un autre clavier) : remise en place à chaque fois, en nombre limité */
+  var remises = 0;
+  function enPlace() { if (((VV && VV.offsetTop > 1) || window.scrollY > 0) && remises++ < 12) window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
   function caler() {
     if (!VV || !champ()) return false;
-    var bas = calque().getBoundingClientRect().bottom, h = bas - VV.height;
+    enPlace();
+    var h = calque().offsetHeight - VV.height;
     if (h < 150) return false;   /* pas de clavier à l'écran */
-    clearTimeout(garde); poser(VV.offsetTop + VV.height - bas + marge());
+    clearTimeout(garde); poser(marge() - h);   /* hauteur du clavier seulement : jamais offsetTop ni getBoundingClientRect, que l'iPhone décale tous les deux (la carte bougeait deux fois) */
     try { localStorage.setItem(CLE, Math.round(h)); } catch (e) {}
     return true;
   }
   if (VV) { VV.addEventListener('resize', caler); VV.addEventListener('scroll', caler); }
   document.addEventListener('focusin', function () {
     if (!champ()) return;
-    clearTimeout(baisse); clearTimeout(garde);
+    clearTimeout(baisse); clearTimeout(garde); remises = 0; [120, 350, 700].forEach(function (ms) { setTimeout(caler, ms); });
     if (caler() || !/iP(hone|od)/.test(navigator.userAgent)) return;
     var h = 0; try { h = +localStorage.getItem(CLE); } catch (e) {}
     poser(marge() - (h || calque().clientHeight * 0.45));
     garde = setTimeout(function () { if (!caler()) poser(0, true); }, 1200);   /* aucun clavier (clavier externe) : la carte redescend */
   });
+  /* bouton ou touche Entrée : le clavier se ferme tout de suite, pas pendant l'écran de chargement (petit à-coup) */
+  function fermerClavier() { if (champ()) document.activeElement.blur(); }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#v2LoginOverlay .v2-btn')) fermerClavier(); });
   document.addEventListener('focusout', function (e) {
     var c = calque(); if (!c || !c.contains(e.target)) return;
-    clearTimeout(baisse); baisse = setTimeout(function () { if (!champ()) { clearTimeout(garde); poser(0, true); } }, 150);
+    clearTimeout(baisse); baisse = setTimeout(function () { if (!champ()) { clearTimeout(garde); poser(0, true); remises = 0; enPlace(); } }, 150);
   });
   /* dessin net montré une fois prêt ; pas connecté : l'autre dessin est préparé pour le bouton de thème */
   var im = window.yamOuvImg, net = function () { H.classList.add('ouv-img'); };
   if (!im || im.complete) net(); else { im.onload = im.onerror = net; setTimeout(net, 3000); }
   setTimeout(function () { if (etat === 'co') ['', '-nuit'].forEach(function (n) { new Image().src = 'assets/images/ouverture-hiver' + n + '-2.webp'; }); }, 2500);
+  var pol = function () { H.classList.add('ouv-pol'); };
+  if (document.fonts && document.fonts.load) { document.fonts.load('21px "Lilita One"').then(pol, pol); setTimeout(pol, 1500); } else pol();
   if (session() && !lien) charger(); else mettre('co');
 })();
