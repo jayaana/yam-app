@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v760';
+var CACHE_NAME = 'yam-v761';
 
 // Patate 3D (assets/patate3d/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
@@ -80,8 +80,8 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-ouverture.js',
   '/yam-app/css/ouverture.css',
   '/yam-app/css/connexion.css',
-  '/yam-app/assets/images/ouverture-hiver.webp',
-  '/yam-app/assets/images/ouverture-hiver-nuit.webp',
+  '/yam-app/assets/images/ouverture-hiver-2.webp',
+  '/yam-app/assets/images/ouverture-hiver-nuit-2.webp',
   '/yam-app/js/app-salon.js',
   '/yam-app/assets/salon/anneaux.webp',
   '/yam-app/assets/salon/aquarium.webp',

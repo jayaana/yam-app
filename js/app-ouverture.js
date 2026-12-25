@@ -12,15 +12,12 @@
   /* lien : « mot de passe oublié » reçu par email, le dessin reste derrière le formulaire que js/app-inline.js ouvre */
   function mettre(e) { etat = e; clearInterval(tour); clearTimeout(suite); H.classList.remove('ouv-vue', 'ouv-sort'); H.classList.toggle('ouv-haute', !!e); if (e) H.setAttribute('data-ouv', e); else H.removeAttribute('data-ouv'); }
   function pret(t) { return document.readyState !== 'loading' && !!window.yamP3dHabillee && window.yamP3dHabillee() && (window.yamTenueLue || t > TENUE); }
-  /* sortie : voile (0,4 s), accueil montré dessous, PUIS seulement une fois qu'il est dessiné le dessin s'efface (téléphone occupé : on attend, jamais de fond vide) */
+  /* sortie : la barre finit, l'accueil est montré SOUS la photo, et la photo ne s'efface qu'une fois l'accueil dessiné (téléphone occupé : on attend) */
   function sortir() {
-    mettre('fin');
-    suite = setTimeout(function () {
-      H.classList.add('ouv-vue'); var fait = false;
-      function effacer() { if (fait || etat !== 'fin') return; fait = true; clearTimeout(suite); H.classList.add('ouv-sort'); suite = setTimeout(function () { mettre(''); }, 650); }
-      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(effacer, 60); }); });
-      suite = setTimeout(effacer, 1500);
-    }, 450);
+    H.classList.add('ouv-vue'); var fait = false;
+    function effacer() { if (fait || etat !== 'plein') return; fait = true; clearTimeout(suite); etat = 'fin'; H.setAttribute('data-ouv', 'fin'); H.classList.add('ouv-sort'); suite = setTimeout(function () { mettre(''); }, 800); }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(effacer, 250); }); });
+    suite = setTimeout(effacer, 1800);
   }
   function charger() {
     mettre('charge'); t0 = Date.now(); var bons = 0;
@@ -29,7 +26,7 @@
       var t = Date.now() - t0; bons = pret(t) ? bons + 1 : 0;
       if (t < MAX && (t < MIN || bons < 2)) return;
       mettre('plein');
-      suite = setTimeout(sortir, 700);   /* 0,35 s pour finir la barre, 0,35 s pleine */
+      suite = setTimeout(sortir, 400);   /* la barre finit d'abord */
     }, 80);
   }
   window.yamOuverture = {
@@ -76,7 +73,7 @@
   });
   /* dessin net montré une fois prêt ; pas connecté : l'autre dessin est préparé pour le bouton de thème */
   var im = window.yamOuvImg, net = function () { H.classList.add('ouv-img'); };
-  if (im && im.decode) im.decode().then(net, net); else net();
-  setTimeout(function () { if (etat === 'co') ['', '-nuit'].forEach(function (n) { new Image().src = 'assets/images/ouverture-hiver' + n + '.webp'; }); }, 2500);
+  if (!im || im.complete) net(); else { im.onload = im.onerror = net; setTimeout(net, 3000); }
+  setTimeout(function () { if (etat === 'co') ['', '-nuit'].forEach(function (n) { new Image().src = 'assets/images/ouverture-hiver' + n + '-2.webp'; }); }, 2500);
   if (session() && !lien) charger(); else mettre('co');
 })();

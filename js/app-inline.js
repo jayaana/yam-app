@@ -6,7 +6,7 @@
 //   Bloc 1  — scrollRestoration         (timing critique, avant tout)
 //   Bloc 2  — Service Worker            (transversal PWA)
 //   Bloc 3  — Avatars par défaut        (yamSetAvatar, yamAvatarHTML, yamAvatarSrc)
-//   Bloc 4  — Login page reload guard   (timing critique)
+//   Bloc 4  (rechargement du 1er lancement)  → app-patate3d-tot.js
 //   Bloc 5  — visualViewport iOS fix    (fix CSS layout)
 //   Bloc 10 — DM online status observer
 //   Bloc 11 — Modales : clic dehors pour fermer
@@ -107,21 +107,6 @@ if ('serviceWorker' in navigator) {
     var nousGirl = document.getElementById('nousProfilGirlAvatar'); if(nousGirl){ var ig=nousGirl.querySelector('img'); if(ig) ig.src = (role==='girl'?url:ig.src); }
     var nousBoy  = document.getElementById('nousProfilBoyAvatar');  if(nousBoy){  var ib=nousBoy.querySelector('img');  if(ib) ib.src  = (role==='boy' ?url:ib.src);  }
   };
-})();
-
-
-// ══════════════════════════════════════════════════════════════════
-// BLOC 4 — Login page reload guard
-// ══════════════════════════════════════════════════════════════════
-(function(){
-  // Ne pas recharger si un token de reset est dans le hash ou la query string — il serait perdu
-  var _h = window.location.hash || '';
-  var _q = window.location.search || '';
-  if(_h.includes('type=recovery') || _h.includes('access_token') || _q.includes('type=recovery') || _q.includes('token_hash')) return;
-  if(!sessionStorage.getItem('yam_login_page_reloaded')){
-    sessionStorage.setItem('yam_login_page_reloaded','1');
-    location.reload();
-  }
 })();
 
 
