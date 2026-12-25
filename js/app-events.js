@@ -274,7 +274,7 @@
   var _bannerTypes = ['evt-type-anniversary','evt-type-birthday','evt-type-trip','evt-type-other'];
 
   var _bannerClosedDay = '';   // bandeau fermé par l'utilisateur : ne revient pas avant demain
-  function _showEventBanner(text, type) {
+  function _showEventBanner(text, type, icone) {
     if (!_isHomeVisible()) return;
     if (_bannerClosedDay === new Date().toDateString()) return;
     _injectOverlayStyles();
@@ -291,7 +291,7 @@
     // Vider et reconstruire le contenu pour contrôler le DOM
     banner.innerHTML = '';
 
-    var emoji = document.createElement('span'); emoji.className = 'anniv-emoji'; emoji.textContent = cfg.icon;
+    var emoji = document.createElement('span'); emoji.className = 'anniv-emoji'; emoji.textContent = icone || cfg.icon;
     var title = document.createElement('div'); title.className = 'anniv-title'; title.textContent = text;
     var x = document.createElement('button'); x.className = 'anniv-close-x'; x.textContent = '✕';
     x.addEventListener('click', function() { _bannerClosedDay = new Date().toDateString(); _hideAnnivBanner(); });
@@ -450,6 +450,7 @@
     var nonAnniv = todayEvents.filter(function(ev) { return ev.type !== 'anniversary'; });
     var toShow = nonAnniv.length ? nonAnniv : todayEvents;
 
+    if (nonAnniv.length) { _showEventBanner(nonAnniv.map(function(ev) { return ev.title; }).join(' · '), nonAnniv[0].type, nonAnniv[0].emoji); return; }   /* plusieurs le même jour : tous annoncés, un seul emoji */
     toShow.forEach(function(ev) {
       if (ev.type === 'anniversary') {
         var months = _monthsSince(ev.date);
@@ -460,14 +461,12 @@
           _showMensivOverlay(months);
           // Et la bannière accueil (texte simple)
           var label = months % 12 === 0
-            ? '🎂 ' + (months/12) + ' an' + (months/12 > 1 ? 's' : '') + ' ensemble !'
-            : '🩷 ' + months + ' mois ensemble !';
-          _showEventBanner(label, 'anniversary');
+            ? (months/12) + ' an' + (months/12 > 1 ? 's' : '') + ' ensemble !'
+            : months + ' mois ensemble !';
+          _showEventBanner(label, 'anniversary', months % 12 === 0 ? '🎂' : '🩷');
         } else {
-          _showEventBanner('🎂 ' + ev.title, 'anniversary');
+          _showEventBanner(ev.title, 'anniversary', ev.emoji);
         }
-      } else {
-        _showEventBanner(ev.emoji + ' ' + ev.title, ev.type);
       }
     });
   }

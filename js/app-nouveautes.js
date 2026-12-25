@@ -81,7 +81,15 @@ var MAJ = [
       ['Le jour et la nuit', 'La façade a changé, avec sa porte jaune et sa fenêtre fleurie. La nuit, la lampe éclaire la pièce.', haute(455, 'd2', pan('rose', vue('salon-nuit', 'width:92%;left:-27%;top:-32px')) + pan('rose', vue('facade-nuit')))],
       ['L\'ouverture de l\'appli', 'Un nouveau dessin d\'hiver, un nouveau logo et une page de connexion plus simple.', ecrans([['ouverture-jour', 'Jour'], ['ouverture-nuit', 'Nuit']])]],
     plus: ['Un œil permet d\'afficher le mot de passe', 'Dans la cuisine, les objets peuvent se retirer et se remettre'],
-    fix: ['Les bras de la patate ne tremblent plus avec la tétine', 'Ses habits n\'arrivent plus après elle', 'La flèche de retour ferme d\'abord le menu Tenue', 'L\'appli travaille moins quand Messages ou Paramètres est ouvert'] },
+    fix: [
+      ['La patate', ['Ses bras ne tremblent plus avec la tétine', 'Sa tétine reste en place quand elle te salue', 'Le col de Noël ne cache plus la tétine', 'Ses habits n\'arrivent plus après elle', 'Le salon est fluide sur iPhone', 'La flèche de retour ferme d\'abord le menu Tenue']],
+      ['Lire ensemble', ['Un livre terminé affiche bien 100 %', 'Chacun voit la progression de l\'autre', 'Tu es prévenu quand l\'autre commence à lire, et quand il s\'en va', 'Un livre ajouté ou retiré apparaît tout de suite chez l\'autre', 'La recherche ne tourne plus sans fin : tu peux réessayer', 'Une confirmation est demandée avant de retirer un livre']],
+      ['Rappels et événements', ['Vos deux téléphones n\'effacent plus les rappels l\'un de l\'autre', 'Une coupure de réseau ne vide plus la liste', 'Le bandeau montre tous les événements du jour, sans emoji en double']],
+      ['Messages', ['Glisser une bulle vers la droite permet d\'y répondre', 'Le clavier ne cache plus les fenêtres où l\'on écrit']],
+      ['Se déplacer dans l\'appli', ['Toute la barre du bas répond au doigt', 'Le retour du téléphone ferme d\'abord la fenêtre ouverte', 'Le bouton Retour est le même partout', 'L\'appli se rouvre sur ton dernier onglet pendant 30 minutes', 'Sans réseau, « Hors connexion » s\'affiche, puis tout se met à jour au retour']],
+      ['Journal et Paramètres', ['Une page non enregistrée est signalée', 'Un message confirme qu\'une page est partagée ou redevenue privée', 'Le thème et la double authentification affichent leur vrai état', 'Il n\'y a plus qu\'un bouton pour désactiver la double authentification']],
+      ['Jeux, Musique et Nous', ['Les lettres du Pendu sont plus grandes', 'L\'activité tirée à la Roue peut s\'ajouter à vos activités', 'Le cadre des suggestions disparaît quand il est vide', 'Un très long texte ne déborde plus du mémo']],
+      ['Affichage', ['Plus d\'ombre grise en touchant un bouton', 'Les petits boutons sont plus faciles à toucher', 'Les textes trop petits ou trop pâles sont plus lisibles', 'L\'appli travaille moins quand Messages ou Paramètres est ouvert']]] },
   { m: 'Décembre', d: '23 décembre', g: 1, t: 'La mise à jour de Noël', r: 'Tenue de Noël, doudous, sapin, sièges, jauge à deux et road map.',
     img: pan('neige', flocons + o('sapin', 17, 34, 118) + o('cadeaux', 84, 22, 92) + p('noelSalut', 50, 6, 214)),
     porte: pan('neige', flocons + o('sapin', 17, 18, 82) + o('cadeaux', 84, 14, 60) + p('noelSalut', 50, -4, 160)),
@@ -134,7 +142,8 @@ var MAJ = [
 ];
 
 function ligne(u) { return '<div class="nv-l">' + (u.g ? '<span class="nv-type g">Grande mise à jour</span>' : '<span class="nv-type">Mise à jour</span>') + '<time>' + u.d + '</time></div>'; }
-function puces(t, l) { return l ? '<h3>' + t + '</h3><ul>' + l.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : ''; }
+function liste(l) { return '<ul>' + l.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+function puces(t, l) { return l ? '<h3>' + t + '</h3>' + (typeof l[0] === 'string' ? liste(l) : l.map(function (g) { return '<h4>' + g[0] + '</h4>' + liste(g[1]); }).join('')) : ''; }   /* l : textes, ou rubriques [titre, textes] */
 function carte(u, i, c) { return '<button type="button" class="nv ' + c + '" data-i="' + i + '">' + sc(c, u.mini || u.img) + '<div class="nv-txt">' + ligne(u) + '<h2>' + u.t + '</h2><p>' + u.r + '</p></div></button>'; }
 
 /* road map (idée de la page Steam de PAO PAO, dessins à nous) : enseigne sans cadre, une route avec 5 étapes ; le panneau du titre est le bouton.
@@ -215,7 +224,7 @@ function pageChoix() {
 function pageMaj(u) {
   return sc('une', u.img) + '<div class="nd-tete">' + ligne(u) + '<h1>' + u.t + '</h1><p>' + (u.intro || u.r) + '</p></div>' +
     u.blocs.map(function (b) { return '<section class="bloc"><h2 class="titre">' + b[0] + '</h2><p>' + b[1] + '</p>' + b[2] + '</section>'; }).join('') +
-    (u.plus || u.fix ? '<div class="aussi">' + puces('Et aussi', u.plus) + puces('Corrigé', u.fix) + '</div>' : '');
+    (u.plus || u.fix ? '<div class="aussi">' + puces('Et aussi', u.plus) + puces('Bugs corrigés', u.fix) + '</div>' : '');
 }
 
 /* ---------- navigation : choix -> liste -> une mise à jour ; Retour remonte d'un cran ---------- */

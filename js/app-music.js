@@ -1180,6 +1180,7 @@ window.fitTop50Later = function(){ requestAnimationFrame(function(){ fitTop50();
     if(!_rsgId){ list.innerHTML='<div class="sg-empty">Session expirée.</div>'; return; }
     sb2Fetch('suggestion_songs','couple_id=eq.'+_rsgId+'&order=created_at.asc').then(function(items){
       list.innerHTML='';
+      var bulle=list.closest('.mu-sugg-bubble'); if(bulle) bulle.style.display=(Array.isArray(items)&&!items.length)?'none':'';   /* aucune suggestion : pas de cadre vide */
       if(!Array.isArray(items)||!items.length){
         var em=document.createElement('div'); em.className='sg-empty';
         em.textContent=sgUnlocked?'Aucune suggestion — propose-en une ! 🎵':'Aucune suggestion pour l\'instant. 🎵';

@@ -1111,7 +1111,7 @@
         '</div>' +
         '<button id="diaryEditorSave" style="padding:7px 16px;border-radius:20px;font-size:12px;font-weight:700;' +
           'background:var(--accent);color:#fff;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">' +
-          '💾 Sauver' +
+          'Enregistrer' +
         '</button>' +
       '</div></div>';
 
@@ -1348,7 +1348,7 @@
           'font-family:DM Sans,sans-serif;white-space:nowrap;flex-shrink:0;">🖼️ Image de fond</button>' +
         (page && page.bg_image_url ?
           '<img src="' + escHtml(page.bg_image_url) + '" style="width:32px;height:32px;border-radius:8px;object-fit:cover;flex-shrink:0;">' +
-          '<button id="diaryBgImgDel" style="font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;">✕</button>'
+          '<button id="diaryBgImgDel" aria-label="Retirer l\'image de fond" style="font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;">✕</button>'
           : '') +
         // Bouton police — affiche la police courante
         '<button id="diaryFmtFont" title="Police d\'écriture" ' +
@@ -1434,9 +1434,9 @@
     var _isAuthorEd = !page || page.author_role === getProfile();
     if (_isAuthorEd) html += '<div style="margin-top:20px;padding:14px;background:var(--s2);border-radius:16px;' +
       'border:1px solid var(--border);">' +
-      '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:10px;">🔒 Accès partenaire</div>' +
+      '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:10px;">Accès partenaire</div>' +
       '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:8px;">' +
-        '<div id="diaryShareToggle" data-on="' + (page && page.is_shared ? '1' : '0') + '" ' +
+        '<div id="diaryShareToggle" role="switch" tabindex="0" aria-label="Partager cette page" aria-checked="' + (page && page.is_shared ? 'true' : 'false') + '" data-on="' + (page && page.is_shared ? '1' : '0') + '" ' +
           'style="width:40px;height:22px;border-radius:11px;position:relative;cursor:pointer;transition:background 0.2s;' +
           'background:' + (page && page.is_shared ? 'var(--accent)' : 'var(--s3)') + ';">' +
           '<div id="diaryShareDot" style="position:absolute;top:3px;left:' + (page && page.is_shared ? '21px' : '3px') + ';' +
@@ -1447,7 +1447,7 @@
       '</label>' +
       '<label id="diaryCowriteLabel" style="display:' + (page && page.is_shared ? 'flex' : 'none') + ';' +
         'align-items:center;gap:10px;cursor:pointer;">' +
-        '<div id="diaryCowriteToggle" data-on="' + (page && page.partner_can_edit ? '1' : '0') + '" ' +
+        '<div id="diaryCowriteToggle" role="switch" tabindex="0" aria-label="Autoriser la co-écriture" aria-checked="' + (page && page.partner_can_edit ? 'true' : 'false') + '" data-on="' + (page && page.partner_can_edit ? '1' : '0') + '" ' +
           'style="width:40px;height:22px;border-radius:11px;position:relative;cursor:pointer;transition:background 0.2s;' +
           'background:' + (page && page.partner_can_edit ? 'var(--sage)' : 'var(--s3)') + ';">' +
           '<div id="diaryCowriteDot" style="position:absolute;top:3px;left:' + (page && page.partner_can_edit ? '21px' : '3px') + ';' +
@@ -1720,7 +1720,7 @@
   }
 
   function _toolBtn(id, label, title, style) {
-    return '<button id="' + id + '" title="' + escHtml(title) + '" ' +
+    return '<button id="' + id + '" title="' + escHtml(title) + '" aria-label="' + escHtml(title) + '" ' +
       'style="min-width:30px;height:28px;padding:0 8px;border-radius:8px;' +
       'border:1px solid var(--border);background:var(--s1);cursor:pointer;' +
       'font-size:12px;' + style + '">' + label + '</button>';
@@ -2784,12 +2784,12 @@
     if (shareToggle) shareToggle.addEventListener('click', function() {
       var on = this.getAttribute('data-on') === '1';
       on = !on;
-      this.setAttribute('data-on', on ? '1' : '0');
+      this.setAttribute('data-on', on ? '1' : '0'); this.setAttribute('aria-checked', on ? 'true' : 'false');
       this.style.background = on ? 'var(--accent)' : 'var(--s3)';
       if (shareDot) shareDot.style.left = on ? '21px' : '3px';
       if (cowriteLabel) cowriteLabel.style.display = on ? 'flex' : 'none';
       if (!on && cowriteToggle) {
-        cowriteToggle.setAttribute('data-on','0');
+        cowriteToggle.setAttribute('data-on','0'); cowriteToggle.setAttribute('aria-checked','false');
         cowriteToggle.style.background = 'var(--s3)';
         if (cowriteDot) cowriteDot.style.left = '3px';
       }
@@ -2798,7 +2798,7 @@
     if (cowriteToggle) cowriteToggle.addEventListener('click', function() {
       var on = this.getAttribute('data-on') === '1';
       on = !on;
-      this.setAttribute('data-on', on ? '1' : '0');
+      this.setAttribute('data-on', on ? '1' : '0'); this.setAttribute('aria-checked', on ? 'true' : 'false');
       this.style.background = on ? 'var(--sage)' : 'var(--s3)';
       if (cowriteDot) cowriteDot.style.left = on ? '21px' : '3px';
     });
@@ -3465,7 +3465,7 @@
     function _go() {
     _saving = true;
     var saveBtn = document.getElementById('diaryEditorSave');
-    if (saveBtn) { saveBtn.textContent = '⏳'; saveBtn.disabled = true; }
+    if (saveBtn) { saveBtn.textContent = '…'; saveBtn.disabled = true; }
 
     var promise;
     if (_currentPage && _currentPage.id) {
@@ -3476,12 +3476,13 @@
 
     promise.then(function(rows) {
       _saving = false;
-      if (saveBtn) { saveBtn.textContent = '💾 Sauver'; saveBtn.disabled = false; }
+      if (!Array.isArray(rows) || !rows.length) throw new Error('refus');   /* le serveur a refusé : ne pas annoncer « enregistrée » */
+      if (saveBtn) { saveBtn.textContent = 'Enregistrer'; saveBtn.disabled = false; }
 
-      var saved = Array.isArray(rows) && rows.length > 0 ? rows[0] : (_currentPage || payload);
+      var saved = rows[0], avant = !!(_currentPage && _currentPage.is_shared);
       if (!saved.id && _currentPage && _currentPage.id) saved.id = _currentPage.id;
 
-      showToast('Page sauvegardée 📔', 'success');
+      showToast(payload.is_shared && !avant ? 'Page partagée' : avant && !payload.is_shared ? 'Page de nouveau privée' : 'Page enregistrée', 'success');
       haptic('success');
 
       if (typeof window.yamFlameActivity === 'function') {
@@ -3501,9 +3502,9 @@
     })
     .catch(function(err) {
       _saving = false;
-      if (saveBtn) { saveBtn.textContent = '💾 Sauver'; saveBtn.disabled = false; }
+      if (saveBtn) { saveBtn.textContent = 'Enregistrer'; saveBtn.disabled = false; }
       yamLog('[Diary] Erreur save:', err);
-      showToast('Erreur sauvegarde', 'error');
+      showToast('Page non enregistrée, réessaie', 'error');
     });
     }
 

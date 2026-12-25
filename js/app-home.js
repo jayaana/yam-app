@@ -325,33 +325,39 @@
     });
     return out;
   }
-  function _addUnique(t){
-    var k=_norm(t);
-    if(_data.some(function(r){ return _norm(r.text)===k; })) return;
-    _data.push({id:_uid2(),text:t,done:false});
+  function _ajouterTous(ts){
+    var nv=ts.map(function(t){ return {id:_uid2(),text:t,done:false}; });
+    _changer(function(l){ if(l.some(function(r){ return !r.done; })) return l;   /* l'autre téléphone en a déjà reçu */ return l.concat(nv.filter(function(n){ return !l.some(function(r){ return _norm(r.text)===_norm(n.text); }); })); });
   }
   function _hash(arr){ return arr.map(function(r){return r.id+':'+(r.done?'1':'0')+':'+r.text;}).join('|'); }
 
   function _load(cb){
     var cid=_cid(); if(!cid){cb([]);return;}
     fetch(SB_URL+'/rest/v1/photo_descs?couple_id=eq.'+cid+'&category=eq.'+CAT+'&slot=eq.'+SLOT+'&select=id,description&limit=1',{headers:sb2Headers()})
-    .then(function(r){return r.ok?r.json():[];})
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); })
     .then(function(rows){
       if(rows&&rows[0]){ _rowId=rows[0].id||null; try{var p=JSON.parse(rows[0].description||'');if(Array.isArray(p)){cb(_dedupe(p));return;}}catch(e){} }
       cb([]);
-    }).catch(function(){cb([]);});
+    }).catch(function(){cb(null);});   /* null = pas lu (réseau, serveur) : surtout pas « liste vide », elle était alors réécrite par-dessus les rappels */
   }
 
-  function _save(){
+  /* Changer la liste : fait tout de suite à l'écran, puis refait sur la liste du SERVEUR et enregistré (les deux téléphones ne s'effacent plus l'un l'autre).
+     geste(liste) rend la liste changée ; un à la fois, et rien n'est écrit si la lecture échoue. */
+  var _file=Promise.resolve(), _enCours=0;
+  function _changer(geste){
+    _data=geste(_data); _lastHash=_hash(_data);
     var cid=_cid(); if(!cid) return;
-    _lastHash=_hash(_data);
-    if(_rowId){
-      fetch(SB_URL+'/rest/v1/photo_descs?id=eq.'+_rowId,{method:'PATCH',headers:sb2Headers({'Content-Type':'application/json','Prefer':'return=minimal'}),body:JSON.stringify({description:JSON.stringify(_data)})}).catch(function(){});
-    } else {
-      fetch(SB_URL+'/rest/v1/photo_descs?on_conflict=couple_id,category,slot',{method:'POST',headers:sb2Headers({'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=representation'}),body:JSON.stringify({couple_id:cid,category:CAT,slot:SLOT,description:JSON.stringify(_data)})})
-      .then(function(r){return r.ok?r.json():null;}).then(function(rows){if(rows&&rows[0])_rowId=rows[0].id;}).catch(function(){});
-    }
+    _enCours++;
+    _file=_file.then(function(){ return new Promise(function(fini){ _load(function(serveur){
+      if(!serveur){ if(typeof showToast==='function') showToast('Rappels non enregistrés','error'); fini(); return; }
+      var L=geste(serveur), P=function(u,m,h,c){ return fetch(SB_URL+'/rest/v1/photo_descs'+u,{method:m,headers:sb2Headers({'Content-Type':'application/json','Prefer':h}),body:JSON.stringify(c)}); };
+      (_rowId ? P('?id=eq.'+_rowId,'PATCH','return=minimal',{description:JSON.stringify(L)})
+              : P('?on_conflict=couple_id,category,slot','POST','resolution=merge-duplicates,return=representation',{couple_id:cid,category:CAT,slot:SLOT,description:JSON.stringify(L)}).then(function(r){ if(!r.ok) throw 0; return r.json().then(function(rows){ if(rows&&rows[0]) _rowId=rows[0].id; return r; }); }))
+      .then(function(r){ if(!r.ok) throw 0; if(_enCours===1) _syncIfChanged(L); })
+      .catch(function(){ if(typeof showToast==='function') showToast('Rappels non enregistrés','error'); }).then(fini);
+    }); }); }).then(function(){ _enCours--; });
   }
+  function _cocher(id,fait){ _changer(function(l){ return l.map(function(r){ return r.id===id?Object.assign({},r,{done:fait,doneAt:fait?_todayStr():null}):r; }); }); }
 
   function _active(){ return _data.filter(function(r){return !r.done;}); }
   function _done(){   return _data.filter(function(r){return  r.done;}); }
@@ -360,7 +366,7 @@
     var act=_active(), el=document.getElementById('homeRappelText'), ctr=document.getElementById('homeRappelCounter');
     var actRow=document.querySelector('.home-rappel-actions'), navRow=document.querySelector('.home-rappel-nav'), sep=document.querySelector('.home-rappel-sep');
     if(!act.length){
-      if(el)  el.textContent='Tous vos rappels sont faits 🎉';
+      if(el)  el.textContent='Tous vos rappels sont faits';
       if(ctr) ctr.textContent='';
       [actRow,navRow,sep].forEach(function(e){if(e)e.style.display='none';});
       return;
@@ -376,15 +382,15 @@
     list.innerHTML='';
     var sorted=_active().concat(_done());
     if(!sorted.length){
-      var d=document.createElement('div'); d.className='rsh-empty'; d.textContent='Aucun rappel — YAM va en proposer 💭'; list.appendChild(d); return;
+      var d=document.createElement('div'); d.className='rsh-empty'; d.textContent='Aucun rappel'; list.appendChild(d); return;
     }
     sorted.forEach(function(item){
       var row=document.createElement('div'); row.className='rsh-item'+(item.done?' rsh-done':'');
       var chk=document.createElement('div'); chk.className='rsh-check'+(item.done?' on':''); chk.textContent=item.done?'✓':'';
-      chk.onclick=function(){ _data.forEach(function(r){if(r.id===item.id){ r.done=!r.done; r.doneAt=r.done?_todayStr():null; }}); _save(); var a=_active(); if(_idx>=a.length)_idx=Math.max(0,a.length-1); _card(); _sheet(); };
+      chk.onclick=function(){ _cocher(item.id,!item.done); var a=_active(); if(_idx>=a.length)_idx=Math.max(0,a.length-1); _card(); _sheet(); };
       var txt=document.createElement('div'); txt.className='rsh-item-txt'; txt.textContent=item.text;
       var del=document.createElement('button'); del.className='rsh-del'; del.innerHTML='&times;'; del.title='Supprimer';
-      del.onclick=function(){ _data=_data.filter(function(r){return r.id!==item.id;}); _save(); var a=_active(); if(_idx>=a.length)_idx=Math.max(0,a.length-1); _card(); _sheet(); };
+      del.onclick=function(){ _changer(function(l){ return l.filter(function(r){return r.id!==item.id;}); }); var a=_active(); if(_idx>=a.length)_idx=Math.max(0,a.length-1); _card(); _sheet(); };
       row.appendChild(chk); row.appendChild(txt); row.appendChild(del); list.appendChild(row);
     });
   }
@@ -394,9 +400,8 @@
   window.homeRappelDone=function(){
     var act=_active(); if(!act.length)return;
     var item=act[_idx];
-    _data.forEach(function(r){if(r.id===item.id){ r.done=true; r.doneAt=_todayStr(); }});
-    _save();
-    if(typeof showToast==='function') showToast('Bravo ! 💕','success');
+    _cocher(item.id,true);
+    if(typeof showToast==='function') showToast('Bravo !','success');
     if(typeof window.yamFlameActivity==='function') window.yamFlameActivity('rappel_done');
     var newAct=_active(); if(_idx>=newAct.length)_idx=Math.max(0,newAct.length-1);
     _card(); _sheet();
@@ -417,8 +422,8 @@
     var inp=document.getElementById('rshInput'); if(!inp) return;
     var v=inp.value.trim(); if(!v) return;
     if(_data.some(function(r){ return !r.done&&_norm(r.text)===_norm(v); })){ inp.value=''; return; }
-    _data.push({id:_uid2(),text:v,done:false});
-    _save(); inp.value=''; _card(); _sheet();
+    var nv={id:_uid2(),text:v.slice(0,80),done:false}; _changer(function(l){ return l.concat([nv]); });
+    inp.value=''; _card(); _sheet();
   };
 
   function _todayStr(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
@@ -438,8 +443,7 @@
     // ... ET seulement si rien n'a été coché aujourd'hui (sinon on vidait les rappels cochés le jour même)
     var doneToday = _data.some(function(r){ return r.doneAt === _todayStr(); });
     if(lastGen && lastGen !== _todayStr() && !doneToday){
-      _data = [];
-      _save();
+      _changer(function(l){ return l.some(function(r){ return !r.done || r.doneAt===_todayStr(); }) ? l : []; });
     }
     // Même jour tout coché → on laisse _data intact, _card() affichera "Tous vos rappels sont faits 🎉"
   }
@@ -514,20 +518,19 @@
       }
       if(!col.length) col=['Faites-vous un bisou 😘','Appelez-vous ce soir 📞','Partagez une chanson 🎵'];
       _markGenToday();
-      col.forEach(_addUnique);
-      _save(); _card(); _sheet();
+      _ajouterTous(col); _card(); _sheet();
     })
     .catch(function(){
       if(loader) loader.style.display='none';
       var fb=['Faites-vous un bisou 😘','Appelez-vous ce soir 📞','Partagez une chanson 🎵'];
       _markGenToday();
-      fb.forEach(_addUnique);
-      _save(); _card(); _sheet();
+      _ajouterTous(fb); _card(); _sheet();
     });
   }
 
 
   function _syncIfChanged(fresh){
+    if(!fresh||_enCours>1) return;
     var h=_hash(fresh);
     if(h!==_lastHash){ _data=fresh; _lastHash=h; var act=_active(); if(_idx>=act.length)_idx=Math.max(0,act.length-1); _card(); var sheet=document.getElementById('rappelSheet'); if(sheet&&sheet.classList.contains('open')) _sheet(); }
   }
@@ -553,10 +556,12 @@
     },30000);
   }
 
+  var _essais=0;
   function _init(){
     var cid=_cid();
     if(!cid){ _data=[{id:'d1',text:'Faites-vous un bisou 😘',done:false},{id:'d2',text:'Appelez-vous ce soir 📞',done:false},{id:'d3',text:'Partagez une chanson 🎵',done:false}]; _card(); return; }
     _load(function(loaded){
+      if(!loaded){ _card(); if(_essais++<5) setTimeout(_init,4000*_essais); return; }   /* pas lu : on réessaie, rien n'est généré ni écrit */
       _data=loaded; _lastHash=_hash(_data);
       _resetDoneIfNewDay(); // vide les cochés si nouveau jour → _data peut devenir []
       if(_active().length===0) _genAI(); else _card();

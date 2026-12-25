@@ -1070,6 +1070,7 @@ function renderLb(elId, rows, detailFn){
     '.result-icon{font-size:30px;line-height:1;margin-bottom:2px;}',
     '.result-label{font-size:9px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:2px;}',
     '.result-text{font-family:"Bricolage Grotesque",sans-serif;font-size:15px;font-weight:600;color:var(--text);margin-top:2px;letter-spacing:-0.2px;}',
+    '.wheel-add-btn{margin-top:10px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:700 13px "Bricolage Grotesque",sans-serif;cursor:pointer;}.wheel-add-btn:disabled{opacity:.6;}',
     '.result-waiting{font-size:13px;color:var(--muted);}',
 
     // Confettis
@@ -1253,6 +1254,15 @@ function renderLb(elId, rows, detailFn){
     wCtx.stroke();
   }
 
+  // Activité tirée → liste « Activités » de l'onglet Nous
+  function _wheelAjoute(act, btn) {
+    var u = typeof yamGetUser === 'function' ? yamGetUser() : null; if (!u || !u.couple_id || btn.disabled) return;
+    btn.disabled = true;
+    fetch(SB_URL + '/rest/v1/activites', { method: 'POST', headers: sb2Headers({ 'Prefer': 'return=minimal', 'Content-Type': 'application/json' }), body: JSON.stringify({ couple_id: u.couple_id, title: act.label, emoji: act.icon, steps: '[]' }) })
+      .then(function(r) { if (!r.ok) throw 0; btn.textContent = 'Ajoutée'; if (window.nousInvalidateActivitesCache) window.nousInvalidateActivitesCache(); if (window.nousLoadActivites) window.nousLoadActivites(true); })
+      .catch(function() { btn.disabled = false; if (typeof showToast === 'function') showToast('Activité non ajoutée, réessaie', 'error'); });
+  }
+
   // ── Spin ──
   document.getElementById('spinBtn').addEventListener('click', function() {
     if (isSpinning) return;
@@ -1288,7 +1298,9 @@ function renderLb(elId, rows, detailFn){
         wr.className = 'has-result';
         wr.innerHTML = '<span class="result-icon">' + act.icon + '</span>'
           + '<span class="result-label">Ce soir c\'est décidé\u202f!</span>'
-          + '<span class="result-text">' + (typeof escHtml === 'function' ? escHtml(act.label) : act.label) + '</span>';
+          + '<span class="result-text">' + (typeof escHtml === 'function' ? escHtml(act.label) : act.label) + '</span>'
+          + '<button type="button" class="wheel-add-btn" id="wheelAddBtn">Ajouter à nos activités</button>';
+        document.getElementById('wheelAddBtn').addEventListener('click', function(){ _wheelAjoute(act, this); });
         _launchConfetti(act.c1);
       }
     }

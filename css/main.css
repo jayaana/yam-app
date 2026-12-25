@@ -162,7 +162,7 @@ html:not(.light) {
 
   --text:    #f5f0eb;
   --sub:     rgba(245,240,235,0.72);
-  --muted:   rgba(245,240,235,0.45);
+  --muted:   rgba(245,240,235,0.56);
 
   --border:  rgba(255,255,255,0.12);
   --shadow:  0 8px 32px rgba(0,0,0,0.5);

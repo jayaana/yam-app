@@ -6,8 +6,8 @@
   "scope": "/yam-app/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f0f1a",
-  "theme_color": "#0f0f1a",
+  "background_color": "#ffc2bb",
+  "theme_color": "#e2d9cf",
   "lang": "fr",
   "icons": [
     {

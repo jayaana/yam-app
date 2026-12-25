@@ -52,6 +52,22 @@
     document.body.appendChild(c);
   }
 
+  /* Onglet gardé d'un lancement à l'autre (rechargement, iPhone qui a fermé l'appli) pendant ONGLET_MS */
+  var ONGLET_CLE = 'yam_onglet', ONGLET_MS = 30 * 60000;
+  function _noterOnglet(tab) { try { localStorage.setItem(ONGLET_CLE, tab + '|' + Date.now()); } catch(e) {} }
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) _noterOnglet(_currentTab); });
+  window.addEventListener('pagehide', function(){ _noterOnglet(_currentTab); });
+  (function(){   /* remis derrière l'écran de chargement, une fois l'accueil prêt */
+    var v; try { v = (localStorage.getItem(ONGLET_CLE) || '').split('|'); } catch(e) { return; }
+    if(!TAB_MAP[v[0]] || v[0] === 'home' || Date.now() - (+v[1] || 0) > ONGLET_MS || /open_tab=|token_hash|type=recovery/.test(location.search + location.hash)) return;
+    var n = 0, iv = setInterval(function(){
+      var O = window.yamOuverture, e = O ? O.etat() : 'plein';
+      if(e === 'co' || ++n > 600 || _currentTab !== 'home') { clearInterval(iv); return; }   /* écran de connexion, ou déjà parti ailleurs */
+      if(e === 'charge' || !window.yamGetUser || !yamGetUser()) return;
+      clearInterval(iv); window.yamSwitchTab(v[0]);
+    }, 60);
+  })();
+
   window.yamSwitchTab = function(tab) {
     // Reclic sur Accueil alors qu'on y est déjà : aller-retour interne par Musique (sans affichage ni chargement)
     // pour que iOS recalcule sa zone visible, comme après un vrai changement d'onglet
@@ -132,6 +148,7 @@
       });
       _currentTab = 'messages';
       window._currentTab = 'messages';
+      _noterOnglet('messages');
       document.documentElement.setAttribute('data-yam-tab', 'messages');
       return;
     }
@@ -168,6 +185,7 @@
 
     _currentTab = tab;
     window._currentTab = tab;
+    if(!_skipLoad) _noterOnglet(tab);   /* pas l'onglet de passage des allers-retours */
     document.documentElement.setAttribute('data-yam-tab', tab);
     if(tab === 'nous'){ var _nnb = document.getElementById('navNousBadge'); if(_nnb) _nnb.style.display = 'none'; }
 
@@ -1128,51 +1146,6 @@ document.querySelectorAll('.album-image').forEach(function(el){
 
 /* ── Swipe de bord — géré par app-ios-touch.js ── */
 
-/* ── 12. SWIPE HORIZONTAL sur la bottom nav (smooth scroll sections) ── */
-(function(){
-  var SECTIONS = ['counterSection', 'elleSection', 'luiSection',
-                  'memoCoupleSection', 'suggestionSection', 'Love'];
-  var swipeStartX = 0, swipeStartY = 0, swipeLocked = false;
-  var subviews = ['gamesView','memoryView','penduView','puzzleView','snakeView','skyjoView','quizView','hiddenPage'];
-
-  function anySubviewOpen(){
-    return subviews.some(function(id){
-      var el = document.getElementById(id);
-      return el && (el.classList.contains('active') || el.style.display === 'block');
-    });
-  }
-
-  document.addEventListener('touchstart', function(e){
-    if(anySubviewOpen()) return;
-    swipeStartX = e.touches[0].clientX;
-    swipeStartY = e.touches[0].clientY;
-    swipeLocked = false;
-  }, { passive:true });
-
-  document.addEventListener('touchend', function(e){
-    if(anySubviewOpen()) return;
-    if(swipeLocked) return;
-    var dx = e.changedTouches[0].clientX - swipeStartX;
-    var dy = e.changedTouches[0].clientY - swipeStartY;
-    /* Uniquement si swipe horizontal fort et peu de vertical */
-    if(Math.abs(dx) < 80 || Math.abs(dy) > 60) return;
-
-
-    /* Trouver la section visible actuellement */
-    var current = -1;
-    for(var i = 0; i < SECTIONS.length; i++){
-      var el = document.getElementById(SECTIONS[i]);
-      if(!el) continue;
-      var rect = el.getBoundingClientRect();
-      if(rect.top < window.innerHeight / 2 && rect.bottom > 0){ current = i; break; }
-    }
-    if(current === -1) return;
-    var next = dx < 0 ? Math.min(current + 1, SECTIONS.length - 1) : Math.max(current - 1, 0);
-    if(next === current) return;
-    var target = document.getElementById(SECTIONS[next]);
-    if(target){ haptic('light'); target.scrollIntoView({ behavior:'smooth', block:'start' }); }
-  }, { passive:true });
-})();
 
 /* Glissement « retour » pendant que les Paramètres sont ouverts : il ferme d'abord la sous-page puis les Paramètres
    (comme le retour du téléphone), sans toucher au chat / au jeu caché dessous. Renvoie true si c'est pris en charge. */
@@ -2117,4 +2090,23 @@ setTimeout(function(){
     window.visualViewport.addEventListener('scroll', fix);
   }
   window._yamFixJeuxShift = fix;
+})();
+
+/* ── HORS CONNEXION : pastille discrète ; au retour du réseau, tout se relance comme au retour dans l'appli ── */
+(function(){
+  var el = null, t = 0;
+  function maj(){
+    var non = navigator.onLine === false;
+    if(!non && !el) return;
+    if(!el){
+      el = document.createElement('div'); el.id = 'yamReseau'; el.setAttribute('role', 'status');
+      el.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M2.8 9.2A14 14 0 0 1 7 6.6M10.8 5.5a14 14 0 0 1 10.4 3.7"/><path d="M6.2 12.9a9 9 0 0 1 3.6-2.1M15 11.2a9 9 0 0 1 2.8 1.7"/><path d="M9.5 16.3a4 4 0 0 1 5 0"/><path d="M12 19.6h.01"/></svg><span>Hors connexion</span>';
+      document.body.appendChild(el); void el.offsetWidth;
+    }
+    clearTimeout(t); el.classList.toggle('vu', non); el.classList.remove('petit');
+    if(non) t = setTimeout(function(){ el.classList.add('petit'); }, 5000);
+  }
+  window.addEventListener('offline', maj);
+  window.addEventListener('online', function(){ maj(); setTimeout(function(){ if(!document.hidden && navigator.onLine !== false) document.dispatchEvent(new Event('visibilitychange')); }, 800); });
+  maj();
 })();

@@ -795,7 +795,7 @@ body.settings-open{overflow:hidden!important;}\
       '<div class="stg-group">' +
         '<div class="stg-row" data-sub="stgSubSecurity">' +
           '<div class="stg-row-icon">' + yamSIcon('lock') + '</div>' +
-          '<div class="stg-row-body"><div class="stg-row-title">Double authentification</div><div class="stg-row-sub" id="stg2FAStatusLabel">Désactivée</div></div>' +
+          '<div class="stg-row-body"><div class="stg-row-title">Double authentification</div><div class="stg-row-sub" id="stg2FAStatusLabel">Protège ton compte</div></div>' +
           '<div class="stg-row-right">' + CHV + '</div>' +
         '</div>' +
       '</div>' +
@@ -1952,11 +1952,10 @@ body.settings-open{overflow:hidden!important;}\
       var isActive    = verified.length > 0;
 
       if(dot){ dot.className = 'stg-2fa-dot ' + (isActive ? 'on' : 'off'); }
-      if(label){ label.textContent = isActive ? 'Activée ✅' : 'Non activée'; }
+      if(label){ label.textContent = isActive ? 'Activée' : 'Non activée'; }
       if(mainLabel){ mainLabel.textContent = isActive ? 'Activée' : 'Désactivée'; }
       if(toggleBtn){
-        toggleBtn.textContent = isActive ? 'Désactiver' : 'Activer la double authentification';
-        toggleBtn.className = 'stg-btn ' + (isActive ? 'stg-btn-danger' : 'stg-btn-primary');
+        toggleBtn.style.display = isActive ? 'none' : '';   /* activée : le seul bouton est celui de la partie Désactiver */
       }
       if(enrollSec)  enrollSec.style.display  = 'none';
       if(disableSec) disableSec.style.display  = isActive ? 'block' : 'none';
@@ -2168,6 +2167,7 @@ body.settings-open{overflow:hidden!important;}\
      SYNC COUPLE INLINE (carte profil)
   ────────────────────────────────────────── */
   window._stgSyncCoupleInline = function(){
+    _stgSyncTheme(); _2faCheckStatus();   /* lignes Apparence et Double authentification justes dès l'ouverture */
     var u = yamGetUser ? yamGetUser() : null;
     var el = document.getElementById('acCoupleInlineText');
     if(!el) return;

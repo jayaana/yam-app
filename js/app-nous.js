@@ -1721,7 +1721,7 @@ function _startReasonAuto(){
     var months=(now.getFullYear()-START.getFullYear())*12+(now.getMonth()-START.getMonth());
     if(months<1) return;
     var msg = getAnnivPostitText(months);
-    _stackData.unshift({id:'anniv',color:'#2a1a1a',icon:'🎂',title:'Bonne mensiversaire',text:msg,isAnniv:true});
+    _stackData.unshift({id:'anniv',color:'#2a1a1a',icon:'🎂',title:'Joyeux mensiversaire',text:msg,isAnniv:true});
   }
 
   function _buildPostitStack(){

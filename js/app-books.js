@@ -44,7 +44,9 @@
   var _bkRTReads      = null;   // channel RT pour progression asynchrone
   var _bkSearchCache  = {};     // cache recherche gutendex
   var _bkTab          = 'library'; // 'library' | 'search' | 'catalog'
+  var _bkSuite        = null;   // dernière position en attente d'enregistrement
   var _bkSaving       = false;  // guard anti-double save progression
+  var _bkInvitee      = null;   // invitation déjà montrée pour cette session
   var _bkCurrentRenderPage = null; // exposé par _bkRenderText pour navigation sync
 
 
@@ -71,6 +73,11 @@
     { gutenberg_id: 6099,  title: 'Les Fleurs du Mal',           author: 'Charles Baudelaire',    cover: '🌸', genre: 'Poésie' },
     { gutenberg_id: 14287, title: "L'Île mystérieuse",           author: 'Jules Verne',           cover: '🏝️', genre: 'Aventure' },
   ];
+
+
+  /* Pourcentage lu : la même règle partout (cartes, lecteur) ; dernière page affichée = 100 % */
+  function _bkPct(pos, total) { return total > 0 ? Math.min(100, Math.round((pos || 0) / total * 100)) : 0; }
+  function _bkPartnerTxt(name, pos, total) { var p = _bkPct(pos, total); return name + (p >= 100 ? ' : terminé' : ' : ' + p + ' %'); }
 
 
   // ─── 3. INIT MODULE ──────────────────────────────────────────────
@@ -121,12 +128,12 @@
     var ch = window._yamRT
       .channel('book_reads_' + u.couple_id)
       .on('postgres_changes', {
-        event: 'UPDATE', schema: 'public',
+        event: '*', schema: 'public',   /* INSERT compris : la toute première page lue */
         table: BK_READS_TBL,
         filter: 'couple_id=eq.' + u.couple_id,
       }, function (payload) {
         var row = payload.new;
-        if (!row) return;
+        if (!row || !row.book_id) return;
 
         // Mettre à jour la progression en mémoire dans _bkLibrary
         _bkLibrary.forEach(function (book) {
@@ -148,6 +155,7 @@
           if (book) _bkUpdateCard(card, book);
         }
       })
+      .on('broadcast', { event: 'biblio' }, _bkRefreshLibraryCards)   /* livre ajouté ou retiré par l'autre */
       .subscribe(function (status) {
         if (status === 'SUBSCRIBED') {
           yamLog('[RT] ✅ book_reads connecté');
@@ -189,6 +197,9 @@
             var _me = (typeof yamGetUser === 'function' && yamGetUser()) ? yamGetUser().role : null;
             var isPartnerSession = sessionIsActive && row.created_by && row.created_by !== _me;
             _bkSetLobbyNav(isPartnerSession);
+            var cle = row.id + '|' + row.book_id;
+            if (!isPartnerSession) _bkInvitee = null;
+            else if (_bkCurrentBook && _bkCurrentBook.id === row.book_id && !_bkSyncActive && _bkInvitee !== cle) { _bkInvitee = cle; _bkInvite(_bkCurrentBook, row); }
           } else if (payload.eventType === 'DELETE') {
             // payload.old ne contient que l'id — utiliser le book_id mémorisé
             var deletedBookId = (payload.old && payload.old.book_id) || _lastSessionBookId;
@@ -204,7 +215,8 @@
               _bkLibrary.forEach(function(book) { book._syncSession = null; });
             }
             // Partenaire a terminé → éteindre pill nav
-            _bkSetLobbyNav(false);
+            _bkSetLobbyNav(false); _bkInvitee = null;
+            var inv = document.getElementById('bkJoinToast'); if (inv) inv.remove();
           }
 
           // Trier : livre en session en tête
@@ -232,7 +244,7 @@
   window.bkOpen = function () {
     _bkInit();
     var u = yamGetUser();
-    if (!u) { showToast('Connecte-toi d\'abord 💕', 'error'); return; }
+    if (!u) { showToast('Connecte-toi d\'abord', 'error'); return; }
 
     var bookView = document.getElementById('bookView');
     var jeuxTab  = document.getElementById('yamJeuxTab');
@@ -276,7 +288,8 @@
   function _bkCloseReader() {
     // Stopper la sync seulement si active
     if (_bkSyncActive) _bkStopSyncSession();
-    _bkCurrentBook = null;
+    _bkCurrentBook = null; _bkSuite = null;
+    var inv = document.getElementById('bkJoinToast'); if (inv) inv.remove();
     _bkCurrentRenderPage = null;
     _bkReads = {};
     var reader   = document.getElementById('bkReader');
@@ -292,42 +305,14 @@
   // ─── 6. CHARGEMENT DE LA BIBLIOTHÈQUE COUPLE ─────────────────────
 
   function _bkLoadLibrary() {
-    var u = yamGetUser();
-    if (!u || !u.couple_id) return;
-    _bkRenderSkeleton();
+    if (!_bkLibrary.length) _bkRenderSkeleton();   /* déjà chargée : on garde l'écran pendant la mise à jour */
+    _bkRefreshLibraryCards();
+  }
 
-    Promise.all([
-      sb2Fetch(BK_LIBRARY_TBL,  'couple_id=eq.' + u.couple_id + '&order=added_at.desc'),
-      sb2Fetch(BK_READS_TBL,    'couple_id=eq.' + u.couple_id),
-      sb2Fetch(BK_SESSIONS_TBL, 'couple_id=eq.' + u.couple_id + '&status=eq.active'),
-    ])
-      .then(function (results) {
-        var books    = Array.isArray(results[0]) ? results[0] : [];
-        var reads    = Array.isArray(results[1]) ? results[1] : [];
-        var sessions = Array.isArray(results[2]) ? results[2] : [];
-
-        books.forEach(function (book) {
-          reads.forEach(function (read) {
-            if (read.book_id === book.id) {
-              book['read_' + read.player_role] = read.current_position || 0;
-            }
-          });
-          if (book.read_girl === undefined) book.read_girl = 0;
-          if (book.read_boy  === undefined) book.read_boy  = 0;
-          book._syncSession = sessions.find(function(s){ return s.book_id === book.id; }) || null;
-        });
-
-        // Livre en session sync → en tête
-        books.sort(function(a, b) {
-          if (a._syncSession && !b._syncSession) return -1;
-          if (!a._syncSession && b._syncSession) return 1;
-          return 0;
-        });
-
-        _bkLibrary = books;
-        _bkRenderLibrary();
-      })
-      .catch(function () { _bkRenderLibrary(); });
+  function _bkDirect() {   /* prévient l'autre téléphone : la bibliothèque a changé */
+    var R = window._yamRTChannels || {}; if (!R['book_reads']) _bkInitRT();   /* canal perdu entre-temps : rouvert (l'envoi part quand il est prêt) */
+    var ch = R['book_reads'];
+    if (ch) { try { ch.send({ type: 'broadcast', event: 'biblio', payload: {} }); } catch (e) {} }
   }
 
   function _bkRefreshLibraryCards() {
@@ -338,6 +323,7 @@
       sb2Fetch(BK_READS_TBL,    'couple_id=eq.' + u.couple_id),
       sb2Fetch(BK_SESSIONS_TBL, 'couple_id=eq.' + u.couple_id + '&status=eq.active'),
     ]).then(function (results) {
+      var reader = document.getElementById('bkReader'), lit = !!(reader && reader.classList.contains('bk-reader-visible'));
       var books    = Array.isArray(results[0]) ? results[0] : [];
       var reads    = Array.isArray(results[1]) ? results[1] : [];
       var sessions = Array.isArray(results[2]) ? results[2] : [];
@@ -354,8 +340,9 @@
         if (!a._syncSession && b._syncSession) return 1;
         return 0;
       });
+      if (_bkCurrentBook) books = books.map(function (b) { return b.id === _bkCurrentBook.id ? Object.assign(_bkCurrentBook, b, { _ignoreSync: _bkCurrentBook._ignoreSync, total_chars: _bkCurrentBook.total_chars || b.total_chars }) : b; });
       _bkLibrary = books;
-      _bkRenderLibrary();
+      if (!lit) _bkRenderLibrary();
     });
   }
 
@@ -430,7 +417,13 @@
     }
 
     html += '</div>';
+    var inp0 = document.getElementById('bkSearchInput'), foc = inp0 && document.activeElement === inp0; if (inp0) _bkTexte = inp0.value;
     c.innerHTML = html;
+    if (_bkTab === 'search') {   /* la recherche en cours reste à l'écran */
+      var inp1 = document.getElementById('bkSearchInput'), res = document.getElementById('bkSearchResults');
+      inp1.value = _bkTexte; if (foc) { try { inp1.focus({ preventScroll: true }); } catch (e) {} }
+      if (_bkQuery) { if (_bkSearchCache[_bkQuery]) _bkRenderSearchResults(res, _bkSearchCache[_bkQuery]); else _bkEtat(res, 'Recherche…'); }
+    }
 
     // ── Délégation d'événements — UN seul listener permanent sur le container ──
     // Plus fiable que querySelectorAll après innerHTML (pas de risque de timing)
@@ -532,15 +525,8 @@
   function _bkBookCard(book, me) {
     var partnerRole = me === 'girl' ? 'boy' : 'girl';
     var partnerName = yamGetDisplayName(partnerRole);
-    var statusColors = { reading: '#22c55e', done: 'var(--accent)', paused: 'var(--muted)' };
-    var statusLabels = { reading: 'En cours', done: 'Terminé', paused: 'En pause' };
-
-    var myRead      = book['read_' + me]          || 0;
-    var partnerRead = book['read_' + partnerRole] || 0;
-    var total       = book.total_chars || 1;
-    var myPct       = Math.min(100, Math.round((myRead / total) * 100));
-    var partnerPage = book.total_chars > 0 ? Math.round(partnerRead / CHARS_PER_PAGE) + 1 : '—';
-    var totalPages  = book.total_chars > 0 ? Math.ceil(book.total_chars / CHARS_PER_PAGE) : '—';
+    var myPct       = _bkPct(book['read_' + me], book.total_chars);
+    var partnerTxt  = _bkPartnerTxt(partnerName, book['read_' + partnerRole], book.total_chars);
 
     var session       = book._syncSession || null;
     var partnerIsHost = session && session.created_by === partnerRole;
@@ -551,8 +537,8 @@
     // Bandeau sync si session active
     if (session) {
       var syncLabel = partnerIsHost
-        ? '📡 ' + escHtml(partnerName) + ' lit en sync — rejoindre ?'
-        : '📡 Ta session sync est active — en attente de ' + escHtml(partnerName);
+        ? escHtml(partnerName) + ' lit ce livre'
+        : 'En attente de ' + escHtml(partnerName);
       html += '<div style="background:rgba(34,197,94,.1);border-bottom:1px solid rgba(34,197,94,.2);' +
         'padding:5px 12px;display:flex;align-items:center;gap:6px;">' +
         '<span style="width:6px;height:6px;border-radius:50%;background:#22c55e;flex-shrink:0;' +
@@ -579,9 +565,7 @@
             '<span data-bk-mypct style="font-size:10px;font-weight:700;color:var(--accent);min-width:28px;">' + myPct + '%</span>' +
           '</div>' +
           '<div data-bk-partner style="font-size:10px;color:var(--muted);">' +
-            escHtml(partnerName) + ' : p.' + partnerPage + '/' + totalPages +
-            ' <span style="color:' + (statusColors[book.status] || 'var(--muted)') + ';font-weight:700;">· ' +
-            (statusLabels[book.status] || '') + '</span>' +
+            escHtml(partnerTxt) +
           '</div>' +
         '</div>' +
         '<svg width="7" height="12" viewBox="0 0 8 14" style="stroke:var(--muted);stroke-width:2;fill:none;' +
@@ -591,21 +575,22 @@
 
     if (partnerIsHost) {
       html +=
-        '<button data-bk-join="' + escHtml(book.id) + '" style="flex:2;padding:9px;font-size:12px;font-weight:700;' +
-        'color:#16a34a;background:rgba(34,197,94,.07);border:none;cursor:pointer;font-family:DM Sans,sans-serif;">📡 Rejoindre</button>' +
+        '<button data-bk-join="' + escHtml(book.id) + '" style="flex:2;min-height:44px;padding:0 9px;font-size:13px;font-weight:700;' +
+        'color:#16a34a;background:rgba(34,197,94,.07);border:none;cursor:pointer;font-family:DM Sans,sans-serif;">Rejoindre</button>' +
         '<div style="width:1px;background:var(--border);"></div>' +
-        '<button data-bk-open-solo="' + escHtml(book.id) + '" style="flex:1;padding:9px;font-size:12px;font-weight:700;' +
+        '<button data-bk-open-solo="' + escHtml(book.id) + '" style="flex:1;min-height:44px;padding:0 9px;font-size:13px;font-weight:700;' +
         'color:var(--muted);background:none;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">Lire seul·e</button>';
     } else {
       html +=
-        '<button data-bk-open="' + escHtml(book.id) + '" style="flex:1;padding:9px;font-size:12px;font-weight:700;' +
+        '<button data-bk-open="' + escHtml(book.id) + '" style="flex:1;min-height:44px;padding:0 9px;font-size:13px;font-weight:700;' +
         'color:var(--accent);background:none;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">Lire</button>';
     }
 
     html +=
         '<div style="width:1px;background:var(--border);"></div>' +
-        '<button data-bk-delete="' + escHtml(book.id) + '" style="flex:1;padding:9px;font-size:12px;font-weight:700;' +
-        'color:var(--muted);background:none;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">Retirer</button>' +
+        '<button data-bk-delete="' + escHtml(book.id) + '" aria-label="Retirer ce livre" style="flex:0 0 52px;min-height:44px;display:flex;align-items:center;justify-content:center;' +
+        'color:var(--muted);background:none;border:none;cursor:pointer;">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.9 12.2h9.2L17.5 7"/><path d="M10.2 10.5v5.2M13.8 10.5v5.2"/></svg></button>' +
       '</div>' +
     '</div>';
 
@@ -626,13 +611,7 @@
   function _bkUpdateCard(card, book) {
     var me = getProfile();
     var partnerRole = me === 'girl' ? 'boy' : 'girl';
-    var total = book.total_chars || 1;
-    var myRead      = book['read_' + me]          || 0;
-    var partnerRead = book['read_' + partnerRole] || 0;
-    var myPct       = Math.min(100, Math.round((myRead / total) * 100));
-    var partnerPage = book.total_chars > 0 ? Math.round(partnerRead / CHARS_PER_PAGE) + 1 : 1;
-    var totalPages  = book.total_chars > 0 ? Math.ceil(book.total_chars / CHARS_PER_PAGE) : '—';
-    var partnerName = yamGetDisplayName(partnerRole);
+    var myPct       = _bkPct(book['read_' + me], book.total_chars);
 
     var bar        = card.querySelector('[data-bk-mybar]');
     var pctLabel   = card.querySelector('[data-bk-mypct]');
@@ -640,13 +619,7 @@
 
     if (bar)      bar.style.width       = myPct + '%';
     if (pctLabel) pctLabel.textContent  = myPct + '%';
-    if (partnerDiv) {
-      var statusColors = { reading: '#22c55e', done: 'var(--accent)', paused: 'var(--muted)' };
-      var statusLabels = { reading: 'En cours', done: 'Terminé', paused: 'En pause' };
-      partnerDiv.innerHTML = escHtml(partnerName) + ' : p.' + partnerPage + '/' + totalPages +
-        ' <span style="color:' + (statusColors[book.status] || 'var(--muted)') + ';font-weight:700;">· ' +
-        (statusLabels[book.status] || '') + '</span>';
-    }
+    if (partnerDiv) partnerDiv.textContent = _bkPartnerTxt(yamGetDisplayName(partnerRole), book['read_' + partnerRole], book.total_chars);
   }
 
   function _bkCatalogCard(item, alreadyAdded) {
@@ -663,35 +636,42 @@
         'background:' + (alreadyAdded ? 'var(--s2)' : 'var(--accent-s)') + ';' +
         'color:' + (alreadyAdded ? 'var(--muted)' : 'var(--accent)') + ';' +
         'cursor:' + (alreadyAdded ? 'default' : 'pointer') + ';font-family:DM Sans,sans-serif;">' +
-        (alreadyAdded ? '✓ Ajouté' : '+ Ajouter') + '</button>' +
+        (alreadyAdded ? 'Ajouté' : 'Ajouter') + '</button>' +
     '</div>';
   }
 
 
   // ─── 8. RECHERCHE GUTENDEX ────────────────────────────────────────
 
+  var _bkQuery = '', _bkTexte = '', _bkNum = 0, BK_RECHERCHE_MS = 15000;
+  function _bkEtat(el, txt, refaire) {
+    el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">' + escHtml(txt) +
+      (refaire ? '<br><button type="button" style="margin-top:12px;min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--border);background:var(--s1);color:var(--text);font:700 13px DM Sans,sans-serif;cursor:pointer;">Réessayer</button>' : '') + '</div>';
+    if (refaire) el.querySelector('button').addEventListener('click', refaire);
+  }
   function _bkSearch(query) {
-    if (!query || query.length < 2) return;
-    var resultsEl = document.getElementById('bkSearchResults');
-    if (!resultsEl) return;
-
-    // Cache
-    if (_bkSearchCache[query]) {
-      _bkRenderSearchResults(resultsEl, _bkSearchCache[query]);
-      return;
-    }
-
-    resultsEl.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">Recherche…</div>';
-
-    fetch(GUTENDEX_API + '?search=' + encodeURIComponent(query) + '&languages=fr')
-      .then(function (r) { return r.json(); })
+    var el = document.getElementById('bkSearchResults');
+    if (!el) return;
+    if (!query || query.length < 2) { _bkQuery = ''; _bkNum++; _bkEtat(el, 'Écris au moins 2 lettres'); return; }
+    _bkQuery = query;
+    if (_bkSearchCache[query]) { _bkRenderSearchResults(el, _bkSearchCache[query]); return; }
+    var num = ++_bkNum;   /* une réponse en retard ne remplace pas une recherche plus récente */
+    _bkEtat(el, 'Recherche…');
+    var lent = setTimeout(function () { var e = document.getElementById('bkSearchResults'); if (num === _bkNum && e) _bkEtat(e, 'Le service est lent, encore un instant'); }, 5000);
+    fetch(GUTENDEX_API + '?search=' + encodeURIComponent(query) + '&languages=fr', { signal: _bkTimeoutSignal(BK_RECHERCHE_MS) })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
-        var results = (data.results || []).slice(0, 12);
-        _bkSearchCache[query] = results;
-        _bkRenderSearchResults(resultsEl, results);
+        clearTimeout(lent);
+        _bkSearchCache[query] = (data.results || []).slice(0, 12);
+        var e = document.getElementById('bkSearchResults');
+        if (num === _bkNum && e) _bkRenderSearchResults(e, _bkSearchCache[query]);
       })
       .catch(function () {
-        resultsEl.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">Erreur réseau — réessaie</div>';
+        clearTimeout(lent);
+        var e = document.getElementById('bkSearchResults');
+        if (num !== _bkNum) return;
+        _bkQuery = '';
+        if (e) _bkEtat(e, navigator.onLine === false ? 'Pas de connexion' : 'Le service ne répond pas', function () { _bkSearch(query); });
       });
   }
 
@@ -717,7 +697,7 @@
         'background:' + (alreadyAdded ? 'var(--s2)' : 'var(--accent-s)') + ';' +
         'color:' + (alreadyAdded ? 'var(--muted)' : 'var(--accent)') + ';' +
         'cursor:' + (alreadyAdded ? 'default' : 'pointer') + ';font-family:DM Sans,sans-serif;">' +
-        (alreadyAdded ? '✓' : '+ Ajouter') + '</button>';
+        (alreadyAdded ? 'Ajouté' : 'Ajouter') + '</button>';
 
       var btn = div.querySelector('button');
       if (!alreadyAdded) {
@@ -738,7 +718,7 @@
   // ─── 9. AJOUT D'UN LIVRE ─────────────────────────────────────────
 
   function _bkAddFromCatalog(item, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
     _bkFetchGutenbergMeta(item.gutenberg_id, function (meta) {
       _bkInsertBook({
         gutenberg_id:  item.gutenberg_id,
@@ -750,18 +730,18 @@
         total_chars:   meta.total_chars   || 0,
         chapters:      meta.chapters      || [],
       }, function (ok) {
-        if (btn) { btn.disabled = ok; btn.textContent = ok ? '✓ Ajouté' : 'Erreur'; }
+        if (btn) { btn.disabled = ok; btn.textContent = ok ? 'Ajouté' : 'Réessayer'; }
         if (ok) {
-          showToast('📚 "' + item.title + '" ajouté !', 'success');
+          showToast('Livre ajouté', 'success');
           haptic('success');
-          _bkLoadLibrary();
+          _bkRefreshLibraryCards(); _bkDirect();
         }
       });
     });
   }
 
   function _bkAddFromSearch(item, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
     _bkFetchGutenbergMeta(item.gutenberg_id, function (meta) {
       _bkInsertBook({
         gutenberg_id:  item.gutenberg_id,
@@ -773,11 +753,11 @@
         total_chars:   meta.total_chars   || 0,
         chapters:      meta.chapters      || [],
       }, function (ok) {
-        if (btn) { btn.disabled = ok; btn.textContent = ok ? '✓' : 'Erreur'; }
+        if (btn) { btn.disabled = ok; btn.textContent = ok ? 'Ajouté' : 'Réessayer'; }
         if (ok) {
-          showToast('📚 "' + item.title + '" ajouté !', 'success');
+          showToast('Livre ajouté', 'success');
           haptic('success');
-          _bkLoadLibrary();
+          _bkRefreshLibraryCards(); _bkDirect();
         }
       });
     });
@@ -873,11 +853,14 @@
   }
   function _bkDeleteBookGo(bookId) {
     sb2Delete(BK_LIBRARY_TBL, 'id=eq.' + bookId)
-      .then(function () {
+      .then(function (ok) {
+        if (!ok) throw new Error('refus');
+        _bkDirect();
         _bkLibrary = _bkLibrary.filter(function (b) { return b.id !== bookId; });
         showToast('Livre retiré', '', 2000);
         _bkRenderLibrary();
-      });
+      })
+      .catch(function () { showToast('Pas retiré, réessaie', 'error'); });
   }
 
 
@@ -1031,9 +1014,8 @@
     var partnerRole = me === 'girl' ? 'boy' : 'girl';
     var myRead = (_bkReads[me] && _bkReads[me].current_position) || 0;
     var partnerRead = (_bkReads[partnerRole] && _bkReads[partnerRole].current_position) || 0;
-    var total = book.total_chars || 1;
-    var myPct = Math.min(100, Math.round((myRead / total) * 100));
-    var partnerPct = Math.min(100, Math.round((partnerRead / total) * 100));
+    var myPct = _bkPct(myRead, book.total_chars);
+    var partnerPct = _bkPct(partnerRead, book.total_chars);
     var partnerName = yamGetDisplayName(partnerRole);
 
     // Layout : flex column, header fixe, texte scrollable (flex:1), nav fixe en bas
@@ -1055,7 +1037,7 @@
           '</div>' +
           '<button id="bkSyncBtn" style="padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;' +
           'border:1px solid var(--accent);background:var(--accent-s);color:var(--accent);cursor:pointer;' +
-          'font-family:DM Sans,sans-serif;flex-shrink:0;' + (_bkSyncActive && !_bkIsHost ? 'display:none;' : '') + '">📡 Sync</button>' +
+          'font-family:DM Sans,sans-serif;flex-shrink:0;' + (_bkSyncActive && !_bkIsHost ? 'display:none;' : '') + '">Lire à deux</button>' +
           '<button id="bkReaderThemeBtn" class="dm-topbar-theme" title="Thème" style="flex-shrink:0;">' +
             '<svg id="bkRdrMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">' +
               '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>' +
@@ -1177,7 +1159,7 @@
     var me = getProfile();
     var myPos = (_bkReads[me] && _bkReads[me].current_position) || 0;
     var currentPage = Math.floor(myPos / CHARS_PER_PAGE);
-    if (currentPage >= pages.length) currentPage = 0;
+    if (currentPage >= pages.length) currentPage = pages.length - 1;   /* livre fini : position = fin du texte */
 
     function renderPage(pageIdx) {
       if (pageIdx < 0) pageIdx = 0;
@@ -1192,8 +1174,9 @@
       if (label) label.textContent = 'Page ' + (pageIdx + 1) + ' / ' + pages.length;
 
       // Sauvegarder progression
-      var pos = pageIdx * CHARS_PER_PAGE;
-      _bkSaveProgress(book, pos, text.length);
+      var pos = pageIdx === pages.length - 1 ? text.length : pageIdx * CHARS_PER_PAGE;
+      var deja = (_bkReads[getProfile()] && _bkReads[getProfile()].current_position) || 0;
+      if (!(_bkSyncActive && !_bkIsHost && pos < deja)) _bkSaveProgress(book, pos, text.length);   /* on suit l'autre plus tôt dans le livre : sa propre place ne recule pas */
 
       // Broadcaster la page si mode sync actif et hôte
       if (_bkSyncActive && _bkIsHost) {
@@ -1317,9 +1300,8 @@
 
     var myRead      = (_bkReads[me]           && _bkReads[me].current_position)           || 0;
     var partnerRead = (_bkReads[partnerRole]   && _bkReads[partnerRole].current_position)  || 0;
-    var total       = book.total_chars;
-    var myPct       = Math.min(100, Math.round((myRead / total) * 100));
-    var partnerPct  = Math.min(100, Math.round((partnerRead / total) * 100));
+    var myPct       = _bkPct(myRead, book.total_chars);
+    var partnerPct  = _bkPct(partnerRead, book.total_chars);
     var partnerName = yamGetDisplayName(partnerRole);
 
     // Barres
@@ -1339,12 +1321,13 @@
   // ─── 11. SAUVEGARDE PROGRESSION ──────────────────────────────────
 
   function _bkSaveProgress(book, position, totalChars) {
-    if (_bkSaving) return;
+    if (_bkSaving) { _bkSuite = [book, position, totalChars]; return; }   /* pages tournées vite : la dernière part ensuite */
     _bkSaving = true;
     var u = yamGetUser();
     if (!u || !u.couple_id) { _bkSaving = false; return; }
 
-    var pct = totalChars > 0 ? Math.round((position / totalChars) * 100) : 0;
+    var pct = _bkPct(position, totalChars), avant = (_bkReads[u.role] && _bkReads[u.role].percent_read) || 0;
+    function suite() { _bkSaving = false; var q = _bkSuite; _bkSuite = null; if (q && _bkCurrentBook && q[0].id === _bkCurrentBook.id) { _bkSaveProgress(q[0], q[1], q[2]); return true; } return false; }
 
     fetch(SB_URL + '/rest/v1/' + BK_READS_TBL + '?on_conflict=couple_id,book_id,player_role', {
       method: 'POST',
@@ -1358,14 +1341,17 @@
         last_read_at:     new Date().toISOString(),
       }),
     })
-      .then(function () {
-        _bkSaving = false;
+      .then(function (rep) {
+        if (!rep.ok) throw new Error('HTTP ' + rep.status);
         // Mettre à jour le cache local
+        book['read_' + u.role] = position;
+        if (!_bkCurrentBook || _bkCurrentBook.id !== book.id) { suite(); return; }
         _bkReads[u.role] = Object.assign(_bkReads[u.role] || {}, {
           current_position: position,
           percent_read:     pct,
         });
         _bkRenderProgressBar();
+        if (suite()) return;
 
         // Flamme : lecture = activité flamme (1x/jour max géré côté yamFlameActivity)
         if (pct > 0 && typeof window.yamFlameActivity === 'function') {
@@ -1373,8 +1359,8 @@
         }
 
         // Si terminé : toast + flamme
-        if (pct >= 100) {
-          showToast('🎉 Livre terminé ! La flamme brûle fort 🔥', 'success', 4000);
+        if (pct >= 100 && avant < 100) {
+          showToast('Livre terminé', 'success', 4000);
           haptic('success');
           if (typeof window.yamFlameActivity === 'function') {
             window.yamFlameActivity('book_done');
@@ -1382,7 +1368,7 @@
           sb2Patch(BK_LIBRARY_TBL, 'id=eq.' + book.id, { status: 'done' }).catch(function () {});
         }
       })
-      .catch(function () { _bkSaving = false; });
+      .catch(function () { suite(); });
   }
 
 
@@ -1404,19 +1390,8 @@
         if (existing && existing.created_by !== u.role) {
           var sessionBook = _bkLibrary.find(function(b){ return b.id === existing.book_id; });
           var bookTitle = sessionBook ? '"' + sessionBook.title + '"' : 'un autre livre';
-          var old = document.getElementById('bkJoinToast'); if (old) old.remove();
-          var t = document.createElement('div');
-          t.id = 'bkJoinToast';
-          t.style.cssText = 'position:fixed;bottom:90px;left:16px;width:calc(100vw - 32px);max-width:480px;' +
-            'box-sizing:border-box;z-index:9999;background:var(--accent);color:#fff;border-radius:14px;' +
-            'padding:12px 16px;font-size:13px;font-weight:700;font-family:DM Sans,sans-serif;' +
-            'display:flex;align-items:center;gap:10px;box-shadow:0 4px 20px rgba(0,0,0,.3);';
-          t.innerHTML = '<span style="flex:1;min-width:0;">📡 <strong>' + escHtml(partnerName) + '</strong> est déjà en session sur ' + escHtml(bookTitle) + ' — rejoins-la !</span>' +
-            '<button style="flex-shrink:0;padding:5px 10px;border-radius:20px;background:rgba(255,255,255,.2);' +
-            'color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">✕</button>';
-          document.body.appendChild(t);
-          var timer = setTimeout(function(){ t.remove(); }, 4000);
-          t.querySelector('button').onclick = function(){ clearTimeout(timer); t.remove(); };
+          if (existing.book_id === book.id) _bkInvite(book, existing);
+          else showToast(partnerName + ' lit déjà ' + bookTitle, '', 4000);
           return;
         }
 
@@ -1440,7 +1415,7 @@
 
         _bkShowSyncBanner(book, partnerName, true);
         _bkSubscribeSyncRT(book, u);
-        showToast('📡 Session lancée — en attente de ' + partnerName, 'success', 3000);
+        showToast('En attente de ' + partnerName, 'success', 3000);
         haptic('success');
       }).catch(function() {
         _bkSyncActive = true; _bkIsHost = true;
@@ -1463,9 +1438,9 @@
     _bkShowSyncBanner(book, partnerName, resumingAsHost);
     _bkSubscribeSyncRT(book, u);
     if (resumingAsHost) {
-      showToast('📡 Session sync reprise — en attente de ' + partnerName, 'success', 3000);
+      showToast('Lecture reprise, en attente de ' + partnerName, 'success', 3000);
     } else {
-      showToast('📡 Rejoint la session de ' + partnerName, 'success', 2500);
+      showToast('Tu suis ' + partnerName, 'success', 2500);
     }
     haptic('success');
 
@@ -1510,8 +1485,9 @@
         var left = payload.leftPresences || [];
         if (left.some(function(p){ return p.role === partnerRole; })) {
           _bkUpdateSyncBannerStatus(false);
-          if (!_bkIsHost) {
-            showToast('📖 ' + partnerName + ' a quitté la session', '', 3000);
+          if (_bkIsHost) showToast(partnerName + ' a quitté la lecture', '', 3000);
+          else {
+            showToast(partnerName + ' a quitté la lecture', '', 3000);
             _bkStopSyncSession();
           }
         }
@@ -1545,7 +1521,7 @@
         filter: 'couple_id=eq.' + u.couple_id,
       }, function() {
         if (!_bkIsHost) {
-          showToast('📖 ' + partnerName + ' a terminé la session', '', 3000);
+          showToast(partnerName + ' a terminé la lecture', '', 3000);
           _bkStopSyncSession();
         }
       })
@@ -1593,7 +1569,7 @@
       '<span id="bkSyncDot" style="width:7px;height:7px;border-radius:50%;flex-shrink:0;' +
       'background:var(--muted);transition:background .3s;"></span>' +
       '<span id="bkSyncLabel" style="flex:1;">' +
-        escHtml(isHost ? '📡 En attente de ' + partnerName + '…' : '📡 Connexion…') +
+        escHtml(isHost ? 'En attente de ' + partnerName + '…' : 'Connexion…') +
       '</span>' +
       '<button id="bkSyncStopBtn" style="padding:2px 8px;border-radius:12px;border:1px solid var(--border);' +
       'background:none;color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;' +
@@ -1630,11 +1606,11 @@
     if (online) {
       dot.style.background = '#22c55e';
       dot.style.animation  = 'cwLiveDot 1.6s ease-in-out infinite';
-      label.textContent    = '📡 En sync avec ' + partnerName + (isHost ? ' · vous guidez' : ' · vous suivez');
+      label.textContent    = 'Avec ' + partnerName + (isHost ? ' · tu guides' : ' · tu suis');
     } else {
       dot.style.background = 'var(--muted)'; // gris
       dot.style.animation  = 'none';
-      label.textContent    = '⚠️ ' + partnerName + ' hors ligne';
+      label.textContent    = isHost ? 'En attente de ' + partnerName + '…' : partnerName + ' est hors ligne';
     }
   }
 
@@ -1667,7 +1643,7 @@
 
     var reader = document.getElementById('bkReader');
     if (reader && reader.classList.contains('bk-reader-visible') && _bkCurrentBook) {
-      showToast('Session sync terminée', '', 2000);
+      showToast('Lecture à deux terminée', '', 2000);
     }
     // Éteindre la pill nav quand on quitte la session
     _bkSetLobbyNav(false);
@@ -1698,37 +1674,24 @@
       var session = rows[0];
       if (session.created_by === u.role) return;
       if (_bkSyncActive) return; // double check
-      var partnerName = yamGetDisplayName(u.role === 'girl' ? 'boy' : 'girl');
-
-      var toastEl = document.getElementById('bkJoinToast');
-      if (toastEl) toastEl.remove();
-      var toast = document.createElement('div');
-      toast.id = 'bkJoinToast';
-      toast.style.cssText = 'position:fixed;bottom:90px;left:16px;' +
-        'width:calc(100vw - 32px);max-width:480px;box-sizing:border-box;' +
-        'z-index:9999;background:var(--accent);color:#fff;border-radius:14px;' +
-        'padding:12px 16px;font-size:13px;font-weight:700;font-family:DM Sans,sans-serif;' +
-        'display:flex;align-items:center;justify-content:space-between;gap:10px;' +
-        'box-shadow:0 4px 20px rgba(0,0,0,.3);';
-      toast.innerHTML =
-        '<span style="font-size:13px;flex:1;">📡 <strong>' + escHtml(partnerName) + '</strong> lit en sync — rejoindre ?</span>' +
-        '<div style="display:flex;gap:8px;flex-shrink:0;">' +
-          '<button id="bkJoinYes" style="padding:5px 16px;border-radius:20px;background:#fff;' +
-          'color:var(--accent);font-size:12px;font-weight:800;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">Oui</button>' +
-          '<button id="bkJoinNo" style="padding:5px 10px;border-radius:20px;background:rgba(255,255,255,.2);' +
-          'color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">Non</button>' +
-        '</div>';
-      document.body.appendChild(toast);
-
-      var timer = setTimeout(function(){ toast.remove(); }, 8000);
-      document.getElementById('bkJoinYes').onclick = function() {
-        clearTimeout(timer); toast.remove();
-        if (!_bkSyncActive) _bkJoinSync(book, session);
-      };
-      document.getElementById('bkJoinNo').onclick = function() {
-        clearTimeout(timer); toast.remove();
-      };
+      _bkInvite(book, session);
     }).catch(function(){});
+  }
+  function _bkInvite(book, session) {   /* « rejoindre ? » : à l'ouverture du livre, ou en pleine lecture quand l'autre lance la lecture à deux */
+    var u = yamGetUser(); if (!u || _bkSyncActive) return;
+    var old = document.getElementById('bkJoinToast'); if (old) old.remove();
+    var bt = 'min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;border:none;font:700 13px DM Sans,sans-serif;cursor:pointer;';
+    var t = document.createElement('div');
+    t.id = 'bkJoinToast';
+    t.style.cssText = 'position:fixed;bottom:calc(var(--safe-bottom,0px) + 100px);left:16px;right:16px;max-width:480px;margin:0 auto;box-sizing:border-box;z-index:9999;' +
+      'background:var(--s1);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:8px 8px 8px 16px;font:600 13px DM Sans,sans-serif;display:flex;align-items:center;gap:6px;box-shadow:0 6px 24px rgba(0,0,0,.25);';
+    t.innerHTML = '<span style="flex:1;min-width:0;">' + escHtml(yamGetDisplayName(u.role === 'girl' ? 'boy' : 'girl')) + ' lit ce livre</span>' +
+      '<button type="button" id="bkJoinNo" style="' + bt + 'background:none;color:var(--muted);">Non</button>' +
+      '<button type="button" id="bkJoinYes" style="' + bt + 'background:var(--accent);color:#fff;">Rejoindre</button>';
+    document.body.appendChild(t);
+    var timer = setTimeout(function () { t.remove(); }, 12000);
+    document.getElementById('bkJoinYes').onclick = function () { clearTimeout(timer); t.remove(); if (!_bkSyncActive && _bkCurrentBook && _bkCurrentBook.id === book.id) _bkJoinSync(book, session); };
+    document.getElementById('bkJoinNo').onclick = function () { clearTimeout(timer); t.remove(); };
   }
 
 
