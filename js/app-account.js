@@ -232,47 +232,14 @@ function _v2AfterLogin(result, msgId){
     return;
   }
 
-  window.yamLog('[YAM DEBUG] connexion OK - appel v2HideLogin');
-  window.v2HideLogin();
-
-  // Bloquer v2ShowLogin pendant 2s
-  var _realV2ShowLogin = window.v2ShowLogin;
-  window.v2ShowLogin = function(){
-    window.yamLog('[YAM DEBUG] v2ShowLogin BLOQUÉ (init post-login)', new Error().stack);
-  };
-  setTimeout(function(){
-    window.yamLog('[YAM DEBUG] v2ShowLogin restauré');
-    window.v2ShowLogin = _realV2ShowLogin;
-  }, 2000);
-
+  // Connecté : l'appli se rouvre, comme quand on la relance déjà connecté (chemin toujours propre sur iPhone). Continuer dans la même page
+  // décalait la photo de 59 px pendant tout le chargement. La carte descend et le clavier se ferme d'abord ; la session est déjà enregistrée.
   var u = yamGetUser ? yamGetUser() : null;
-  window.yamLog('[YAM DEBUG] v2GetUser=', u ? u.pseudo+'/'+u.role : 'NULL');
-  if(u){
-    localStorage.setItem('jayana_profile', u.role);
-    window.yamLog('[YAM DEBUG] appel setProfile avec', u.role);
-    if(window.setProfile) window.setProfile(u.role);
-    if(window.loadCoupleConfig) window.loadCoupleConfig();
-  }
-
-  document.body.style.pointerEvents = 'none';
-  window.scrollTo({ top: 0, behavior: 'instant' });
-
-  setTimeout(function(){
-    document.body.style.pointerEvents = '';
-    window.yamLog('[YAM DEBUG] yamSwitchTab home');
-    if(window.yamSwitchTab){
-      window.yamSwitchTab('home');
-    } else {
-      var homeBtn = document.getElementById('navHome');
-      if(homeBtn) homeBtn.click();
-    }
-    // Flamme — première connexion du jour
-    if(typeof window.yamFlameActivity==='function') window.yamFlameActivity('first_login');
-    // Push notifications — demande permission si première fois
-    setTimeout(function(){ if(typeof window.yamRegisterPush==='function') window.yamRegisterPush(); }, 1500);
-    // ✅ #38 — Relancer tous les polls après reconnexion
-    document.dispatchEvent(new CustomEvent('yam:session_ready'));
-  }, 350);
+  if(u) localStorage.setItem('jayana_profile', u.role);
+  try { sessionStorage.setItem('yam_apres_connexion', '1'); } catch(e) {}
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  document.documentElement.classList.add('ouv-part');
+  setTimeout(function(){ location.reload(); }, 450);
 }
 
 
@@ -508,6 +475,13 @@ document.addEventListener('DOMContentLoaded', function(){
   if(u){
     window.yamLog('[YAM DEBUG] DOMContentLoaded - session active, appel v2HideLogin');
     window.v2HideLogin();
+    // Juste après une connexion : notifications (demande de permission si première fois)
+    try {
+      if(sessionStorage.getItem('yam_apres_connexion')){
+        sessionStorage.removeItem('yam_apres_connexion');
+        setTimeout(function(){ if(typeof window.yamRegisterPush==='function') window.yamRegisterPush(); }, 6000);
+      }
+    } catch(e) {}
   } else {
     window.yamLog('[YAM DEBUG] DOMContentLoaded - pas de session, on attend le splash');
     window.v2SelectRole('girl');

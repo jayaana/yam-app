@@ -31,8 +31,8 @@ html:not(.ouv-img) .ouv-nei,html:not(.ouv-img) .ouv-bas{opacity:0}   /* tout arr
 @keyframes ouv-fu{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:.9}100%{opacity:0;transform:translate(70%,-330%) scale(2.1)}}
 .ouv-nei{position:absolute;inset:100px 0 0}
 .ouv-nei b{position:absolute;top:-14px;border-radius:50%;background:#fff;animation:ouv-nei linear infinite}
-@keyframes ouv-nei{to{transform:translate(34px,105vh)}}
-.ouv-bas{position:absolute;left:0;right:0;bottom:calc(60px + max(env(safe-area-inset-bottom,0px) + 40px,74px));height:52px;display:flex;align-items:center;justify-content:center}
+@keyframes ouv-nei{88%{transform:translate(29px,calc(var(--ouv-vh,100vh)*.85))}96%,to{transform:translate(31px,calc(var(--ouv-vh,100vh)*.9)) scale(0)}}   /* fond avant 793 px : plus bas, l'iPhone peut couper net pendant un instant (flocons, ombre du bouton) */
+.ouv-bas{position:absolute;left:0;right:0;bottom:calc(60px + max(env(safe-area-inset-bottom,0px) + 58px,92px));height:52px;display:flex;align-items:center;justify-content:center}
 .ouv-barre{width:270px;height:24px;padding:4px;box-sizing:border-box;border-radius:14px;background:#fff;box-shadow:0 4px 0 #e3b9b0,0 8px 16px rgba(150,70,60,.2)}
 .ouv-piste{height:100%;border-radius:10px;overflow:hidden;background:#fbdfe0}
 #yamOuvPlein{height:100%;border-radius:10px;background:linear-gradient(#ff9db5,#f0587f);transform:translateX(-100%)}   /* avance par transition : fluide même quand l'appli travaille */
