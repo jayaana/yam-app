@@ -772,6 +772,60 @@ function goTo(id){resetZoom();closeAllViews();document.getElementById('libraryPo
     applyTop();
   }
 
+  // ─── Fenêtre du dessus : la fermer par sa propre fonction (la plus haute d'abord). true = une fenêtre a été fermée ───
+  function _clic(sel){ return function(el){ var b = sel ? document.querySelector(sel) : el; if(b) b.click(); }; }
+  function _fn(nom){ return function(){ if(typeof window[nom] === 'function') window[nom](); }; }
+  function _sansOpen(el){ el.classList.remove('open'); }
+  var FENETRES = [
+    ['#yamConfirmSheet', _clic('#yamConfirmSheet .yam-cf-cancel')],
+    ['#canvaViewerClose', function(){ setTimeout(function(){ var b = document.getElementById('canvaViewerClose'); if(b) b.click(); }, 0); }],
+    ['#dmReactPickerModal.open', _fn('closeDmReactPicker')],
+    ['.dm-ctx-overlay-blur', _clic()],
+    ['#dmPhotoViewer', _clic('#dmPhotoViewerClose')],
+    ['#dmVideoViewer', _clic('#dmVideoViewerClose')],
+    ['#memoNoteEditModal.open', _fn('closeMemoNoteEdit')], ['#memoTodoEditModal.open', _fn('closeMemoTodoEdit')],
+    ['#petitsMotsEditor.open', _fn('closePetitsMotsEditor')], ['#livreEditModal.open', _fn('livresCloseEdit')],
+    ['#souvenirModal.open', _fn('closeSouvenirModal')], ['#histoireItemModal.open', _fn('histoireCloseItemModal')],
+    ['#activiteModal.open', _fn('closeActiviteModal')], ['#slotEditModal.open', _fn('slotCloseEdit')],
+    ['#slotViewModal.open', _fn('slotCloseView')], ['#memoNoteViewModal.open', _fn('closeMemoNoteView')],
+    ['#memoTodoViewModal.open', _fn('closeMemoTodoView')], ['#petitsMotsGestionModal.open', _fn('closePetitsMotsGestion')],
+    ['#elleLuiInfoModal.open', _clic()],
+    ['#souvenirGestionOverlay.open', _fn('nousCloseSouvenirGestion')], ['#activiteGestionOverlay.open', _fn('nousCloseActiviteGestion')],
+    ['#histoireGestionOverlay.open', _fn('histoireCloseGestion')], ['#livresGestionOverlay.open', _fn('livresCloseGestion')],
+    ['#histoireChapterModal', _fn('histoireCloseChapterModal')],
+    ['#moodPicker.open', _fn('closeMoodPicker')],
+    ['#diaryConfirmSheet', _clic('#diaryConfirmCancel')],
+    ['body > [role="dialog"][aria-modal="true"]:not([id])', _clic()],   // image du Journal en grand
+    ['#prankMsgModal.show', _fn('closePrankMsg')], ['#prankMenu.show', _fn('closePrankMenu')],
+    ['#eventsModal', _fn('closeEventsModal')],
+    ['#descEditModal.open', function(){ if(typeof descEditClose === 'function') descEditClose(); }],
+    ['#stgBugOverlay.open', _clic()],
+    ['#rappelSheet.open', _fn('closeRappelSheet')],
+    ['#sgEditModal.open', _fn('closeSgEditModal')], ['#sgModal.open', _fn('closeSgModal')],
+    ['#sgAuthModal.open', _fn('closeSgAuth')], ['#sgManageModal.open', _fn('closeSgManageModal')],
+    ['#wheelOverlay', _fn('closeWheelModal')], ['#cwOv', _fn('closeCowatchModal')],
+    ['#searchOverlay.open', function(){ if(typeof closeSearch === 'function') closeSearch(); }],
+    ['#skyjoAuthModal', _fn('skyjoAuthClose')],
+    ['#profilePopup.open', _sansOpen]
+  ];
+  window._yamFermerFenetre = function(){
+    for(var i = 0; i < FENETRES.length; i++){
+      var el = document.querySelector(FENETRES[i][0]);
+      if(!el || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      var ae = document.activeElement;
+      if(ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && el.contains(ae)) ae.blur();
+      try { FENETRES[i][1](el); } catch(e) {}
+      return true;
+    }
+    return false;
+  };
+  // Échap au clavier : la fenêtre du dessus (sauf champs de recherche de Regarder ensemble, qui ont leur propre Échap)
+  window.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape' || e.isComposing) return;
+    if(e.target.closest && e.target.closest('#cwOv input')) return;
+    if(window._yamFermerFenetre()) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
   // ─── popstate : intercepte TOUT retour navigateur ─────────────────────────
   // Après chaque retour, on repousse immédiatement la sentinelle →
   // il n'y a JAMAIS d'état "en avant" dans l'historique du navigateur.
@@ -781,6 +835,12 @@ function goTo(id){resetZoom();closeAllViews();document.getElementById('libraryPo
     // Repousser la sentinelle immédiatement — bloque tout retour navigateur
     history.pushState({ jy:'sentinel' }, '');
 
+    // Une fenêtre est ouverte : le retour ne ferme qu'elle
+    if(window._yamFermerFenetre()){
+      setTimeout(function(){ _busy = false; }, 400);
+      return;
+    }
+
     // Paramètres ouverts : le retour téléphone / glissement ferme d'abord la sous-page, puis les Paramètres
     // (avant : il fermait le chat ou le jeu caché dessous, et les Paramètres restaient affichés)
     if(document.body.classList.contains('settings-open')){
@@ -788,6 +848,23 @@ function goTo(id){resetZoom();closeAllViews();document.getElementById('libraryPo
       var _subBack = _sub && _sub.querySelector('.stg-back');
       if(_subBack) _subBack.click();
       else if(window.closeAccountModal) window.closeAccountModal();
+      setTimeout(function(){ _busy = false; }, 400);
+      return;
+    }
+
+    // Maison, Journal, Nouveautés : même effet que le bouton Retour de l'écran
+    var _piece = window._yamRetourPiece && window._yamRetourPiece();
+    if(_piece){
+      _piece.click();
+      setTimeout(function(){ _busy = false; }, 400);
+      return;
+    }
+
+    // Lire ensemble : le livre, puis la bibliothèque
+    var _bk = document.getElementById('bookView');
+    if(_bk && _bk.classList.contains('active')){
+      var _lit = document.querySelector('#bkReader.bk-reader-visible') && document.getElementById('bkBackBtn');
+      if(_lit) _lit.click(); else if(window.bkClose) window.bkClose();
       setTimeout(function(){ _busy = false; }, 400);
       return;
     }
@@ -1167,6 +1244,7 @@ setTimeout(function(){
     if(!_sActive) return;
     _sActive = false;
     if(_animating) return;
+    if(e._yamReponse) return;   // bulle glissée : répondre (app-messages.js)
 
     var hp = document.getElementById('hiddenPage');
     if(!hp || !hp.classList.contains('active')) return;
@@ -1298,11 +1376,12 @@ setTimeout(function(){
     var r = el.getBoundingClientRect(), p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!p && (p === el || el.contains(p));
   }
-  function cible(){
+  window._yamRetourPiece = function(){ return cible(true); };   // retour du téléphone : le salon et la cuisine compris
+  function cible(retour){
     var h = document.documentElement, ids = [];
     if(h.hasAttribute('data-yam-maison')){
       var pg = document.getElementById('mzPage');
-      if(vis(document.getElementById('mzlBack'))) return null;   // salon et cuisine : retour par le bouton seulement
+      if(vis(document.getElementById('mzlBack'))) return retour && libre(document.getElementById('mzlBack')) ? document.getElementById('mzlBack') : null;   // salon et cuisine : retour par le bouton seulement
       ids = [pg && pg.classList.contains('ti') ? '#mzTiroir .mz-back2' : '', pg && pg.classList.contains('ti') ? '#mzTiroirX' : '', '#mzBack'];
     } else if(h.hasAttribute('data-yam-journal')){
       ids = ['#diaryEditorBack', '#diaryReadBack', '#diaryHeaderBack', '#nvBack'];

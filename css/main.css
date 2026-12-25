@@ -1618,6 +1618,10 @@ body.light .section-label { color: var(--muted); }
 }
 .nav-item:hover { color: var(--text); transform: translateY(-2px); }
 .nav-item svg { flex-shrink: 0; }
+/* Toute la hauteur de la barre répond, zone sous l'icône comprise ; l'icône ne bouge pas (la marge basse est compensée) */
+.bottom-nav .nav-item { align-self: stretch; justify-content: center; box-sizing: border-box; padding-bottom: 32px; margin-bottom: -32px; transform-origin: 50% 32px; }
+.bottom-nav :is(#navNousBadge, #lockUnreadBadge) { margin-top: 11px; }   /* pastilles à leur place d'avant */
+html.yam-clavier .bottom-nav { visibility: hidden; }   /* clavier ouvert (app-ios-touch.js 3b) */
 #lockNavBtn { color: #a78bfa; position: relative; }
 #lockNavBtn:hover { color: #c4b5fd; }
 body.light #lockNavBtn { color: #7c3aed; }

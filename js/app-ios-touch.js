@@ -253,6 +253,81 @@
     }, BLUR_DELAY);
   });
 
+  // ═══════════════════════════════════
+  // 3b. FEUILLES AU-DESSUS DU CLAVIER
+  //
+  // Clavier ouvert : la feuille est posée sur le haut du clavier (réserve en bas du fond), jamais plus haute que
+  // la partie visible, et le champ est amené dans la vue. Pages plein écran : on ne défile que si le champ est caché.
+  // Le chat (hiddenPage) et la connexion ont leur propre réglage.
+  // ═══════════════════════════════════
+
+  var FEUILLES = '.nous-modal-overlay.open, .stg-bug-overlay.open, #descEditModal, #searchOverlay, #sgModal, #sgEditModal, #eventsModal';
+  var _leve = null, _kbRaf = 0, _kbVue = null;
+
+  function _poser(el, prop, v) {
+    if (!_leve.avant.some(function (a) { return a[0] === el && a[1] === prop; })) _leve.avant.push([el, prop, el.style[prop]]);
+    el.style[prop] = v;
+  }
+  function _reposer() {
+    if (!_leve) return;
+    _leve.avant.forEach(function (a) { a[0].style[a[1]] = a[2]; });
+    _leve = null;
+  }
+  function _defileur(el) {
+    for (var n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+    }
+    return null;
+  }
+  function _montrerChamp(f, haut, bas) {
+    var r = f.getBoundingClientRect(), d = _defileur(f);
+    if (!d) return;
+    if (r.bottom > bas - 12) d.scrollTop += Math.min(r.bottom - bas + 12, Math.max(0, r.top - haut - 12));
+    else if (r.top < haut + 12) d.scrollTop -= haut + 12 - r.top;
+  }
+  function _suivreClavier() {
+    var vv = window.visualViewport, f = document.activeElement;
+    if (!vv) return;
+    var ouvert = isInput(f) && vv.scale < 1.02 && window.innerHeight - vv.height > 120 && !f.closest('#yamOuv');
+    document.documentElement.classList.toggle('yam-clavier', ouvert);
+    var fond = ouvert ? (f.closest(FEUILLES) || f.closest('#rappelSheet') || (f.closest('#hiddenPage') ? null : _defileur(f))) : null;
+    if (_leve && _leve.fond !== fond) _reposer();
+    if (!fond) return;
+    if (!_leve) _leve = { fond: fond, avant: [] };
+    var haut = vv.offsetTop, bas = haut + vv.height, r = fond.getBoundingClientRect(), cache = Math.max(0, Math.round(r.bottom - bas));
+    if (fond.id === 'rappelSheet') {
+      _poser(fond, 'height', Math.round(bas - r.top) + 'px');
+      _poser(fond, 'paddingBottom', '12px');
+      return;
+    }
+    if (!fond.matches(FEUILLES)) {   // page plein écran : de la place en bas pour pouvoir défiler jusqu'au champ
+      if (_kbVue === f) return;      // une fois par champ, pour ne pas gêner le défilement à la main
+      _kbVue = f;
+      if (cache) _poser(fond, 'paddingBottom', cache + 24 + 'px');
+      setTimeout(function () { if (document.activeElement === f) _montrerChamp(f, vv.offsetTop, vv.offsetTop + vv.height); }, 60);
+      return;
+    }
+    var feuille = fond.firstElementChild;
+    if (!feuille) return;
+    _poser(fond, 'paddingBottom', cache + 'px');
+    _poser(fond, 'paddingTop', Math.round(haut) + 'px');
+    if (!_leve.max) {
+      var cs = getComputedStyle(feuille);
+      _leve.max = parseFloat(cs.maxHeight) || 9999;
+      if (cs.overflowY === 'visible') _poser(feuille, 'overflowY', 'auto');
+      if (feuille.classList.contains('nous-modal-sheet') && parseFloat(cs.paddingBottom) > 40) _poser(feuille, 'paddingBottom', '16px');
+    }
+    _poser(feuille, 'maxHeight', Math.round(Math.min(_leve.max, vv.height - 8)) + 'px');
+    if (_kbVue !== f) { _kbVue = f; setTimeout(function () { if (document.activeElement === f) _montrerChamp(f, vv.offsetTop, vv.offsetTop + vv.height); }, 60); }
+  }
+  function _planClavier() { cancelAnimationFrame(_kbRaf); _kbRaf = requestAnimationFrame(_suivreClavier); }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', function () { _kbVue = null; _planClavier(); });
+    window.visualViewport.addEventListener('scroll', _planClavier);
+    document.addEventListener('focusin', function () { _kbVue = null; _planClavier(); setTimeout(_planClavier, 400); });
+    document.addEventListener('focusout', function () { setTimeout(_planClavier, BLUR_DELAY); });
+  }
+
   window._yamKeyboardUpdate = function () {};
   window._dmUpdateVP        = function () {};
   window._positionLockPopup = function () {};

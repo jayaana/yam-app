@@ -245,6 +245,9 @@ html body #hiddenPage .dm-msg-wrap[data-time]::after, html body #hiddenPage .dm-
   font: 500 10px/1 var(--gu-font-text); color: var(--dm-ink); opacity: calc(var(--dm-swipe-o) * .8); white-space: nowrap; pointer-events: none;
 }
 html body #hiddenPage .dm-video-wrap { position: relative; }
+/* Glisser une bulle vers la droite : flèche « répondre » à gauche de la bulle */
+.dm-rep-fleche { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 10px; color: var(--dm-ink); line-height: 0; opacity: 0; pointer-events: none; }
+html body #hiddenPage :is(.dm-bubble, .dm-photo-inner, .dm-video-inner):has(> .dm-rep-fleche) { position: relative; overflow: visible; }
 
 /* Chat : pas de mini-lecteur musique (ses gestes plier/déplier gênent le retour par glissement et l'heure des messages).
    La musique continue de jouer ; le mini-lecteur revient en quittant Messages. */

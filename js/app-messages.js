@@ -403,14 +403,38 @@
   }
 
   /* Glisser vers la GAUCHE sur la zone des messages : tous les messages se décalent et révèlent leur heure à droite ;
-     au relâchement ils reviennent. Variables CSS --dm-swipe (px) et --dm-swipe-o (0..1) sur #dmMessages. */
+     au relâchement ils reviennent. Variables CSS --dm-swipe (px) et --dm-swipe-o (0..1) sur #dmMessages.
+     Glisser une bulle vers la DROITE : répondre à ce message (à côté des bulles, le geste ferme toujours la messagerie). */
   var _dmSwipeInit = false;
   function _dmInitSwipeTime(){
     if(_dmSwipeInit) return;
     var box = $('dmMessages');
     if(!box) return;
     _dmSwipeInit = true;
-    var MAX = 56, sx = 0, sy = 0, mode = 0; // mode : 0 en attente, 1 horizontal, 2 vertical/ignoré
+    var MAX = 56, sx = 0, sy = 0, mode = 0; // mode : 0 en attente, 1 heure (gauche), 2 vertical/ignoré, 3 répondre (droite)
+    var SEUIL = 48, rep = null, bulle = null, tire = 0, fleche = null;
+    function messageDe(t){
+      bulle = t && t.closest && t.closest('.dm-bubble:not(.deleted), .dm-photo-inner, .dm-video-inner');
+      var w = bulle && bulle.closest('[data-id]');
+      return w ? cache.find(function(m){ return String(m.id) === w.dataset.id && w.dataset.id.indexOf('tmp_') !== 0 && !m.deleted; }) : null;
+    }
+    function tirer(px){
+      tire = px;
+      var w = bulle.closest('[data-id]');
+      w.style.transition = 'none'; w.style.transform = 'translateX(' + px + 'px)';
+      if(!fleche){
+        fleche = document.createElement('div'); fleche.className = 'dm-rep-fleche';
+        fleche.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
+        bulle.appendChild(fleche);
+      }
+      fleche.style.opacity = String(Math.min(1, px / SEUIL));
+    }
+    function lacher(){
+      var w = bulle && bulle.closest('[data-id]');
+      if(w){ w.style.transition = ''; w.style.transform = ''; }
+      if(fleche){ fleche.remove(); fleche = null; }
+      rep = bulle = null; tire = 0;
+    }
     function setSwipe(px){
       box.style.setProperty('--dm-swipe', px + 'px');
       box.style.setProperty('--dm-swipe-o', String(Math.min(1, px / 30)));
@@ -428,11 +452,19 @@
         if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         mode = (Math.abs(dx) > Math.abs(dy) * 1.2 && dx < 0) ? 1 : 2;
         if(mode === 1) box.classList.add('dm-swiping');
+        else if(dx > Math.abs(dy) * 1.2 && sx > 30 && (rep = messageDe(e.target))) mode = 3;
       }
+      if(mode === 3) tirer(Math.max(0, Math.min(72, dx * 0.7)));
       if(mode === 1) setSwipe(Math.max(0, Math.min(MAX, -dx * 0.6)));
     }, { passive: true });
-    function endSwipe(){
+    function endSwipe(e){
       if(mode === 1){ box.classList.remove('dm-swiping'); setSwipe(0); }
+      if(mode === 3){
+        e._yamReponse = true;   // app-nav.js 12b : ce glissement ne ferme pas la messagerie
+        var m = (e.type === 'touchend' && tire >= SEUIL) ? rep : null;
+        lacher();
+        if(m){ if(typeof haptic === 'function') haptic('light'); startReply(m); }
+      }
       mode = 0;
     }
     box.addEventListener('touchend', endSwipe, { passive: true });
