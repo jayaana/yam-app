@@ -31,7 +31,7 @@
       });
       return;
     }
-    if(c) return;
+    if(c || h.classList.contains('ouv-ma')) return;   // derrière l'écran de chargement de la maison : pas de voile, il changeait la couleur de la zone de l'heure
     var dark = h.getAttribute('data-theme') === 'dark';
     // Zone sûre iOS : seule la couleur de fond de <html> la peint (un élément fixe ne la couvre pas) -> on la force le temps du voile
     window._yamCoverPrevBg = h.style.getPropertyValue('background-color') || null;

@@ -58,6 +58,10 @@ html[data-theme="dark"] .ouv-fu{background:radial-gradient(circle,rgba(165,158,1
 #yamOuvPat{display:none}
 html.ouv-ma #yamOuv{background:#fce4dd}html.ouv-ma[data-theme="dark"] #yamOuv{background:#755651}
 html.ouv-ma .ouv-vie,html.ouv-ma .ouv-nei{display:none}
+/* page décalée par l'iPhone (--ouv-dy, js/app-ouverture.js) : photo remontée ; la zone de l'heure n'a alors que la couleur unie de html, le haut de la photo en sort en fondu */
+html.ouv-ma #yamOuv{top:calc(-100px - var(--ouv-dy,0px))}
+html.ouv-ma[data-ouv][data-ouv][data-ouv]:not(.ouv-sort){background-position:50% calc(min(0px,(var(--ouv-vh,100vh) - 100vw*2.16667)*.3) - var(--ouv-dy,0px))!important}
+html.ouv-ma #yamOuv::after{content:'';position:absolute;left:0;right:0;top:0;height:calc(100px + var(--ouv-dy,0px)*2.6);background:var(--ouv-h);-webkit-mask-image:linear-gradient(#000 calc(100px + var(--ouv-dy,0px)*1.1),transparent);mask-image:linear-gradient(#000 calc(100px + var(--ouv-dy,0px)*1.1),transparent)}
 html.ouv-ma[data-ouv][data-ouv][data-ouv]:not(.ouv-sort){--ouv-h:#fce4dd;background-image:url(../assets/maison-chargement/piece-jour.webp)!important}
 html.ouv-ma[data-ouv][data-ouv][data-ouv][data-theme="dark"]:not(.ouv-sort){--ouv-h:#755651;background-image:url(../assets/maison-chargement/piece-nuit.webp)!important}
 html.ouv-ma .ouv-bas{transform:translateY(24px)}

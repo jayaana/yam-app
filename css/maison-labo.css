@@ -2,6 +2,7 @@
 .mzl-page{position:fixed;inset:0;z-index:9500;padding-top:var(--mzl-top,54px);display:none;flex-direction:column;background:#ffeaf0;color:#5a2a35;font-family:'Fredoka',system-ui,sans-serif}
 .mzl-page{--mzl-wall:#ffd3d0;--mzl-floor:#f5a9a3;background:var(--mzl-wall)}
 .mzl-page.active{display:flex}
+.mzl-page::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--yam-safe-px,0px) + 130px);z-index:1;pointer-events:none;background:var(--mzl-haut);--d:var(--yam-safe-px,0px);--f:linear-gradient(#000 calc(var(--d) + 4px),rgba(0,0,0,.86) calc(var(--d) + 26px),rgba(0,0,0,.5) calc(var(--d) + 62px),rgba(0,0,0,.16) calc(var(--d) + 98px),transparent);-webkit-mask-image:var(--f);mask-image:var(--f)}   /* le dessin du mur sort en douceur de la couleur unie de la zone de l'heure */
 html[data-yam-int][data-yam-int][data-yam-tab],html[data-yam-int][data-yam-int][data-yam-tab][data-theme]{background:var(--mzl-haut)!important}   /* intérieur : le mur remplit tout le haut, zone sûre comprise (demande utilisateur, 25 déc) ; couleur calculée par haut(), js/app-maison-labo.js */
 .mzl-top{position:relative;z-index:2}
 .mzl-view{z-index:0}

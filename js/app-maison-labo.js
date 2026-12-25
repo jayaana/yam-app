@@ -31,7 +31,7 @@
     page.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });   /* pages du Labo non défilables */
     window.addEventListener('resize', fit);
   }
-  /* zone sûre du haut (peinte par <html>) : la couleur du mur de la pièce, assombrie comme lui la nuit */
+  /* L'iPhone n'y accepte qu'une couleur UNIE, jamais le dessin (mesuré) : le mur en sort en fondu, .mzl-page::before. Zone sûre du haut (peinte par <html>) : la couleur du mur de la pièce, assombrie comme lui la nuit */
   function haut() {
     var h = document.documentElement, on = !!page && page.classList.contains('active'); h.toggleAttribute('data-yam-int', on); if (!on) return;
     var cui = view === 'cuisine', m = cui ? $('kMur') : null, c = m ? m.getAttribute('fill') : getComputedStyle(page).getPropertyValue('--sl-mur').trim(), n = page.classList.contains('cui-sombre') || h.getAttribute('data-theme') === 'dark';

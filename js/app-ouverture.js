@@ -29,13 +29,20 @@
       suite = setTimeout(sortir, 400);   /* la barre finit d'abord */
     }, 80);
   }
+  /* iPhone, appli installée : la page peut commencer 59 px SOUS le haut de l'écran (fenêtre de 793 au lieu de 852, marge du haut annoncée à 0), et changer en cours de route (parade des onglets) : la photo est remontée d'autant, --ouv-dy */
+  function decalage() {
+    if (navigator.standalone !== true) return 0;
+    var d = Math.max(screen.width, screen.height) - window.innerHeight, m = /([\d.]+)px/.exec(getComputedStyle(H).getPropertyValue('--yam-safe-px'));
+    return d >= 30 && d <= 80 && (!m || +m[1] < 10) ? d : 0;
+  }
+  function suivreDecalage() { if (!H.classList.contains('ouv-ma')) { H.style.removeProperty('--ouv-dy'); return; } var v = decalage() + 'px'; if (H.style.getPropertyValue('--ouv-dy') !== v) H.style.setProperty('--ouv-dy', v); requestAnimationFrame(suivreDecalage); }
   /* entrée dans la maison : sa propre scène (.ouv-ma), la salle de jeux de la patate. Elle arrive en fondu, la barre suit la vraie préparation, puis la maison est ouverte dessous et la photo s'efface. travail(av) : promesse ; montrer() : ouvre la page */
   function maison(travail, montrer) {
     if (etat || H.classList.contains('ouv-entre')) return;
     var nuit = H.getAttribute('data-theme') === 'dark', parti = false, t0, pat = document.getElementById('yamOuvPat');
     if (!pat) { pat = document.createElement('div'); pat.id = 'yamOuvPat'; pat.innerHTML = '<img alt=""><i></i><img alt="">'; document.getElementById('yamOuvVie').parentNode.appendChild(pat); }
     var ims = [pat.firstChild, pat.lastChild]; ims.forEach(function (m, k) { m.src = SCENE[+nuit][k]; });
-    plein.className = 'ma'; av(0); H.classList.add('ouv-ma', 'ouv-entre');   /* toute la scène est dessinée sur place, invisible ; montrée seulement une fois prête (sinon : fond uni, accueil, puis l'écran) */
+    plein.className = 'ma'; av(0); H.classList.add('ouv-ma', 'ouv-entre'); suivreDecalage();   /* toute la scène est dessinée sur place, invisible ; montrée seulement une fois prête (sinon : fond uni, accueil, puis l'écran) */
     function av(p) { plein.style.transform = 'translateX(' + (-100 + 91 * p) + '%)'; }
     function entrer() {
       if (parti) return; parti = true; t0 = Date.now();
