@@ -1342,7 +1342,7 @@
     ob.traverse(function (x) { if (!x.isMesh || /poil/.test(x.name)) return; var p = x.geometry.attributes.position, M = inv.clone().multiply(x.matrixWorld), n = Math.max(1, Math.floor(p.count / 240)); for (var i = 0; i < p.count; i += n) L.push(new V().fromBufferAttribute(p, i).applyMatrix4(M)); });
     return ob.userData.pts = L;
   }
-  var LEVE = { n: [-0.35, 0.35], haut: 0.15, court: 0.9, coude: [0.55, -0.8, 0], suit: 0.8, mar: [0.055, -0.02, 0], marC: [0.6, -0.8, 0], marM: 1.03 };   /* mar : marionnettes, poignet sorti du corps (il y était à moitié), coude et mou ; bras levé : seuils de hauteur, main remontée, distance épaule-main (moins = plus plié), sens du coude, part de l'avant-bras suivie par la main */
+  var LEVE = { n: [-0.35, 0.35], haut: 0, loin: 0.35, ep: 0.015, court: 0.97, coude: [1, -0.5, 0], mou: 1.02, suit: 0.8, mar: [0.055, -0.02, 0], marC: [0.6, -0.8, 0], marM: 1.03 };   /* mar : marionnettes, poignet sorti du corps (il y était à moitié), coude et mou ; bras levé : seuils de hauteur, main remontée, distance épaule-main (moins = plus plié ; 0,9 : trop plié, base du bras étranglée, REFUSÉ), loin : bras écarté quand la main approche de la tête, ep : épaule un peu sortie, sens du coude, part de l'avant-bras suivie par la main */
   var CONTACT = { yeux: 0.02, epY: [0.03, -0.09, 0.02], epB: [0.012, 0, 0], epD: [0.03, 0, 0.005], bravo: 0.075, mou: 1.06, teinte: 0.2, coude: [0.6, -0.8, 0] };   /* distance de la main à la peau, mou du bras, sens du coude */
   function corpsRayon() {   /* rayon du corps selon la hauteur et la direction, lu une fois sur le modèle */
     if (RAY) return RAY; var TH = T.THREE, m = T.root.getObjectByName('patate'); if (!m || !m.isMesh) return null;
@@ -1397,7 +1397,8 @@
       if (cl && !ey && !dn) {   /* coucou, fête : bras levé avec un vrai coude (en bas), l'avant-bras remonte vers la main ; il partait tout droit de l'épaule, arqué à l'envers */
         var Dl = W.clone().sub(A), dl = Dl.length(); lv = lisseE(LEVE.n[0], LEVE.n[1], Dl.y / dl);
         if (lv) {
-          var Wv = Dl.normalize().add(new V(0, LEVE.haut, 0)).normalize().multiplyScalar(dl * LEVE.court).add(A), f0 = W.clone().sub(B).normalize(), f1; F = F.clone().sub(W); Wv = W.clone().lerp(Wv, lv); B = B.clone().lerp(brasIK(c, A, Wv, a, m, LEVE.coude, 1), lv); W = Wv;
+          plus(new V(s * LEVE.ep, 0, 0).multiplyScalar(lv));
+          var Wv = Dl.normalize().add(new V(s * LEVE.loin * lisseE(0.4, 0.85, Dl.y), LEVE.haut, 0)).normalize().multiplyScalar(dl * LEVE.court).add(A), f0 = W.clone().sub(B).normalize(), f1; F = F.clone().sub(W); Wv = W.clone().lerp(Wv, lv); B = B.clone().lerp(brasIK(c, A, Wv, a, m, LEVE.coude, LEVE.mou), lv); W = Wv;
           f1 = W.clone().sub(B).normalize(); qy = new TH.Quaternion().setFromUnitVectors(f0, f0.clone().lerp(f1, LEVE.suit * lv).normalize()); F.applyQuaternion(qy); F.add(W);
         }
       }
