@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   if (typeof DecompressionStream === 'undefined') return;
-  var U = 'assets/patate3d/patate-v7f.glb.gz', d = window.yamP3dTot = { url: U, gz: 0 };
+  var U = 'assets/patate3d/patate-v8.glb.gz', d = window.yamP3dTot = { url: U, gz: 0 };
   d.brut = fetch(U).then(function (r) { if (!r.ok) throw new Error('modèle introuvable'); return r.arrayBuffer(); })
     .then(function (gz) { d.gz = gz.byteLength; return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
     .catch(function () { return null; });

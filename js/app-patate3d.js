@@ -1,18 +1,18 @@
 /* ============================================================
    app-patate3d.js — patate en 3D de l'Accueil (seule patate de l'Accueil, les photos n'y sont plus)
-   Chargée au démarrage : three.js + modèle (assets/patate3d/patate-v7f.glb.gz).
+   Chargée au démarrage : three.js + modèle (assets/patate3d/patate-v8.glb.gz).
    Humeur décidée par js/app-mascotte.js (window.yamP3d.humeur / joie). Bouton « 3D » : panneau de test (un bouton par clip + mesures).
    ============================================================ */
 (function () {
   'use strict';
-  var KEY = 'yam_patate3d', GLB = 'assets/patate3d/patate-v7f.glb.gz';
+  var KEY = 'yam_patate3d', GLB = 'assets/patate3d/patate-v8.glb.gz';
   var host = null, T = null, S = null, on = false, loading = false, panelOpen = false;
   var M = { gz: 0, raw: 0, tFetch: 0, tUnzip: 0, tParse: 0, tFirst: 0, fps: 0, worst: 0, frames: 0, heap: 0 };
   var btn, panel, stats, canvas, clipBox;
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures.glb.gz', hau: 'assets/patate3d/haut-v7f.glb.gz', sho: 'assets/patate3d/short-v7f-g8l.glb.gz', shoN: 'assets/patate3d/short-nu-h45.glb.gz', cqe: 'assets/patate3d/casque.glb.gz', bon: 'assets/patate3d/bonnet.glb.gz', bav: 'assets/patate3d/bavoir.glb.gz', tet: 'assets/patate3d/tetine.glb.gz', noe: 'assets/patate3d/noel-v1.glb.gz', gno: 'assets/patate3d/gants-noel-v1.glb.gz', bno: 'assets/patate3d/bonnet-noel-v1.glb.gz', cno: 'assets/patate3d/chaussures-noel-v1.glb.gz', dou: 'assets/patate3d/ourson-v1.glb.gz', del: 'assets/patate3d/elephant-v1.glb.gz', deR: 'assets/patate3d/elephant-rose-v1.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette-l1.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures-l1.glb.gz', hau: 'assets/patate3d/haut-v7f-l1.glb.gz', sho: 'assets/patate3d/short-v7f-g8l-l1.glb.gz', shoN: 'assets/patate3d/short-nu-h45-l1.glb.gz', cqe: 'assets/patate3d/casque-l1.glb.gz', bon: 'assets/patate3d/bonnet-l1.glb.gz', bav: 'assets/patate3d/bavoir-l1.glb.gz', tet: 'assets/patate3d/tetine-l1.glb.gz', noe: 'assets/patate3d/noel-v1-l1.glb.gz', gno: 'assets/patate3d/gants-noel-v1.glb.gz', bno: 'assets/patate3d/bonnet-noel-v1-l1.glb.gz', cno: 'assets/patate3d/chaussures-noel-v1-l1.glb.gz', dou: 'assets/patate3d/ourson-v1-l1.glb.gz', del: 'assets/patate3d/elephant-v1-l1.glb.gz', deR: 'assets/patate3d/elephant-rose-v1-l1.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   var COUL = {   /* couleurs de la casquette du Labo (km, kd, kl, kv, kt, ke, kel, kh) */
     jaune: '#dfc232,#caab37,#ebd26b,#d1ac50,#946c20,#d4ac55,#e8cc6d,#6b4a1e', rouge: '#e0384f,#ca3247,#e86a7b,#b82e41,#7b1f2b,#c13044,#e97484,#6b4a1e',
     rose: '#ff8fb0,#e6819e,#ffabc4,#d17590,#8c4f61,#db7b97,#ffb1c8,#6b4a1e', 'crème': '#f3e3bc,#dbcca9,#f6eacd,#c7ba9a,#867d67,#d1c3a2,#f7ebd0,#6b4a1e',
@@ -261,7 +261,7 @@
         .then(function () { return T.renderer.compileAsync ? Promise.race([T.renderer.compileAsync(T.scene, T.cam), attends(function () {}, 3000)]) : 0; })
         .then(function () {
           var G = []; Object.keys(accObj).forEach(function (k) { if (accObj[k] && accObj[k].visible) accObj[k].traverse(function (m) { if (m.isMesh && m.frustumCulled) { m.frustumCulled = false; G.push(m); } }); });
-          T.renderer.render(T.scene, T.cam); G.forEach(function (m) { m.frustumCulled = true; });
+          T.renderer.shadowMap.autoUpdate = true; T.renderer.render(T.scene, T.cam); G.forEach(function (m) { m.frustumCulled = true; });
         }).catch(function (e) { console.warn('Préparation : ' + (e && e.message || e)); })
         .then(function () { if (av) av((i + 1) / n); return new Promise(function (ok) { setTimeout(ok, 0); }); }).then(function () { return un(i + 1); });
     }
@@ -958,6 +958,7 @@
       root.rotation.z = bal; root.position.x = box.min.y * Math.sin(bal); root.position.y += box.min.y * (1 - Math.cos(bal));
       SOUF.x = souffle(ph); SOUF.z = souffle(ph + SOUFFLE.p - SOUFFLE.ret); SOUF.y = root.position.y;
       feuilleMaj(dt, root.position.y); larmesMaj(dt);
+      renderer.shadowMap.autoUpdate = !omb.shadow.map || !!(accObj.hau && accObj.hau.visible);   /* 25 déc : l'ombre du col ne sert qu'au haut ; sans lui, la carte d'ombre n'est plus redessinée à chaque image */
       renderer.render(scene, cam); S.dessins = (S.dessins || 0) + 1;
       if (first) { first = false; M.tFirst = performance.now() - t0; }
       var ms = dt * 1000; if (ms > M.worst || nfr === 0) M.worst = ms;
@@ -2629,7 +2630,7 @@
      de repos du sommet : ils suivent la joue en joie). Centre = point de la peau vu de face en (x, y). */
   function points(THREE, corps, skU) {
     var L = [[-0.200, -0.045, 0.0080], [0.2112, -0.045, 0.0080], [-0.1801, -0.0559, 0.0046], [0.1913, -0.0559, 0.0046]]   /* point de droite = miroir du gros point de gauche autour de l'axe du visage (x = 0,0056) */, rc = new THREE.Raycaster();
-    corps.updateMatrixWorld(true); var Zp = GLB.indexOf('patate-v7f.') >= 0 ? [0.18038023681260884, 0.18031265819496367, 0.19497002133031338, 0.1949008078423058] : null;   /* profondeurs déjà mesurées sur ce modèle (4 lancers de rayon sur 290 000 triangles évités) ; nouveau modèle : mesurées */
+    corps.updateMatrixWorld(true); var Zp = GLB.indexOf('patate-v8.') >= 0 ? [0.18038023681260884, 0.18031265819496367, 0.19497002133031338, 0.1949008078423058] : null;   /* profondeurs déjà mesurées sur ce modèle (4 lancers de rayon sur 290 000 triangles évités) ; nouveau modèle : mesurées */
     skU.pts = L.map(function (p, i) {
       if (Zp) return { value: new THREE.Vector4(p[0], p[1], Zp[i], p[2]) };
       rc.set(new THREE.Vector3(p[0], p[1], 2).applyMatrix4(corps.matrixWorld), new THREE.Vector3(0, 0, -1));
