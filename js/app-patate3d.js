@@ -642,7 +642,7 @@
   /* 23 déc : DOUDOUS (peluche) : couleur et hauteur du poil viennent du fichier (doudous/ourson.py) ; lumière enveloppante sans lueur orange, relief du poil, bords duveteux */
   var PELU = { bump: 0.32, n: 4, l: 0.0016, wrap: 0.35, plat: 0.28, bord: 0.16, sat: 'vec3(1.02,1.0,0.97)' };
   function peluche(o) {   /* le poil dépasse : n copies de la forme, un peu plus grandes, où il ne reste que la pointe des mèches */
-    pelucheMat(o, 0); for (var i = 1; i <= PELU.n; i++) { var c = new T.THREE.Mesh(o.geometry, o.userData.mat0); c.renderOrder = o.renderOrder; c.name = 'poil' + i; o.add(c); pelucheMat(c, i / PELU.n); }
+    pelucheMat(o, 0); for (var i = 1; i <= PELU.n; i++) { var c = new T.THREE.Mesh(o.geometry, o.userData.mat0); c.renderOrder = o.renderOrder - i * 1e-4; /* la couche du dehors d'abord : ce qu'elle cache n'est plus calculé */ c.name = 'poil' + i; o.add(c); pelucheMat(c, i / PELU.n); }
   }
   function pelucheMat(o, co) {
     if (!co) o.userData.mat0 = o.material;
@@ -937,7 +937,7 @@
       priseRepos(); if (S.eT || S.fT || S.vT || S.yT) ecouteRepos();
       if (S.aT || S.assis || S.dG) assiseRepos();
       if (S.l1) { main1Repos(); S.l1 = false; }
-      S.libre = true; mangeMaj(dt); mixer.update(dt); finir(); fondus(); tenir(); regardTenu(dt); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); jeuxPose(); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); prisesMaj(); membresMaj(); allongeMaj(); tetFin(); colMaj(); majPeau();
+      S.libre = true; mangeMaj(dt); S.neuf = false; mixer.update(dt); finir(); fondus(); tenir(); if (S.neuf) { S.neuf = false; mixer.update(0); } /* repos relancé à la fin d'une mimique : calculé TOUT DE SUITE, sinon les bras reprenaient une image la pose brute du fichier (« la main sursaute » à chaque clignement) */ regardTenu(dt); S.libre = false; assiseMaj(dt); ecouteMaj(dt); faimMaj(dt); jeuxPose(); frotMaj(); coucou1Maj(); tetMaj(dt); douMaj(dt); prisesMaj(); membresMaj(); allongeMaj(); tetFin(); colMaj(); majPeau();
       ph += dt * mixer.timeScale;   /* respiration légère, ralentie avec le reste quand elle est triste */
       var js = 1, jy = 0;
       if (S.saut >= 0) { var sp = sautPose(S.saut); js = sp.sy; jy = sp.y * sz.y; S.saut += dt; if (S.saut > SAUT_FIN) { if (S.sautN > 0) { S.sautN--; S.saut = -SAUT_PAUSE; } else S.saut = -1; } }
@@ -1409,7 +1409,7 @@
   }
   function prisesMaj() {   /* après tous les gestes : la main de la tétine (reste où elle est, seuls l'épaule et le coude se replacent), puis les mains posées sur le pouf (cuisine : SAL.tient de 0 à 1) ; une main déjà prise garde ce qu'elle tient */
     var X = S.tet, D = S.dou, tet = !!(X && X.on && !X.sol), dou = !!(D && D.on), w = SAL && SAL.tient ? lisse(SAL.tient) : 0;
-    if (tet && !S.eT && !S.fT && X.W) prise(1, null, lisse(X.W), TETP.epaule);   /* même pose sous tous les angles : la main ne pivote plus vers l'avant quand on tourne la patate (refusé) */
+    var eE = X && X.on ? lisse(X.W) * (1 - lisse(S.eT || 0)) * (1 - lisse(S.fT || 0)) : 0; if (eE) prise(1, null, eE, TETP.epaule);   /* 25 déc : s'efface en douceur quand la main lâche la tétine, écoute ou a faim (coupé net, l'épaule sautait de 28 mm) */   /* même pose sous tous les angles : la main ne pivote plus vers l'avant quand on tourne la patate (refusé) */
     S.prU = w ? [dou ? 0 : w, X && X.on ? 0 : w] : null;   /* paume visible : peau unie (elle est peinte en gris pâle) */
     if (w) { if (!dou) prise(0, POUF, w, POUF); if (!(X && X.on)) prise(1, POUF, w, POUF); }
   }
@@ -1435,7 +1435,14 @@
     var N = 64, P = m.geometry.attributes.position, inv = new TH.Matrix4().copy(T.root.matrixWorld).invert().multiply(m.matrixWorld), v = new TH.Vector3(), bb = new TH.Box3(), X = new Float32Array(P.count * 3), i, j, k;
     for (i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(inv); if (v.y < 0.3) bb.expandByPoint(v); X[3 * i] = v.x; X[3 * i + 1] = v.y; X[3 * i + 2] = v.z; }
     var y0 = bb.min.y, h = 0.3 - y0, zc = (bb.min.z + bb.max.z) / 2, G = new Float32Array(N * N);
-    for (i = 0; i < P.count; i++) { var y = X[3 * i + 1]; if (y >= 0.3) continue; var x = X[3 * i] - 0.0055, z = X[3 * i + 2] - zc; j = Math.min(N - 1, Math.floor((y - y0) / h * N)); k = Math.floor((Math.atan2(x, z) / (2 * Math.PI) + 0.5) * N) % N; G[j * N + k] = Math.max(G[j * N + k], Math.hypot(x, z)); }
+    var I = m.geometry.index, nI = I ? I.count : P.count, C = [0, 0, 0], F = [0, 0, 0], ij, jj, kk;   /* 25 déc : toute la SURFACE est lue, pas seulement les points : corps allégé = cases vides, la main du doudou sautait de 10 mm */
+    function note(x, y, z) { if (y >= 0.3) return; j = Math.min(N - 1, Math.floor((y - y0) / h * N)); k = Math.floor((Math.atan2(x -= 0.0055, z -= zc) / (2 * Math.PI) + 0.5) * N) % N; var r = Math.sqrt(x * x + z * z); if (r > G[j * N + k]) G[j * N + k] = r; }
+    for (i = 0; i < nI; i += 3) {
+      for (kk = 0; kk < 3; kk++) C[kk] = 3 * (I ? I.getX(i + kk) : i + kk); if (Math.min(X[C[0] + 1], X[C[1] + 1], X[C[2] + 1]) >= 0.3) continue;
+      var lg = 0; for (kk = 0; kk < 3; kk++) { var c0 = C[kk], c1 = C[(kk + 1) % 3]; lg = Math.max(lg, Math.abs(X[c0] - X[c1]), Math.abs(X[c0 + 1] - X[c1 + 1]), Math.abs(X[c0 + 2] - X[c1 + 2])); }
+      var ns = Math.min(24, Math.ceil(lg / 0.004)) || 1;
+      for (ij = 0; ij <= ns; ij++) for (jj = 0; jj <= ns - ij; jj++) { var wa = ij / ns, wb = jj / ns, wc = 1 - wa - wb; for (kk = 0; kk < 3; kk++) F[kk] = X[C[0] + kk] * wa + X[C[1] + kk] * wb + X[C[2] + kk] * wc; note(F[0], F[1], F[2]); }
+    }
     RAY = { zc: zc, r: function (p) { var fy = Math.max(0, Math.min(N - 1.001, (p.y - y0) / h * N - 0.5)), fk = (Math.atan2(p.x - 0.0055, p.z - zc) / (2 * Math.PI) + 0.5) * N - 0.5, a = Math.floor(fy), b = Math.floor(fk), u = fy - a, w = fk - b, q = function (j, k) { return G[j * N + ((k % N) + N) % N]; }; return p.y < y0 - 0.02 ? 0 : (q(a, b) * (1 - w) + q(a, b + 1) * w) * (1 - u) + (q(a + 1, b) * (1 - w) + q(a + 1, b + 1) * w) * u; } };
     return RAY;
   }
@@ -1929,28 +1936,36 @@
     var P0 = D || TP;   /* allongement du maillage (essai 8 de l'outil) : seule la partie visible s'allonge, épaisseur en douceur depuis l'épaule */
     var cle = [k, k2, s2, sm].map(function (x) { return x.toFixed(4); }).join(); P0.kk = [k, k2]; if (cle === P0.cle && P0.geos) return; P0.cle = cle;   /* geos remis à null (habit chargé) : on redéforme */
     if (!P0.geos) P0.geos = tetGeos(c != null ? c : D ? 0 : 1);
-    var V = T.THREE.Vector3, P = new V(), R = new V(), out = new V(), f = new V(), t1 = new V(), id = k === 1 && k2 === 1 && s2 === 1 && sm === 1;
+    var V = T.THREE.Vector3, P = new V(), R = new V(), t1 = new V(), id = k === 1 && k2 === 1 && s2 === 1 && sm === 1;
     P0.geos.forEach(function (g) {
       var vi = g.vi, nv = vi.length, zz; if (!nv) return; function poidsRepos() { for (zz = 0; zz < nv * 4; zz++) { var zi = vi[zz >> 2] * 4 + (zz & 3); sw.array[zi] = g.sw0[zi]; sk.array[zi] = g.si0[zi]; } }
       var at = g.geo.attributes, pos = at.position, sk = at.skinIndex, sw = at.skinWeight, orig = g.orig;   /* g.geo : forme du moment de tetGeos (assise pieds nus, piedsMaj change la forme des jambes : « offset is out of bounds ») */
-      if (g.gant) {   /* 19 déc : moufle DROITE entière (sommets liés au bras droit ; la gauche est dans le même maillage, intouchée) solidaire de la main pendant le geste : ni étirée ni tordue au poignet (demande utilisateur) */
+      if (g.gant && g.dev !== !id) {   /* 19 déc : moufle DROITE entière (sommets liés au bras droit ; la gauche est dans le même maillage, intouchée) solidaire de la main pendant le geste : ni étirée ni tordue au poignet (demande utilisateur) */
         poidsRepos();
         if (!id) for (var vq = 0; vq < nv; vq++) { var v = vi[vq], w2 = 0, jW = -1, j2 = -1, dr = false; for (var q = 0; q < 4; q++) if (sw.getComponent(v, q) && g.role[sk.getComponent(v, q)]) dr = true; if (!dr) continue; for (var q = 0; q < 4; q++) { var bq = sk.getComponent(v, q), wq2 = sw.getComponent(v, q); if (bq === g.iW && wq2) jW = q; if (wq2 && g.role[bq] !== 3) { w2 += wq2; sw.setComponent(v, q, 0); j2 = q; } } if (w2) { if (jW < 0) { jW = j2; sk.setComponent(v, jW, g.iW); } sw.setComponent(v, jW, sw.getComponent(v, jW) + w2); } }
         sw.needsUpdate = sk.needsUpdate = true;
       }
+      g.dev = !id;
       if (id) { for (zz = 0; zz < nv; zz++) { var zo = vi[zz] * 3; pos.array[zo] = orig[zo]; pos.array[zo + 1] = orig[zo + 1]; pos.array[zo + 2] = orig[zo + 2]; } pos.needsUpdate = true; return; }
-      for (var ii = 0; ii < nv; ii++) {
-        var i = vi[ii];
-        P.fromArray(orig, i * 3); out.set(0, 0, 0); var wt = 0, bouge = false;
-        for (var j = 0; j < 4; j++) {
-          var w = sw.getComponent(i, j); if (!w) continue; var bi = sk.getComponent(i, j), r = g.role[bi];
-          if (r === 1) { var a = t1.copy(P).sub(g.S).dot(g.d1); R.copy(P).sub(g.S).sub(t1.copy(g.d1).multiplyScalar(a)); f.copy(g.S).add(t1.copy(g.d1).multiplyScalar(a > 0 ? a * k : a)).add(R.multiplyScalar(1)); bouge = true; }
-                    else if (r === 2) { var b = t1.copy(P).sub(g.E).dot(g.d2); R.copy(P).sub(g.E).sub(t1.copy(g.d2).multiplyScalar(b)); f.copy(g.E).add(t1.copy(g.d2).multiplyScalar(b > 0 ? b * k2 : b * k)).add(R.multiplyScalar(s2)); bouge = true; }
-          else if (r === 3) { f.copy(P).sub(g.piv[bi]).multiplyScalar(sm).add(g.piv[bi]); bouge = true; }
-          else f.copy(P);
-          out.addScaledVector(f, w); wt += w;
+      /* 25 déc : la forme est une simple somme (fixe + k, k2, s2, sm) : parts préparées une fois par point, puis une addition par image (avant : 5 ms de calcul par image dès que le bras bougeait) */
+      var C = g.coef; if (!C) {
+        var N = [], K = [];
+        for (var ii = 0; ii < nv; ii++) {
+          var i = vi[ii], wt = 0, bouge = false, c0 = new V(), c1 = new V(), c2 = new V(), c3 = new V(), c4 = new V(); P.fromArray(orig, i * 3);
+          for (var j = 0; j < 4; j++) {
+            var w = sw.getComponent(i, j); if (!w) continue; var bi = sk.getComponent(i, j), r = g.role[bi];
+            if (r === 1) { var a = t1.copy(P).sub(g.S).dot(g.d1); R.copy(P).sub(g.S).addScaledVector(g.d1, -a); c0.addScaledVector(g.S, w).addScaledVector(R, w); (a > 0 ? c1 : c0).addScaledVector(g.d1, a * w); bouge = true; }
+            else if (r === 2) { var b = t1.copy(P).sub(g.E).dot(g.d2); R.copy(P).sub(g.E).addScaledVector(g.d2, -b); c0.addScaledVector(g.E, w); (b > 0 ? c2 : c1).addScaledVector(g.d2, b * w); c3.addScaledVector(R, w); bouge = true; }
+            else if (r === 3) { c0.addScaledVector(g.piv[bi], w); c4.addScaledVector(t1.copy(P).sub(g.piv[bi]), w); bouge = true; }
+            else c0.addScaledVector(P, w);
+            wt += w;
+          }
+          if (bouge && wt) { N.push(i * 3); [c0, c1, c2, c3, c4].forEach(function (q) { K.push(q.x / wt, q.y / wt, q.z / wt); }); }
         }
-        if (bouge && wt) pos.setXYZ(i, out.x / wt, out.y / wt, out.z / wt);
+        C = g.coef = { n: Uint32Array.from(N), k: Float64Array.from(K) };
+      }
+      for (var A = pos.array, n = C.n, q = C.k, nn = n.length, m = 0, h = 0; m < nn; m++, h += 15) {
+        var o = n[m]; A[o] = q[h] + k * q[h + 3] + k2 * q[h + 6] + s2 * q[h + 9] + sm * q[h + 12]; A[o + 1] = q[h + 1] + k * q[h + 4] + k2 * q[h + 7] + s2 * q[h + 10] + sm * q[h + 13]; A[o + 2] = q[h + 2] + k * q[h + 5] + k2 * q[h + 8] + s2 * q[h + 11] + sm * q[h + 14];
       }
       pos.needsUpdate = true;
     });
@@ -2727,7 +2742,7 @@
     var pris = {}; noms.forEach(function (n) { T.clips[n].tracks.forEach(function (tr) { pris[tr.name] = 1; }); });
     var ck = '_base_' + key;
     if (!T.clips[ck]) T.clips[ck] = new THREE.AnimationClip(ck, rep.duration, rep.tracks.filter(function (tr) { return !pris[tr.name]; }));
-    S.base = T.mixer.clipAction(T.clips[ck]); S.base.setLoop(THREE.LoopRepeat, Infinity); S.base.play();
+    S.base = T.mixer.clipAction(T.clips[ck]); S.base.setLoop(THREE.LoopRepeat, Infinity); S.base.play(); S.neuf = true;
   }
   function jouer(nom, manuel) {
     if (!T || !T.clips[nom]) return;
