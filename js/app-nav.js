@@ -1340,7 +1340,7 @@ setTimeout(function(){
 }, 300);
 
 /* ── 12d. Glissement vers la droite dans la Maison et le Journal : même effet que le bouton Retour de l'écran du dessus.
-   Maison : tiroir (famille → cartes → fermé) → façade ; RIEN dans le salon (cuisine comprise). Journal : éditeur / lecture → liste → Accueil.
+   Maison : façade → Accueil ; RIEN dans le salon (cuisine comprise) ni dans le menu Tenue. Journal : éditeur / lecture → liste → Accueil.
    Rien si le bouton Retour est recouvert (fenêtre ouverte par-dessus), si on écrit, ou si le geste part d'une image du Journal. ── */
 (function(){
   var _x = 0, _y = 0, _on = false, _last = 0;
@@ -1355,6 +1355,7 @@ setTimeout(function(){
     if(h.hasAttribute('data-yam-maison')){
       var pg = document.getElementById('mzPage');
       if(vis(document.getElementById('mzlBack'))) return retour && libre(document.getElementById('mzlBack')) ? document.getElementById('mzlBack') : null;   // salon et cuisine : retour par le bouton seulement
+      if(!retour && pg && pg.classList.contains('dr')) return null;   // menu Tenue : le glissement fait tourner la patate, jamais « retour »
       ids = [pg && pg.classList.contains('dr') ? '#mzPage .dr-h [data-a="fin"]' : '#mzBack'];   // menu Tenue ouvert : on le ferme d'abord
     } else if(h.hasAttribute('data-yam-journal')){
       ids = ['#diaryEditorBack', '#diaryReadBack', '#diaryHeaderBack', '#nvBack'];
