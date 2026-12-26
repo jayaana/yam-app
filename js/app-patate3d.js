@@ -738,7 +738,7 @@
     pal = pal || COUL; if (c === 'beige' && !pal.beige) c = 'crème';   /* ancienne couleur */ var v = (pal[c] || pal[Object.keys(pal)[0]]).split(',');
     o.traverse(function (m) {
       if (!m.isMesh) return; var n = m.material.name;
-      if (DETAIL.test(n)) { var u = m.material.userData; if (u.c0 === undefined) u.c0 = m.material.color.getHex(); m.material.color.set(c === 'blanc' ? '#dcc293' : c === 'crème' ? '#ffffff' : c === 'multi' && MULTI_D[n] || u.c0); }
+      if (DETAIL.test(n)) { var u = m.material.userData; if (u.c0 === undefined) u.c0 = m.material.color.getHex(); m.material.color.set(c === 'blanc' ? '#dcc293' : c === 'crème' ? '#ffffff' : c === 'multi' && MULTI_D[n] || (/^(gan|cha)_/.test(n) ? '#ffffff' : u.c0));   /* moufles et bottines : revers, pastille, semelle blancs (26 déc), beiges sur l'objet blanc seulement */  }
       if (n === 'bav_corps') m.material.color.set('#ffffff');   /* bavette imprimée */
     });
     o.traverse(function (m) { if (m.isMesh && MAT_K[m.material.name] !== undefined) m.material.color.set(v[MAT_K[m.material.name]]); if (m.isMesh && m.material.name === 'bav_corps' && v[4] && T) { var tx = imprBav[v[4]] || (imprBav[v[4]] = imprimeBavoir(T.THREE, v[4])); if (m.material.map !== tx) { m.material.map = tx; m.material.needsUpdate = true; } } });
