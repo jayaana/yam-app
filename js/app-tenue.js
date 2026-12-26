@@ -14,7 +14,7 @@ function svg(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 var ENDROIT = '<path d="M5 14.5C5 9.700 8 6.500 12 6.500s7 3.200 7 8"/><path d="M3.500 15.500c2.600-1.300 5.500-1.800 8.500-1.800s5.900.5 8.500 1.800c-1.700 1.900-4.900 2.800-8.500 2.800s-6.800-.9-8.500-2.800z"/><path d="M12 6.500V5"/>', ENVERS = '<path d="M8 17.500H4.500v-2.300c0-5 3.200-8.700 7.500-8.700s7.500 3.700 7.500 8.700v2.300H16v-1.700c0-2.500-1.700-4.200-4-4.200s-4 1.700-4 4.200z"/><path d="M8 16h8"/><path d="M12 6.500V5"/>',
     INF = '<path d="M12 12c-2-2.700-3.600-4-5.400-4a4 4 0 0 0 0 8c1.800 0 3.400-1.300 5.400-4zm0 0c2 2.700 3.600 4 5.400 4a4 4 0 0 0 0-8c-1.800 0-3.400 1.300-5.400 4z"/>', NOTE = '<path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>';
 /* rayons : [nom, familles du catalogue] ; collections : filtre d'un rayon bien rempli */
-var RAY = [['Chapeaux', ['chapeau']], ['Hauts', ['hauts']], ['Bas', ['bas']], ['Chaussures', ['chaussures']], ['Gants', ['gants']], ['Combis', ['combi']], ['Bébé', ['doudou', 'tetine', 'bavoir']], ['Accessoires', ['casque', 'lunettes', 'poignet']]];
+var RAY = [['Chapeaux', ['chapeau']], ['Hauts', ['hauts']], ['Bas', ['bas']], ['Chaussures', ['chaussures']], ['Gants', ['gants']], ['Tenues', ['combi']], ['Bébé', ['doudou', 'tetine', 'bavoir']], ['Accessoires', ['casque', 'lunettes', 'poignet']]];
 var COL = { pol: 'Jean', jea: 'Jean', bsk: 'Jean', cas: 'Animaux', our: 'Animaux', dou: 'Animaux', del: 'Animaux', noe: 'Noël', bno: 'Noël', gno: 'Noël', cno: 'Noël' };
 var su = '';   /* dernière tenue écrite ou lue ici : autre chose reçu = venu de l'autre téléphone */
 var ray = 0, col = 'Tout', hist = [], sel = null;
@@ -44,7 +44,7 @@ function rail() { vide(); var t = K.lire(); R.innerHTML = rayons().map(function 
 var AN = { noe: { rouge: '2026' } };   /* tenue de fête : une version par année au lieu d'une couleur (nouvelle année = une variante de plus dans sa palette, nommée ici) */
 /* packs à venir, par rayon : [nom, image assets/tenue/futur_<…>.webp faite par outils-patate/silhouettes-packs.py] ; cadenas, non cliquables */
 var CADENAS = '<u>' + svg('<rect x="5.500" y="11" width="13" height="9" rx="2.200"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>') + '</u>';
-var FUTUR = { Combis: [['Valentin', 'valentin'], ['Printemps', 'printemps'], ['Été', 'ete'], ['Halloween', 'halloween'], ['Fête', 'anniversaire']] };
+var FUTUR = { Tenues: [['Valentin', 'valentin'], ['Printemps', 'printemps'], ['Été', 'ete'], ['Halloween', 'halloween'], ['Fête', 'anniversaire']] };
 var FORME = { cas: 1 };   /* la variante change aussi la forme : photos ; sinon simples pastilles */
 function fleches() { var b = Vv.querySelectorAll('.dr-fl'); b[0].disabled = Cc.scrollTop < 4; b[1].disabled = Cc.scrollTop > Cc.scrollHeight - Cc.clientHeight - 4; }
 Cc.addEventListener('scroll', fleches);
@@ -96,7 +96,7 @@ sc.addEventListener('pointermove', function (e) { if (!pris) return; var n = per
 /* ZOOM : on touche une partie d'elle, la caméra s'en approche (cadrage de la vraie caméra : net, pas un pixel de plus) et le menu ouvre le rayon. 
    Repères u, v = place dans l'image entière de la patate, de 0 à 1 */
 var ECH = 1.8, ECZ = 1.8, fac = sc.querySelector('.mz-facade'), zo = { u: 0.5, v: 0.53, z: 1 }, but = { n: '', u: 0.5, v: 0.53, z: 1 }, tz = 0, dz = 0, essai = 0, MIL = 0.53;
-var ZONES = { Chapeaux: [0.43, 1.9], Accessoires: [0.46, 1.75], Hauts: [0.63, 2], Bas: [0.755, 2], Combis: [0.68, 1.75], Chaussures: [0.755, 2], Gants: [0.67, 1.65], bav: [0.64, 2], tet: [0.6, 1.75] };
+var ZONES = { Chapeaux: [0.43, 1.9], Accessoires: [0.46, 1.75], Hauts: [0.63, 2], Bas: [0.755, 2], Tenues: [0.68, 1.75], Chaussures: [0.755, 2], Gants: [0.67, 1.65], bav: [0.64, 2], tet: [0.6, 1.75] };
 function main(i) { return W.yamP3d.mainVue(i, act ? vue.cap : 0) || [i ? 0.7 : 0.3, 0.67, 0]; }
 function coin() { return { u: Math.max(0, Math.min(1 - 1 / zo.z, zo.u - 0.5 / zo.z)), v: Math.max(0, Math.min(1 - 1 / zo.z, zo.v - MIL / zo.z)) }; }
 function grand() { var x = Math.max(0, Math.min(1, (zo.z - 1) / 0.5)); return ECH + (ECZ - ECH) * x * x * (3 - 2 * x); }   /* taille de son image : en zoom, elle s'élargit jusqu'aux bords de l'écran (sinon ses mains seraient coupées) */
@@ -116,7 +116,7 @@ function touche(x, y) {   /* partie touchée : [rayon, habit, cadrage] */
   if (pr(a, 0.05) || pr(m, 0.05)) return ['Gants', null, zone('Gants')];
   if (v < 0.2 || v > 0.89 || dx > 0.24) return null;
   if (v < 0.585) { if (t.cqe && v > 0.4 && dx > 0.13) return ['Accessoires', 'cqe', zone('Accessoires')]; return dx < 0.21 ? ['Chapeaux', null, zone('Chapeaux')] : null; }
-  if (v < 0.775) { if (t.noe) return ['Combis', 'noe', zone('Combis')]; if (v < 0.7) return t.bav ? ['Bébé', 'bav', zone('bav')] : ['Hauts', null, zone('Hauts')]; return ['Bas', null, zone('Bas')]; }
+  if (v < 0.775) { if (t.noe) return ['Tenues', 'noe', zone('Tenues')]; if (v < 0.7) return t.bav ? ['Bébé', 'bav', zone('bav')] : ['Hauts', null, zone('Hauts')]; return ['Bas', null, zone('Bas')]; }
   return ['Chaussures', null, zone('Chaussures')]; }
 function toucher(x, y) { var q = touche(x, y); if (!q) return; rayons().forEach(function (o, i) { if (o[0] === q[0]) ray = i; }); col = 'Tout'; sel = q[1]; tout(); G.scrollTop = 0; suivre(); }   /* toucher une partie d'elle ouvre son rayon */
 /* bouton loupe : allumé, la caméra suit le rayon et l'habit choisis ; doudou et tétine : on revise quand la main a bougé */
