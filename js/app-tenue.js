@@ -41,6 +41,10 @@ var R = f.querySelector('.dr-rail'), Cc = f.querySelector('.dr-c'), Vv = f.query
 function ecrire(t) { K.ecrire(t); su = JSON.stringify(K.lire()); }
 function vide() { var t = K.lire(); hd.querySelector('[data-a="nue"]').disabled = !Object.keys(K.CAT).some(function (k) { return t[k]; }); }
 function rail() { vide(); var t = K.lire(); R.innerHTML = rayons().map(function (r, i) { var ks = objs(r), p = ks.filter(function (k) { return t[k]; })[0], k = p || ks[0]; return '<button class="dr-r' + (i === ray ? ' on' : '') + (p ? ' porte' : '') + '" data-ray="' + i + '">' + (r[0] === 'Accessoires' ? '<img alt="" draggable="false" src="assets/tenue/accessoires.webp" style="object-fit:contain' + (p ? '' : ';filter:none;opacity:.6') + '">' : img(k, p ? t[p] : K.CAT[k].def)) + r[0] + '</button>'; }).join(''); }
+var AN = { noe: { rouge: '2026' } };   /* tenue de fête : une version par année au lieu d'une couleur (nouvelle année = une variante de plus dans sa palette, nommée ici) */
+/* packs à venir, par rayon : [nom, silhouette] ; cadenas, non cliquables */
+var CADENAS = '<u>' + svg('<rect x="5.500" y="11" width="13" height="9" rx="2.200"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>') + '</u>';
+var FUTUR = { Combis: [['Printemps', '<svg class="silh" viewBox="0 0 42 38" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M13.500 3.500c0-1.200.9-2 2-2s2 .8 2 2V10h7V3.500c0-1.200.9-2 2-2s2 .8 2 2v11.300c2.700 1.500 4.500 4.300 5 8.200l1 9.500c.2 1.900-.9 3-2.700 3h-7.300c-1.400 0-2.200-.8-2.400-2.200l-.6-3.800c-.1-.7-.9-.7-1 0l-.6 3.800c-.2 1.400-1 2.200-2.400 2.200h-7.300c-1.800 0-2.900-1.100-2.700-3l1-9.500c.5-3.900 2.300-6.700 5-8.200zM21 14.200a2.300 2.300 0 0 0-2.200 2.900 2.300 2.300 0 0 0-.6 4.200 2.300 2.300 0 0 0 2.800 2.500 2.300 2.300 0 0 0 2.800-2.500 2.300 2.300 0 0 0-.6-4.200A2.300 2.300 0 0 0 21 14.200zm0 3.600a1.600 1.600 0 1 1 0 3.200 1.600 1.600 0 0 1 0-3.200z"/></svg>']] };
 var FORME = { cas: 1 };   /* la variante change aussi la forme : photos ; sinon simples pastilles */
 function fleches() { var b = Vv.querySelectorAll('.dr-fl'); b[0].disabled = Cc.scrollTop < 4; b[1].disabled = Cc.scrollTop > Cc.scrollHeight - Cc.clientHeight - 4; }
 Cc.addEventListener('scroll', fleches);
@@ -51,12 +55,12 @@ function couleurs() {   /* colonne de droite : variantes du vêtement porté ; r
   if (sel === 'cqe' && t.cqe) h = m('mode="0', !t.cqeMus, INF, 'Toujours') + m('mode="1', t.cqeMus, NOTE, 'Avec la musique');
   Se.innerHTML = h; Se.classList.toggle('vis', !!h);
   var ph = !!FORME[sel]; Vv.classList.toggle('ph', ph); Vv.classList.toggle('peu', !!sel && coul(sel).length < 7); Vv.style.visibility = sel ? '' : 'hidden';
-  Cc.innerHTML = sel ? coul(sel).map(function (c) { return '<button class="' + (ph ? 'dr-s' : 'dr-p') + (t[sel] === c ? ' on' : '') + '" data-c="' + c + '" aria-label="' + c + '">' + (ph ? img(sel, c) : '<i style="background:' + K.fond(K.CAT[sel].pal[c], c) + '"></i>') + '</button>'; }).join('') : ''; fleches();
+  Cc.innerHTML = sel ? coul(sel).map(function (c) { return '<button class="' + (ph ? 'dr-s' : 'dr-p') + (t[sel] === c ? ' on' : '') + '" data-c="' + c + '" aria-label="' + (AN[sel] ? AN[sel][c] : c) + '">' + (AN[sel] ? '<b>' + AN[sel][c] + '</b>' : ph ? img(sel, c) : '<i style="background:' + K.fond(K.CAT[sel].pal[c], c) + '"></i>') + '</button>'; }).join('') : ''; fleches();
 }
 function grille() {
   var t = K.lire(), l = liste(rayons()[ray]), cs = ['Tout']; l.forEach(function (o) { if (cs.indexOf(o.col) < 0) cs.push(o.col); }); if (cs.indexOf(col) < 0) col = 'Tout';
   Tt.style.display = l.length > 9 ? '' : 'none'; Tt.innerHTML = cs.map(function (c) { return '<button data-col="' + c + '" class="' + (c === col ? 'on' : '') + '">' + c + '</button>'; }).join('');
-  G.innerHTML = l.filter(function (o) { return col === 'Tout' || o.col === col; }).map(function (o) { var x = clos(o.k); return '<button class="dr-o' + (t[o.k] ? ' on' : '') + (o.k === sel ? ' sel' : '') + (x ? ' ferme' : '') + (FORME[o.k] ? ' forme' : '') + '" data-k="' + o.k + '"' + (x ? ' disabled' : '') + '>' + img(o.k, o.c) + (x ? 'Niv. ' + K.niv(o.k) : o.nom) + '</button>'; }).join('');
+  G.innerHTML = l.filter(function (o) { return col === 'Tout' || o.col === col; }).map(function (o) { var x = clos(o.k); return '<button class="dr-o' + (t[o.k] ? ' on' : '') + (o.k === sel ? ' sel' : '') + (x ? ' ferme' : '') + (FORME[o.k] ? ' forme' : '') + '" data-k="' + o.k + '"' + (x ? ' disabled' : '') + '>' + img(o.k, o.c) + (x ? 'Niv. ' + K.niv(o.k) : o.nom) + '</button>'; }).join('') + (FUTUR[rayons()[ray][0]] || []).map(function (p) { return '<button class="dr-o futur" disabled aria-label="' + p[0] + ', bientôt">' + p[1] + CADENAS + p[0] + '</button>'; }).join('');
 }
 function centrer() { var i = [].indexOf.call(Cc.children, Cc.querySelector('.dr-s.on')); Cc.scrollTop = Math.max(0, (i - 2) * 52); fleches(); }
 function tout() { rail(); couleurs(); grille(); centrer(); hd.querySelector('[data-a="annuler"]').disabled = !hist.length; }
