@@ -12,7 +12,7 @@
   function lsGet() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function lsSet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   /* Tenue (9 déc) : accessoires modelés dans Blender (mascotte/patate-blender/accessoires/), un petit fichier chacun, chargé seulement s'il est porté */
-  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette-l1.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures-l1.glb.gz', hau: 'assets/patate3d/tshirt-rentre-v1-l1.glb.gz', sho: 'assets/patate3d/short-bouffant-v1-l1.glb.gz', shoN: 'assets/patate3d/short-bouffant-nu-v1-l1.glb.gz', cqe: 'assets/patate3d/casque-l2.glb.gz', bon: 'assets/patate3d/bonnet-l1.glb.gz', bav: 'assets/patate3d/bavoir-l2.glb.gz', tet: 'assets/patate3d/tetine-l1.glb.gz', noe: 'assets/patate3d/noel-v1-l1.glb.gz', pol: 'assets/patate3d/polo-v1-l1.glb.gz', jea: 'assets/patate3d/jean-v1-l1.glb.gz', jeaN: 'assets/patate3d/jean-nu-v1-l1.glb.gz', jeaT: 'assets/patate3d/jean-ts-v1-l1.glb.gz', hauS: 'assets/patate3d/tshirt-v1-l1.glb.gz', bsk: 'assets/patate3d/basket-v1-l1.glb.gz', our: 'assets/patate3d/bonnet-ourson-v1-l1.glb.gz', gno: 'assets/patate3d/gants-noel-v1.glb.gz', bno: 'assets/patate3d/bonnet-noel-v1-l1.glb.gz', cno: 'assets/patate3d/chaussures-noel-v1-l1.glb.gz', dou: 'assets/patate3d/ourson-v1-l2.glb.gz', del: 'assets/patate3d/elephant-v1-l2.glb.gz', deR: 'assets/patate3d/elephant-rose-v1-l2.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
+  var TENUE_KEY = 'yam_patate3d_tenue', ACC = { cas: 'assets/patate3d/casquette-ourson-v1-l1.glb.gz', casE: 'assets/patate3d/casquette-ourson-envers-v1-l1.glb.gz', gan: 'assets/patate3d/gants.glb.gz', cha: 'assets/patate3d/chaussures-l1.glb.gz', hau: 'assets/patate3d/tshirt-rentre-v1-l1.glb.gz', sho: 'assets/patate3d/short-bouffant-v1-l1.glb.gz', shoN: 'assets/patate3d/short-bouffant-nu-v1-l1.glb.gz', cqe: 'assets/patate3d/casque-l2.glb.gz', bon: 'assets/patate3d/bonnet-l1.glb.gz', bav: 'assets/patate3d/bavoir-l2.glb.gz', tet: 'assets/patate3d/tetine-l1.glb.gz', noe: 'assets/patate3d/noel-v1-l1.glb.gz', pol: 'assets/patate3d/polo-v1-l1.glb.gz', jea: 'assets/patate3d/jean-v1-l1.glb.gz', jeaN: 'assets/patate3d/jean-nu-v1-l1.glb.gz', jeaT: 'assets/patate3d/jean-ts-v1-l1.glb.gz', hauS: 'assets/patate3d/tshirt-v1-l1.glb.gz', bsk: 'assets/patate3d/basket-v1-l1.glb.gz', our: 'assets/patate3d/bonnet-ourson-v1-l1.glb.gz', gno: 'assets/patate3d/gants-noel-v1.glb.gz', bno: 'assets/patate3d/bonnet-noel-v1-l1.glb.gz', cno: 'assets/patate3d/chaussures-noel-v1-l1.glb.gz', dou: 'assets/patate3d/ourson-v1-l2.glb.gz', del: 'assets/patate3d/elephant-v1-l2.glb.gz', deR: 'assets/patate3d/elephant-rose-v1-l2.glb.gz' }, GLTF = null, accObj = {}, accLoad = {}, bruitH = null;
   /* GAMME UNIQUE (26 déc, demande utilisateur) : une seule table de couleurs pour TOUS les objets ; chaque palette en est tirée (nuance : -10 = 10 % plus foncé, 25 = 25 % vers le blanc). Ajouter une couleur = une ligne ici, dans ORDRE, et dans COUL_J / COUL_B / COUL_O. Hors gamme : doudous (couleur dans le fichier), Noël. */
   var GAMME = { blanc: '#ffffff', 'crème': '#f3dcae', jaune: '#ffca2b', rouge: '#ee3a3c', rose: '#ff8db2', sauge: '#92cbca', ciel: '#8cc2f2', bleu: '#3c76c2', marine: '#27457f', vert: '#58b463', kaki: '#99a577' /* t-shirt du modèle d'origine */, gris: '#98a0ad', noir: '#25272f' };
   function nuance(h, k) { return '#' + [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16); v = Math.round(k < 0 ? v * (1 + k / 100) : v + (255 - v) * k / 100); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
@@ -42,6 +42,24 @@
   };
   /* tenue en jean : UNE gamme pour les trois pièces (demande utilisateur, 26 déc : « pas assorties ni rangées dans le bon ordre »). Mêmes noms, même ordre, même teinte : toute couleur a son pareil sur le polo, le jean et les baskets */
   /* bonnet ourson (26 déc) : dôme, revers, doublure, oreilles, nœud ; même gamme que la tenue en jean, plus le sauge de l'image modèle */
+  /* casquette ourson (casquette-ourson.py) : tissu, fil, visière et languette, doublure, intérieur des oreilles, museau, nez et yeux, bouton, rayure (vide = uni), oreilles */
+  var COUL_CA = {   /* visière toujours d'une autre couleur que le tissu (demande, 26 déc) ; dernier champ : animal = fichier cas-<animal> */
+    blanc: '#ffffff,#b9b4aa,#2b2c33,#e4e0d8,#484953,#ffffff,#1c1d22,#2b2c33,,#2b2c33,panda',
+    'crème': '#f5dfb2,#b89468,#b98a5c,#d9c08e,#c79d72,#ffffff,#1c1d22,#b98a5c,,#b98a5c,ourson-o',
+    jaune: '#f7cf5e,#c99a3c,#e6e4e1,#e3c06a,#ffffff,#ffffff,#5c3826,#e6e4e1,,#f3c550,ourson-j',
+    rouge: '#ea4a34,#a82a1c,#e6e4e1,#c93c29,#ffffff,#ffffff,#1c1d22,#e6e4e1,,#d93d2a,renard',
+    rose: '#f4b3c4,#d97f99,#ee8fab,#e296ac,#f7c3d0,#ffffff,#1c1d22,#ee8fab,#fdeef2,#f09db5,ourson-o',
+    sauge: '#92cbca,#559b9a,#e6e4e1,#74b1b0,#ffffff,#ffffff,#1c1d22,#e6e4e1,,#5fb0ae,dragon',
+    ciel: '#8fa9cb,#56749f,#2f4870,#6f88ab,#2f4870,#ffffff,#1c1d22,#2f4870,#e6edf6,#2f4870,ourson-o',
+    bleu: '#3c76c2,#9cc4f2,#ffca2b,#2c5a98,#3c76c2,#ffffff,#1c1d22,#ffca2b,,#2f66b0,manchot',
+    marine: '#27457f,#6f8dc8,#e6e4e1,#1d3463,#e6e4e1,#5674b4,#1c1d22,#e6e4e1,,#27457f,elephant',
+    vert: '#58b463,#2f7d43,#e6e4e1,#449e50,#58b463,#ffffff,#1c1d22,#e6e4e1,,#58b463,grenouille',
+    kaki: '#a9b486,#6d7850,#7a4f34,#8a9568,#8f6246,#ffffff,#1c1d22,#7a4f34,,#7a4f34,chien',
+    gris: '#b9bfc9,#7d8490,#4a4e59,#98a0ad,#f3c3cb,#1d1e23,#3a3d45,#4a4e59,,#adb4bf,souris',
+    noir: '#33353e,#6c727d,#e3b550,#25272f,#f2a3b0,#a9afb9,#e3b550,#e3b550,,#33353e,chat',
+    multi: '#ee3a3c,#a82226,#1f6fd1,#c92c30,#ffc61a,#ffffff,#1c1d22,#1f6fd1,,#1f6fd1,perroquet' };
+  function casAnim(c) { return (COUL_CA[c] || COUL_CA.ciel).split(',')[10]; }
+  var casBase = {};   /* casquette nue, une par sens, partagée par tous les animaux */
   var COUL_O = {}; [['blanc', '#ffffff', '#ead9bd'], ['crème', '#f3dcae', '#ffffff'], ['jaune', '#ffca2b', '#ffffff'], ['rouge', '#ee3a3c', '#ffffff'], ['rose', '#ff8db2', '#ffffff'], ['sauge', '#92cbca', '#fff3e0'], ['ciel', '#8cc2f2', '#ffffff'], ['bleu', '#3c76c2', '#ffffff'], ['marine', '#27457f', '#ffffff'], ['vert', '#58b463', '#ffffff'], ['kaki', GAMME.kaki, '#ffffff'], ['gris', '#98a0ad', '#ffffff'], ['noir', '#25272f', '#ffffff']].forEach(function (x) { COUL_O[x[0]] = [x[1], x[1], x[1], x[1], x[2]].join(','); }); COUL_O.multi = '#ffffff,#ffc61a,#ffffff,#1f6fd1,#ee3a3c';
   var COUL_P = gamme([0], { multi: '#ffffff' }),
     COUL_J = { blanc: '#ffffff,#f1ede5', 'crème': '#f3dcae,#e6c88f', jaune: '#ffca2b,#ffdb70', rouge: '#ee3a3c,#f56a69', rose: '#ff8db2,#ffb0ca', sauge: '#92cbca,#b8dfdd', ciel: '#8cc2f2,#b4d8f8', bleu: '#3c76c2,#5b90d4', marine: '#27457f,#3b5c9b', vert: '#58b463,#82ca8a', kaki: GAMME.kaki + ',' + nuance(GAMME.kaki, 25), gris: '#98a0ad,#b7bdc7', noir: '#25272f,#3a3d48', multi: '#1f6fd1,#ffc61a' },
@@ -76,7 +94,7 @@
      f : fichier à lui (accV) ; sans f, celui de la base recoloré. det : couleur des petites pièces. */
   var N_BL = '#fdfaf7', COUL_NC = { noir: '#211f21' }, COUL_NB = { rouge: '#b3101c,#fdfaf7,#8f0d17,#fdfaf7' };
   var CAT = {   /* nom, emplacements, couleur par défaut, palette, os (vêtement à os raccroché au squelette ; sinon posé sur le corps) */
-    cas: { fam: 'chapeau', nom: 'Casquette', empl: ['tete'], def: 'rouge', pal: COUL, f: ACC.cas, ico: '<path d="M4 15.5C4 10.8 7.6 7 12 7s8 3.8 8 8.5z"/><path d="M12 15.5h8.6c.9 0 1.2 1 .5 1.5-1.1.8-2.9 1.5-4.9 1.5H12"/><path d="M12 7V5.2"/><path d="M12 7c-1.6 2.2-2 5.5-1.6 8.5"/>' },
+    cas: { fam: 'chapeau', nom: 'Casquette', empl: ['tete'], def: 'ciel', pal: COUL_CA, f: ACC.cas, fE: ACC.casE, ico: '<path d="M4 15.5C4 10.8 7.6 7 12 7s8 3.8 8 8.5z"/><path d="M12 15.5h8.6c.9 0 1.2 1 .5 1.5-1.1.8-2.9 1.5-4.9 1.5H12"/><path d="M12 7V5.2"/><path d="M12 7c-1.6 2.2-2 5.5-1.6 8.5"/>' },
     hau: { fam: 'hauts', nom: 'T-shirt', empl: ['haut'], def: 'vert', pal: COUL_P /* 26 déc : même gamme que la tenue en jean */, f: ACC.hau, ico: '<path d="M9 4 4 6.5l1.5 4.5 2.5-1V20h8V10l2.5 1L20 6.5 15 4c-.5 1.6-1.6 2.5-3 2.5S9.5 5.6 9 4z"/>', os: 'haut' },
     sho: { fam: 'bas', nom: 'Pantalon' /* « Short » jusqu'au 26 déc */, empl: ['bas'], def: 'crème', pal: COUL_S, f: ACC.sho, fN: ACC.shoN, ico: '<path d="M6.500 3h11c1.700 4.500 2.300 9 1.700 14H13.600L12 9.500 10.400 17H4.800C4.200 12 4.800 7.500 6.500 3z"/><path d="M4.500 17h6.200v3.500H4.500zM13.300 17h6.200v3.500h-6.200zM6 6h12"/>', os: 'short' },
     gan: { fam: 'gants', nom: 'Moufles', empl: ['mains'], def: 'jaune', pal: COUL_GC, f: ACC.gan, ico: '<path d="M9.5 20.5v-2.2C7.3 17 5 14.4 5 12.4c0-1.2 1.3-1.9 2.3-1l1.7 1.6V7a3.5 3.5 0 0 1 7 0v7.4c0 1.6-.8 3-2 3.9v2.2z"/><path d="M9.5 18.3h4.5"/>', os: 'gants' },
@@ -120,7 +138,7 @@
   window.yamP3dCatalogue = { EMPL: EMPL, ONGLETS: ONGLETS, FAMILLES: FAMILLES, CAT: CAT, ORDRE: ORDRE, fond: fondPastille, enfiler: enfiler, enlever: enlever, permis: permis, niv: function (k) { return (CAT[k] && CAT[k].niv) || (window.yamCuisine && window.yamCuisine.enfant) || 5; },
     lire: function () { return stade(tenueGet()); },
     ecrire: function (t) { if (window.yamDoudouNote) window.yamDoudouNote(stade(tenueGet()), t); tenueSet(t); majTenue(); if (panelOpen) renderPanel(); } };   /* menu de la Maison (js/app-mascotte.js) */
-  var MAT_K = { cas_haut: 0, cas_couture: 1, cas_visiere: 2, cas_dessous: 3, cas_visiere_d: 3, cas_trait: 4, cas_logo: 5, cas_logo2: 6, cas_bouton: 7, gan_main: 0, cha_dessus: 0, cha_talon: 1, cha_bord: 2, hau_corps: 0, sho_corps: 0, sho_revers: 1, cqe_coque: 0, cqe_coussin: 1, bon_corps: 0, bon_revers: 1, bon_dessous: 2, bon_pompon: 3, bon_oreille: 3, bon_noeud: 4, bav_bord: 1, bav_lien: 2, bav_piq: 3, tet_corps: 0, tet_bouton: 1, tet_anneau: 2, noe_corps: 0 };   /* bavoir (18 déc) : bavette crème et imprimé fixes, seuls biais et sangle prennent la couleur */   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
+  var MAT_K = { cas_tissu: 0, cas_fil: 1, cas_visiere: 2, cas_patte: 2, cas_dessous: 3, cas_orint: 4, cas_museau: 5, cas_nez: 6, cas_oeil: 6, cas_bouton: 7, cas_oreille: 9, cas_pompon_s: 5, cas_brod_s: 6, gan_main: 0, cha_dessus: 0, cha_talon: 1, cha_bord: 2, hau_corps: 0, sho_corps: 0, sho_revers: 1, cqe_coque: 0, cqe_coussin: 1, bon_corps: 0, bon_revers: 1, bon_dessous: 2, bon_pompon: 3, bon_oreille: 3, bon_noeud: 4, bav_bord: 1, bav_lien: 2, bav_piq: 3, tet_corps: 0, tet_bouton: 1, tet_anneau: 2, noe_corps: 0 };   /* bavoir (18 déc) : bavette crème et imprimé fixes, seuls biais et sangle prennent la couleur */   /* gants : poignet et pastille gardent le crème du fichier ; chaussures : seul le dessus prend la couleur */
   /* Tenue COMMUNE au couple (colonne tenue3d de la table patate, synchro et temps réel dans js/app-mascotte.js) ; copie locale = affichage immédiat.
      Par défaut la patate est nue. */
   var tenueLoc = 0;
@@ -327,18 +345,22 @@
     if (!T) return; var t = prepT ? Object.assign({}, prepT) : stade(tenueGet()), fich = [];
     if (SAL && SAL.jeux) { delete t.dou; delete t.del; delete t.tet; t.cqe = t.cqe || 'blanc'; t.cqeMus = false; }   /* salon, écran des jeux : casque sur les oreilles, mains libres pour la console (tenue enregistrée inchangée) */
     Object.keys(CAT).forEach(function (k) {
-      if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'sho' && c ? shoFichier(t) : k === 'hau' && !vn && c && !t.sho && !t.jea ? 'hauS' /* t-shirt porté seul : coupe droite ; avec un short ou un jean : rentré dedans */ : vn && CAT[vn].f ? vn : CAT[k].fC && CAT[k].fC[c] ? k + '_' + c : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cha' || k === 'hau' || !!CAT[k].fC;   /* q : nom du fichier à charger */
+      if (CAT[k].base) return; var vn = variante(t, k), c = vn ? t[vn] : t[k], q = k === 'cas' && !vn ? 'cas-' + casAnim(c) + (t.casE ? '-envers' : '') : k === 'sho' && c ? shoFichier(t) : k === 'hau' && !vn && c && !t.sho && !t.jea ? 'hauS' /* t-shirt porté seul : coupe droite ; avec un short ou un jean : rentré dedans */ : vn && CAT[vn].f ? vn : CAT[k].fC && CAT[k].fC[c] ? k + '_' + c : k, o = accObj[k], dbl = k === 'gan' || k === 'bon' || k === 'cas' || k === 'cha' || k === 'hau' || !!CAT[k].fC;   /* q : nom du fichier à charger */
       if (!c) { if (o) o.visible = false; return; }
-      var fic = q === 'shoN' ? CAT[k].fN : q === 'jeaN' ? CAT.jea.fN : q === 'jeaT' ? CAT.jea.fT : q === 'hauS' ? ACC.hauS : q === k + '_' + c ? CAT[k].fC[c] : CAT[q === vn ? vn : k].f; fich.push(fic);
+      var ani = k === 'cas' && !vn ? 'assets/patate3d/' + q + '-v1-l1.glb.gz' : null; if (ani) fich.push(ani);
+      var fic = ani ? (t.casE ? CAT.cas.fE : CAT.cas.f) : q === 'shoN' ? CAT[k].fN : q === 'jeaN' ? CAT.jea.fN : q === 'jeaT' ? CAT.jea.fT : q === 'hauS' ? ACC.hauS : q === k + '_' + c ? CAT[k].fC[c] : CAT[q === vn ? vn : k].f; fich.push(fic);
       if (dbl && accV[q]) { if (o) o.visible = false; o = accObj[k] = accV[q]; }   /* deux fichiers pour le même emplacement : l'ancien reste montré tant que l'autre se charge */
       if (o && (!dbl || accV[q])) { o.visible = k !== 'cqe' || !t.cqeMus || edition || musiqueChargee() || !!(S && S.eT); if (k === 'hau' && t.sho && !shoV.sho && !shoKO) o.visible = false; teinte(o, c, palDe(vn || k), vn && CAT[vn]); if (k !== 'sho' || shoV[q]) return; }   /* casque gardé tant que les mains de la pose écoute ne sont pas redescendues */
       if (accLoad[q]) return; accLoad[q] = 1; accN++;
-      charger(fic, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+      var lire = function (u) { return charger(u, 3).then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(function (raw) { return new Promise(function (ok, ko) { var ch = new GLTF(); ch.register(function (ps) { ps.textureLoader = new T.THREE.TextureLoader(ps.options.manager); return { name: 'yam_img' }; }); ch.parse(raw, '', ok, ko); }); })   /* textures du fichier lues par <img> : le chargeur d'origine passe par fetch(blob:), refusé par la CSP de l'appli (connect-src), et le doudou n'apparaissait pas */
+      ; };
+      (ani ? Promise.all([casBase[fic] || (casBase[fic] = lire(fic)), lire(ani)]).then(function (d) { var sc = d[0].scene.clone(true); d[1].scene.children.slice().forEach(function (x) { sc.add(x); }); return { scene: sc }; }, function (e) { delete casBase[fic]; throw e; }) : lire(fic))
         .then(function (g) {
           if (CAT[k].fam === 'doudou') { var pel = []; g.scene.traverse(function (m) { if (m.isMesh) pel.push(m); }); pel.forEach(function (m) { m.renderOrder = DOU.ordre; peluche(m); }); if (dbl) { if (accObj[k]) accObj[k].visible = false; accV[q] = g.scene; } accObj[k] = g.scene; T.root.add(g.scene); douPrep(); majTenue(); return; }   /* doudou : suit la main (douMaj), couleurs du fichier */
           if (k === 'tet') { g.scene.traverse(function (m) { if (m.isMesh) { m.frustumCulled = false; m.material = m.material.clone(); m.renderOrder = 2; } }); accObj[k] = g.scene; tetPrep(g.scene); majTenue(); return; }   /* tétine : matières du fichier (plastique, silicone), toujours devant le bavoir */
-          g.scene.traverse(function (m) { if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; if (/^(pol|jea[NT]?|our)$/.test(q)) m.material.userData.lisse = true; if (/^hauS?$/.test(q)) m.material.userData.jersey = true; if (/^shoN?$/.test(q)) m.material.userData.lisse = true; var mai = { bon_corps: 1, bon_revers: 2, bon_pompon: 3 }[m.material.name] || 0; if (q === 'our') mai = m.material.name === 'bon_noeud' ? 0 : 5; if (k === 'bon') vel = mai > 0 || q === 'our'; if (/^(gno|cno|bno)$/.test(q) && /^(gan_poignet|bon_revers|bon_pompon|cha_revers)$/.test(m.material.name)) { mai = 4; vel = true; m.material.roughness = 1; } if (q === 'cno' && !mai) { vel = true; m.material.userData.noel = true; } if (k === 'bav') vel = true; if (k === 'noe') { vel = m.material.name !== 'noe_boucl'; mai = { noe_corps: 1, noe_four: 4 }[m.material.name] || 0; if (!vel) m.material.roughness = 0.42; } tissu(m.material, vel, mai === 5 ? (polT || (polT = polaire(T.THREE))) : mai === 4 ? (boucT || (boucT = bouclettes(T.THREE))) : (k === 'hau' && vel) || (/^jea/.test(q) && vel) || q === 'our' || mai === 3 ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' && !/^jea/.test(q) ? (m.geometry.attributes.uv ? 2 : 1) : 0, mai); if (q === 'pol' && m.material.name === 'hau_corps') multiMat(m.material, 'pol'); if (q === 'pol' && /^hau_(corps|col)$/.test(m.material.name)) ombreCol(m.material); if (/^jea/.test(q) && m.material.name === 'sho_corps') multiMat(m.material, 'jea'); if (m.material.name === 'bav_corps') { m.material.color.set('#ffffff'); m.material.map = imprimeBavoir(T.THREE); } } });
+          g.scene.traverse(function (m) { if (m.isMesh && m.material.name === 'cas_ombre') { m.material = new T.THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.THREE.MultiplyBlending, premultipliedAlpha: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -40 }); m.material.color.setRGB(1, 1, 1); m.name = 'cas_ombre'; m.frustumCulled = false; m.renderOrder = 1; return; }   /* ombre de la casquette : voile multiplié, peau inchangée */
+            if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; if (/^(pol|jea[NT]?|our)$/.test(q)) m.material.userData.lisse = true; if (/^hauS?$/.test(q)) m.material.userData.jersey = true; if (/^shoN?$/.test(q)) m.material.userData.lisse = true; var mai = { bon_corps: 1, bon_revers: 2, bon_pompon: 3, cas_pompon_s: 3 }[m.material.name] || 0; if (q === 'our') mai = m.material.name === 'bon_noeud' ? 0 : 5; if (k === 'bon') vel = mai > 0 || q === 'our'; if (/^(gno|cno|bno)$/.test(q) && /^(gan_poignet|bon_revers|bon_pompon|cha_revers)$/.test(m.material.name)) { mai = 4; vel = true; m.material.roughness = 1; } if (q === 'cno' && !mai) { vel = true; m.material.userData.noel = true; } if (k === 'bav' || k === 'cas') vel = true; if (k === 'cas') m.material.userData.lisse = true; if (k === 'noe') { vel = m.material.name !== 'noe_boucl'; mai = { noe_corps: 1, noe_four: 4 }[m.material.name] || 0; if (!vel) m.material.roughness = 0.42; } tissu(m.material, vel, mai === 5 ? (polT || (polT = polaire(T.THREE))) : mai === 4 ? (boucT || (boucT = bouclettes(T.THREE))) : (k === 'hau' && vel) || (k === 'cas' && /^cas_(tissu|visiere|patte|oreille|orint|bouton|museau)$/.test(m.material.name)) || (/^jea/.test(q) && vel) || q === 'our' || mai === 3 ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' && !/^jea/.test(q) ? (m.geometry.attributes.uv ? 2 : 1) : 0, mai); if (m.material.name === 'cas_tissu') raies(m.material); if (q === 'pol' && m.material.name === 'hau_corps') multiMat(m.material, 'pol'); if (q === 'pol' && /^hau_(corps|col)$/.test(m.material.name)) ombreCol(m.material); if (/^jea/.test(q) && m.material.name === 'sho_corps') multiMat(m.material, 'jea'); if (m.material.name === 'bav_corps') { m.material.color.set('#ffffff'); m.material.map = imprimeBavoir(T.THREE); } } });
           if (k === 'cqe' || k === 'gan') g.scene.traverse(function (m) { if (m.isMesh) (k === 'cqe' ? pochoirCasque : pochoirBras)(m); if (m.isMesh && k === 'gan') m.material.stencilRef = m.material.stencilWriteMask = 10; });
           if (k === 'sho') g.scene.traverse(function (o) { var m = o.material; if (!o.isMesh || m.name !== 'sho_corde') return; o.renderOrder = 1.07; m.stencilWrite = true; m.stencilRef = 8; m.stencilWriteMask = 0; m.stencilFuncMask = 8; m.stencilFunc = 517; });   /* ceinture dessinée après les gants, jamais par-dessus (bit 8 = gants) ; la manchette reste derrière le T-shirt et le short (demande utilisateur : ne pas avancer tout le gant) */
           if (CAT[k].os === 'haut') manchesDevant(g.scene); if (k === 'noe') noelPieces(g.scene);
@@ -627,8 +649,8 @@
   function ombre(m) { var n = m.material && m.material.name; if (OMB_C.test(m.name) || OMB_C.test(n)) m.castShadow = true; if (OMB_R.test(m.name) || OMB_R.test(n)) m.receiveShadow = true; }
   function tissu(m, vel, feut, cot, mai) {   /* mai (bonnet, 18 déc) : 1 = jersey du dôme (petits V en colonnes, UV du fichier : U = tour, V = 1 - longueur d'arc depuis le bas du revers), 2 = petits V fins sur les côtes du revers, 3 = bouclettes du pompon (bruit) */   /* cot (short, 10 déc) : velours côtelé, côtes verticales autour de l'axe du corps (relief dessiné, pas de sommets en plus) */   /* feut (haut, 10 déc) : grain de feutrine (teinte et léger relief), sur le vêtement seulement, la peau reste lisse */   /* vel (gant, 9 déc) : tricot mat, léger reflet velouté sur les bords. 9 déc : lumières de la casquette ramenées au blanc chaud de la lumière principale (même intensité) : la lueur orangée faite pour la peau donnait aux tissus foncés un reflet rouge, comme si la peau se voyait au travers */
     var C = T.THREE.ShaderChunk.lights_fragment_begin, B = 'vec3(1.0,0.913,0.855)', L = 'vec3(0.2126,0.7152,0.0722)';
-    var hab = /^(hau_|sho_|bon_|bav_|noe_)/.test(m.name) || !!m.userData.noel;   /* 11 déc : haut et short sans couleur brute (36 %) ni lueur des bords (elles faisaient « ballon de baudruche ») ; grain de feutrine en marbrures visibles, côtes plus marquées ; gants inchangés */
-    var env = /^sho_(corps|revers)$/.test(m.name);
+    var hab = /^(hau_|sho_|bon_|bav_|noe_|cas_)/.test(m.name) || !!m.userData.noel;   /* 11 déc : haut et short sans couleur brute (36 %) ni lueur des bords (elles faisaient « ballon de baudruche ») ; grain de feutrine en marbrures visibles, côtes plus marquées ; gants inchangés */
+    var env = /^(sho_(corps|revers)|cas_(visiere|oreille|orint|patte|bouton))$/.test(m.name);
     var noe = /^noe_/.test(m.name) || mai === 4 || !!m.userData.noel, blanc = /^noe_(four|floc)$/.test(m.name) || mai === 4;   /* Noël : maille plus douce que le bonnet ; blancs éclairés sans le jaune du tricot */
     var jer = !!m.userData.jersey, lis = !!m.userData.lisse || jer;   /* tenue en jean : coton lisse et toile, grain léger, blanc sans le jaune du tricot */
     var den = lis && env, gc = m.name === 'hau_col' || lis;   /* den : grain du denim (croisé en biais, s'efface de loin) */   /* 11 déc : col blanc moins granuleux (avis utilisateur) : grain de feutrine à 40 % (teinte et relief) */   /* 11 déc : short éclairé « enveloppant » (forme de bol tournée vers le bas, la lumière venue d'en haut à gauche le laissait sombre) ; crème rapproché du beige pêche du modèle (mesuré) */
@@ -734,6 +756,16 @@
     });
   }
   var MULTI_D = { gan_poignet: '#1f6fd1', gan_pastille: '#ffc61a', cha_semelle: '#ee3a3c', cha_revers: '#1f6fd1' };   /* moufles et chaussures multi */
+  function raies(m) {   /* casquette : rayures dessinées d'après le fichier (UV : numéro de rayure, en cercles autour du bouton), nettes de près, fondues de loin */
+    var f = m.onBeforeCompile, cle = m.customProgramCacheKey(), u = m.userData.raie = { on: { value: 0 }, c: { value: new T.THREE.Color('#ffffff') } };
+    m.onBeforeCompile = function (sh) {
+      f.call(m, sh); sh.uniforms.uRaO = u.on; sh.uniforms.uRaC = u.c;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRa;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRa = uv.y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRa;uniform float uRaO;uniform vec3 uRaC;float raP(float x){float t=fract(x);return floor(x)*0.42+min(t,0.42);}')
+        .replace('#include <color_fragment>', '{float w=max(fwidth(vRa)*1.1,0.03);diffuseColor.rgb=mix(diffuseColor.rgb,uRaC,uRaO*(raP(vRa+0.5*w)-raP(vRa-0.5*w))/w);}\n#include <color_fragment>');
+    };
+    m.customProgramCacheKey = function () { return cle + '-raies'; };
+  }
   function teinte(o, c, pal, V) {
     pal = pal || COUL; if (c === 'beige' && !pal.beige) c = 'crème';   /* ancienne couleur */ var v = (pal[c] || pal[Object.keys(pal)[0]]).split(',');
     o.traverse(function (m) {
@@ -742,6 +774,7 @@
       if (n === 'bav_corps') m.material.color.set('#ffffff');   /* bavette imprimée */
     });
     o.traverse(function (m) { if (m.isMesh && MAT_K[m.material.name] !== undefined) m.material.color.set(v[MAT_K[m.material.name]]); if (m.isMesh && m.material.name === 'bav_corps' && v[4] && T) { var tx = imprBav[v[4]] || (imprBav[v[4]] = imprimeBavoir(T.THREE, v[4])); if (m.material.map !== tx) { m.material.map = tx; m.material.needsUpdate = true; } } });
+    if (pal === COUL_CA) o.traverse(function (m) { var u = m.isMesh && m.material.userData.raie; if (u) { u.on.value = v[8] ? 1 : 0; if (v[8]) u.c.value.set(v[8]); } });
     var qM = V && (V === CAT.pol ? 'pol' : V === CAT.jea ? 'jea' : ''); if (qM && mulU[qM]) mulU[qM].on.value = c === 'multi' ? 1 : 0;
     if (pal === COUL_P && !V) o.traverse(function (m) { if (m.isMesh && m.material.name === 'hau_col') m.material.color.set(c === 'blanc' ? '#dcc293' : c !== 'multi' ? '#ffffff' : ['#ffc61a', '#ee3a3c', '#1f6fd1'][m.material.userData.manche || 0]); });   /* t-shirt : bandes blanches (« non beige », 26 déc), beiges sur le blanc seulement, sinon invisibles ; multi : cou jaune, une manche rouge, une bleue */
     habitNoel(o, V); if (V && V === CAT.bsk && v[3]) o.traverse(function (m) { var i = { cha_fil: 3, cha_semelle: 4, cha_bout: 5, cha_revers: 6, cha_dessous: 7 }[m.isMesh && m.material.name]; if (i && v[i]) m.material.color.set(v[i]); });
@@ -980,7 +1013,7 @@
     }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
-    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, salon: salon, geste: geste, pret: pret, frotter: frotter, frotte: function () { return !!(S && !S.dead && S.mb && S.mb.k === 5); }, applaudir: applaudir };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
+    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, salon: salon, geste: geste, pret: pret, frotter: frotter, frotte: function () { return !!(S && !S.dead && S.mb && S.mb.k === 5); }, applaudir: applaudir, cadre: cadre, mainVue: mainVue };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
     (function boucle(now) {
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
@@ -1039,6 +1072,14 @@
     C = Math.cos(v[1]); Z = Math.sin(v[1]); L.key.intensity = v[0]; L.fill.intensity = v[2]; L.rim.intensity = v[3]; L.key.color.setRGB(L.c.r, L.c.g * v[4], L.c.b * v[5]);
     L.key.position.set(L.p.x * C + L.p.z * Z, L.p.y, L.p.z * C - L.p.x * Z); L.key.updateMatrixWorld();
   }
+  function cadre(u, v, z) {   /* menu Tenue (js/app-tenue.js) : gros plan net par la vraie caméra ; u, v = coin en haut à gauche (0 à 1), z = agrandissement ; null = image entière */
+    if (!T) return; if (u === null) T.cam.clearViewOffset(); else T.cam.setViewOffset(220, 240, u * 220, v * 240, 220 / z, 240 / z);
+  }
+  function mainVue(i, cap) {   /* place d'une main dans l'image entière [u, v, avant de la patate si > 0], elle tournée de cap */
+    var b = T && T.root.getObjectByName('os_main' + i); if (!b) return null;
+    var TH = T.THREE, q = new TH.Vector3().setFromMatrixPosition(b.matrixWorld), m = T.cam, x = T.root.position.x, dx = q.x - x, z = q.z, c = Math.cos(cap), d = Math.sin(cap), h = m.near * Math.tan(m.fov * Math.PI / 360);
+    q.x = x + dx * c + z * d; q.z = z * c - dx * d; var av = q.z; q.applyMatrix4(m.matrixWorldInverse).applyMatrix4(new TH.Matrix4().makePerspective(-h * m.aspect, h * m.aspect, h, -h, m.near, m.far)); return [(q.x + 1) / 2, (1 - q.y) / 2, av];
+  }
   function salon(o) {
     if (!T || !S || S.dead) return; var av = !!(SAL && SAL.jeux), MI = new T.THREE.Matrix4(), R = T.root, r = T.renderer, n; SAL = o || null;
     if (!salNet) salNet = r.getPixelRatio(); n = salNet * (o && o.net || 1); if (r.getPixelRatio() !== n) r.setPixelRatio(n);
@@ -1087,7 +1128,7 @@
      (position + normale) sur bras0/bras1 et les moufles, calculées UNE fois dans la pose puis reconverties en espace de liaison ; poids 0 au repos.
      dos : dos de la main bombé (gaussienne le long de -normale de paume, peau + moufle) ; pic : poignet, poids d'os diffusés autour du
      centre (relatif à os_main, x vers l'intérieur), normales prises dans la pose (sinon tache claire du liseré de peau), peau seulement. */
-  var ECOUTE = { b: [0.1913, -0.1564, 0.5097, 0.8241], a: [-0.1925, 0.4641, -0.5054, 0.7015], m: [0.0284, 0.205, 0.065, 0.9767], dy: -0.04,
+  var ECOUTE = { b: [0.1185, -0.2131, 0.6160, 0.7491], a: [0.0336, 0.3467, -0.4762, 0.8074], m: [0.0735, 0, -0.3236, 0.9433], al: 1.2, dg: 0.4, dy: -0.04,
     dos: { A: 0.009, u0: -0.022, su: 0.025, s0: 0.01, ss: 0.03, h0: 0, h1: 0.02 }, pic: { rel: [0.045, -0.020, 0.004], r0: 0.016, r1: 0.035, it: 40, nl: 4 }, mont: 0.6, desc: 0.5, visage: 'expr_ecoute_arc', bpm: 100, bal: 0.08, acc: 0.9, ecr: 0.04, pied: 0.45, piedC: 0, mPrem: 6, mMin: 9, mVar: 6, mTemps: 4, mDesc: 0.35, mMont: 0.33, mBat: -1.1, mAx: [1, 0, 0], hQ: [0.249, -0.610, 0.196, 0.726], hBal: 0.25, hExt: 0.3, bPrem: 4, bMin: 8, bVar: 6, bDuree: 2.4 }, poseRefE = null, eRest = [], eMs = [], pRest = [], brasH = [];
   /* 22 déc (demande utilisateur) : assise pieds nus, le pied LUI-MÊME a une forme de pied (trait vert de l'utilisateur : tout rond, une petite encoche sur le contour du haut seulement, qui dessine un gros orteil rond, côté intérieur) : copie du maillage
      de la jambe, affinée au pied seulement (arêtes coupées en deux, sans trou), puis déplacée. Debout ou chaussée : pied d'origine (jambe redressée : jambeDroite). */
@@ -1812,6 +1853,8 @@
       var s = c ? -1 : 1, set = function (n, q) { var b = scene.getObjectByName(n + c); if (b) b.quaternion.set(q[0], s * q[1], s * q[2], q[3]); };
       set('os_bras', ECOUTE.b); set('os_avant', ECOUTE.a); set('os_main', ECOUTE.m); set('os_pouce', [0, 0, 0, 1]);
       var b = scene.getObjectByName('os_bras' + c), P = b && b.parent; if (!P) return; P.updateWorldMatrix(true, false); var w = P.localToWorld(b.position.clone()); w.y += ECOUTE.dy; b.position.copy(P.worldToLocal(w));
+      ['os_avant', 'os_main'].forEach(function (n) { var x = scene.getObjectByName(n + c); if (x) x.position.multiplyScalar(ECOUTE.al); });
+      [0, 1, 2].forEach(function (i) { var x = scene.getObjectByName('os_doigt' + i + '_' + c); if (x) x.quaternion.slerp(new T.THREE.Quaternion(), 1 - ECOUTE.dg); });
     });
     scene.updateMatrixWorld(true);
     try { fn(); } finally { remettre(sv); scene.updateMatrixWorld(true); }
@@ -1924,6 +1967,7 @@
       [['os_bras', ECOUTE.b], ['os_avant', ECOUTE.a], ['os_main', ECOUTE.m], ['os_pouce', [0, 0, 0, 1]]].forEach(function (e) {
         var b = scene.getObjectByName(e[0] + c), q = e[1], off = null; if (!b) return;
         if (e[0] === 'os_bras' && b.parent) { b.parent.updateWorldMatrix(true, false); var w = b.parent.localToWorld(b.position.clone()); w.y += ECOUTE.dy; off = b.parent.worldToLocal(w).sub(b.position); }
+        if (e[0] === 'os_avant' || e[0] === 'os_main') off = b.position.clone().multiplyScalar(ECOUTE.al - 1);   /* 26 déc : bras un peu allongé pour atteindre le milieu de l'écouteur */
         eRest.push({ b: b, c: c, p: b.position.clone(), q: b.quaternion.clone(), cible: new TH.Quaternion(q[0], s * q[1], s * q[2], q[3]), off: off });
       });
       if (!c) dRest = []; [0, 1, 2].forEach(function (i) { var dg = scene.getObjectByName('os_doigt' + i + '_' + c); if (dg) dRest.push({ b: dg, c: c, i: i, q: dg.quaternion.clone() }); });   /* doigts : serrés ou pliés en applaudissant */
@@ -2390,7 +2434,7 @@
     if (J.k) { J.t += dt; if (J.t >= MAINS[J.k].d) { J.k = 0; J.n = rnd(MAINS.pause[0], MAINS.pause[1]); } return; }
     if (!gestePret() || S.faim || S.fT || S.eT || enEcoute() || (S.jb && S.jb.k) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
     var dou = !!(S.dou && S.dou.on), pris = S.aG || S.acts.salut || S.att || dou;   /* coucou en cours ou qui attend : seule l'autre main (1) peut faire un petit geste */
-    if (BRAVO.veut && SAL && Math.abs(SAL.cap) > 0.15) BRAVO.veut = 0;   /* salon, tournée : pas d'applaudissement (de côté, ses mains paraissent énormes) */
+    if (BRAVO.veut && SAL && !SAL.libre && Math.abs(SAL.cap) > 0.15) BRAVO.veut = 0;   /* salon, tournée : pas d'applaudissement (de côté, ses mains paraissent énormes) ; libre = menu Tenue, on la tourne au doigt : permis */
     if (BRAVO.veut) {   /* applaudir : il faut les deux mains */
       if (Date.now() > BRAVO.veut || tristeTenue()) BRAVO.veut = 0;
       else { if (BRAVO.veut - Date.now() > BRAVO.attente - BRAVO.delai) return; if (dou) { if (S.acts.salut) return; BRAVO.veut = 0; S.dou.s = 2.2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }   /* doudou : pas d'applaudissement, elle remue son doudou de joie */ if (S.tet && S.tet.on && S.tet.t < 1) { S.tet.g = Math.max(S.tet.g, 1.5); return; } if (pris) return; BRAVO.veut = 0; J.k = 6; J.t = 0; J.ph = 0; J.d = !S.assis; J.c = 2; if (S.hum === 'repos' && !S.acts.expr_joie && !(S.tet && S.tet.on)) jouer('expr_bravo'); return; }
@@ -2425,20 +2469,33 @@
     cuisse: -0.6, genou: 0.1, pied: 0.1, tape: -0.4, pointe: 0.35, haut: 0.026 };
   function bouge() { return !!(SAL && SAL.bouge); }   /* salon : en train de marcher, de sauter ou de se tourner : aucun geste ne commence */
   function gestePret() { return bouge() || S.acts.calin ? false : S.assis ? S.aT === 1 && !S.mange : !S.aT && S.dW === 1; }
-  function deboutLibre() { return S.saut === -1 && !marche() && !S.faim && !S.fT && !S.eT && !enEcoute() && !S.mange && !['course', 'accroupi', 'calin', 'bras_haut'].some(function (n) { return S.acts[n] && !(n === 'calin' && S.mb && S.mb.k === 8); }); }   /* 8 : fin du câlin, les bras se referment par-dessus le clip */
+  function deboutLibre() { return S.saut === -1 && !marche() && !danse() && !S.faim && !S.fT && !S.eT && !enEcoute() && !S.mange && !['course', 'accroupi', 'calin', 'bras_haut'].some(function (n) { return S.acts[n] && !(n === 'calin' && S.mb && S.mb.k === 8); }); }   /* 8 : fin du câlin, les bras se referment par-dessus le clip */
   function deboutMaj(dt) {
     if (S.dW == null) S.dW = 1; S.dW = deboutLibre() ? Math.min(1, S.dW + dt / DEBOUT.fondu) : Math.max(0, S.dW - dt / DEBOUT.fondu);
     var sa = S.acts.salut, dehors = sa && sa.time < sa.getClip().duration - ASSISE.geste;
     S.aG = dehors ? Math.min(1, (S.aG || 0) + dt / ASSISE.geste) : Math.max(0, (S.aG || 0) - dt / ASSISE.geste);
     jambesMaj(dt); mainsMaj(dt);
-    var M = S.mb, J = S.jb, ma = marche(), actif = ma || (M.k && M.d && !MAINS[M.k].hors) || (J.k && J.d); S.dH = 0;
+    var M = S.mb, J = S.jb, ma = marche(), da = danse(), actif = ma || da || (M.k && M.d && !MAINS[M.k].hors) || (J.k && J.d); S.dH = 0;
     if (!actif) { if (S.dG) { S.dG = false; aRest.forEach(function (r) { r.mq = r.mp = null; }); } return; }
     aRest.forEach(function (r) { r.mp = (r.mp || new T.THREE.Vector3()).copy(r.b.position); r.mq = (r.mq || new T.THREE.Quaternion()).copy(r.b.quaternion); }); S.dG = true;
-    deboutPose(lisse(S.dW)); if (ma) marchePose(ma);
+    deboutPose(lisse(S.dW)); if (ma) marchePose(ma); if (da) dansePose(da);
   }
   /* Marche (24 déc, salon seulement) : SAL.mar = force (0 à 1), SAL.pas = phase, liée à la distance parcourue (js/app-salon.js). Petits pas : une jambe avance, genou plié, pendant que l'autre pousse ; bras en balancier (sauf main prise) ; le corps se dandine (bal, dans la boucle). Part de 0 et y revient. */
   var MARCHE = { cuisse: 0.5, genou: 0.55, pied: 0.25, bras: 0.42, haut: 0.012, dandine: 0.06 };
   function marche() { var x = SAL && !S.aT ? SAL.mar || 0 : 0; return x * lisse((x - 0.06) / 0.3); }   /* s'éteint tout doucement : les pas s'arrêtent à 0.06 (salon et cuisine), bras et jambes sautaient au repos à cette image */
+  /* Danse (26 déc, menu Tenue) : SAL.danse = { w: force, b: [bras 0, bras 1], j: [jambe 0, jambe 1], h: montée }. Bras = mêmes six angles que DEBOUT ; jambe = [cuisse avant (-), cuisse sur le côté (+), genou, pied]. Main qui tient le doudou ou la tétine : elle ne danse pas. */
+  function danse() { return SAL && !S.aT && SAL.danse ? SAL.danse.w || 0 : 0; }
+  function dansePose(w) {
+    var TH = T.THREE, D = SAL.danse, q = new TH.Quaternion(), X = new TH.Vector3(1, 0, 0), Y = new TH.Vector3(0, 1, 0), Z = new TH.Vector3(0, 0, 1), tet = !!(S.tet && S.tet.on), dou = !!(accObj.dou && accObj.dou.visible);
+    function tourne(n, ax, ang) { var r = ang && aRest.filter(function (x) { return x.n === n; })[0]; if (!r || !r.b.parent) return; r.b.parent.getWorldQuaternion(q).invert(); r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(ax.clone().applyQuaternion(q), ang * w)); }
+    [0, 1].forEach(function (c) {
+      var s = c ? 1 : -1, j = D.j[c], a = D.b[c];
+      tourne('os_cuisse' + c, X, j[0]); tourne('os_cuisse' + c, Z, s * j[1]); tourne('os_jambe' + c, X, j[2]); tourne('os_pied' + c, X, j[3]); tourne('os_pied' + c, Z, -s * j[1] * 0.8);
+      if (c ? tet : dou || S.aG) return;
+      tourne('os_bras' + c, X, a[0]); tourne('os_bras' + c, Z, s * a[1]); tourne('os_avant' + c, X, a[2]); tourne('os_avant' + c, Z, s * a[3]); tourne('os_main' + c, X, a[4]); tourne('os_main' + c, Y, s * a[5]);
+    });
+    S.dH += (D.h || 0) * w;
+  }
   function marchePose(w) {
     var TH = T.THREE, q = new TH.Quaternion(), X = new TH.Vector3(1, 0, 0), m = MARCHE, tet = !!(S.tet && S.tet.on), dou = !!(accObj.dou && accObj.dou.visible);
     function tourne(n, ang) { var r = aRest.filter(function (x) { return x.n === n; })[0]; if (!r || !r.b.parent) return; r.b.parent.getWorldQuaternion(q).invert(); r.b.quaternion.premultiply(new TH.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(q), ang)); }
@@ -2532,6 +2589,7 @@
     v = on ? Math.min(1, v + dt / ECOUTE.mont) : Math.max(0, v - dt / ECOUTE.desc); S.eT = v; if (!v) majTenue();   /* mains en bas : le casque « avec la musique » peut partir */
     var E = v * v * (3 - 2 * v), L = lacher(dt, on && v === 1), Ec = [E * (1 - (L.c ? 0 : L.k)), E * (1 - (L.c ? L.k : 0))]; var lW = S.tet && S.tet.on ? (S.tet.sol ? 1 - lisse(S.tet.W) : 0) : 1; if (S.tet && S.tet.on && !S.tet.sol) Ec[1] = 0; if (S.dou && S.dou.on) Ec[0] = 0;   /* tétine portée : la main droite reste à la tétine */
     eRest.forEach(function (r) { var e = Ec[r.c]; r.b.quaternion.slerp(r.cible, e); if (r.off) r.b.position.addScaledVector(r.off, r.c ? e * lW : e); });
+    dRest.forEach(function (r) { if (r.c && S.tet && S.tet.on) return; r.b.quaternion.copy(r.q).slerp(new T.THREE.Quaternion(), (1 - ECOUTE.dg) * Ec[r.c]); });   /* 26 déc : doigts presque à plat sur l'écouteur ; rendus à leur repos quand la main redescend */
     if (L.m && L.k && brasH[L.c]) brasH[L.c].b.quaternion.slerp(brasH[L.c].q, L.k * E);   /* variante : la main lâchée monte en l'air */
     eMs.forEach(function (m) { var d = m.morphTargetDictionary; m.morphTargetInfluences[d.ecoute0] = Ec[0]; m.morphTargetInfluences[d.ecoute1] = Ec[1] * lW; });
   }

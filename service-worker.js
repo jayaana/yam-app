@@ -2,13 +2,13 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v781';
+var CACHE_NAME = 'yam-v782';
 
-// Patate 3D (assets/patate3d/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
+// Patate 3D (assets/patate3d/), photos du menu Tenue (assets/tenue/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
 var IMG_CACHE = 'yam-mascotte-img-1';
 
-var PATATE = ['patate-v8','tshirt-rentre-v1-l1','short-bouffant-v1-l1','short-bouffant-nu-v1-l1','casquette-l1','gants','chaussures-l1','casque-l2','bonnet-l1','bavoir-l2','tetine-l1','noel-v1-l1','gants-noel-v1','bonnet-noel-v1-l1','chaussures-noel-v1-l1','ourson-v1-l2','elephant-v1-l2','elephant-rose-v1-l2','polo-v1-l1','jean-v1-l1','jean-nu-v1-l1', 'jean-ts-v1-l1', 'tshirt-v1-l1','basket-v1-l1','bonnet-ourson-v1-l1'];   // modeles utilises par js/app-patate3d.js (GLB, ACC)
+var PATATE = ['patate-v8','tshirt-rentre-v1-l1','short-bouffant-v1-l1','short-bouffant-nu-v1-l1','casquette-ourson-v1-l1','casquette-ourson-envers-v1-l1','cas-chat-envers-v1-l1','cas-chat-v1-l1','cas-chien-envers-v1-l1','cas-chien-v1-l1','cas-dragon-envers-v1-l1','cas-dragon-v1-l1','cas-elephant-envers-v1-l1','cas-elephant-v1-l1','cas-grenouille-envers-v1-l1','cas-grenouille-v1-l1','cas-manchot-envers-v1-l1','cas-manchot-v1-l1','cas-ourson-j-envers-v1-l1','cas-ourson-j-v1-l1','cas-ourson-o-envers-v1-l1','cas-ourson-o-v1-l1','cas-panda-envers-v1-l1','cas-panda-v1-l1','cas-perroquet-envers-v1-l1','cas-perroquet-v1-l1','cas-renard-envers-v1-l1','cas-renard-v1-l1','cas-souris-envers-v1-l1','cas-souris-v1-l1','gants','chaussures-l1','casque-l2','bonnet-l1','bavoir-l2','tetine-l1','noel-v1-l1','gants-noel-v1','bonnet-noel-v1-l1','chaussures-noel-v1-l1','ourson-v1-l2','elephant-v1-l2','elephant-rose-v1-l2','polo-v1-l1','jean-v1-l1','jean-nu-v1-l1', 'jean-ts-v1-l1', 'tshirt-v1-l1','basket-v1-l1','bonnet-ourson-v1-l1'];   // modeles utilises par js/app-patate3d.js (GLB, ACC)
 
 // Assets à mettre en cache au premier chargement
 var STATIC_ASSETS = [
@@ -74,6 +74,7 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-fps.js',
   '/yam-app/js/app-coeurs.js',
   '/yam-app/js/app-humeur.js',
+  '/yam-app/js/app-tenue.js',
   '/yam-app/js/app-mascotte.js',
   '/yam-app/js/app-patate3d.js',
   '/yam-app/js/app-patate3d-tot.js',
@@ -337,7 +338,7 @@ self.addEventListener('fetch', function(event) {
   }
 
   // ✅ Patate 3D : cache durable, cache d'abord, reseau seulement si absente
-  if (url.indexOf('/assets/patate3d/') !== -1 || url.indexOf('/js/vendor/') !== -1) {
+  if (url.indexOf('/assets/patate3d/') !== -1 || url.indexOf('/assets/tenue/') !== -1 || url.indexOf('/js/vendor/') !== -1) {
     event.respondWith(
       caches.open(IMG_CACHE).then(function(ic) {
         var key = url.split('?')[0];

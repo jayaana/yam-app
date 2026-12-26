@@ -1355,7 +1355,7 @@ setTimeout(function(){
     if(h.hasAttribute('data-yam-maison')){
       var pg = document.getElementById('mzPage');
       if(vis(document.getElementById('mzlBack'))) return retour && libre(document.getElementById('mzlBack')) ? document.getElementById('mzlBack') : null;   // salon et cuisine : retour par le bouton seulement
-      ids = [pg && pg.classList.contains('ti') ? '#mzTiroir .mz-back2' : '', pg && pg.classList.contains('ti') ? '#mzTiroirX' : '', '#mzBack'];
+      ids = [pg && pg.classList.contains('dr') ? '#mzPage .dr-h [data-a="fin"]' : '#mzBack'];   // menu Tenue ouvert : on le ferme d'abord
     } else if(h.hasAttribute('data-yam-journal')){
       ids = ['#diaryEditorBack', '#diaryReadBack', '#diaryHeaderBack', '#nvBack'];
     } else return null;
