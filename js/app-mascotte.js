@@ -207,8 +207,9 @@
   }
   /* 25 déc (demande utilisateur) : première entrée depuis l'ouverture de l'appli = écran de chargement, le temps de préparer habits, salon et cuisine ; ensuite, entrée directe */
   /* Session fraîche iOS : même parade que Jeux/Messages/Musique (app-nav.js), 2 allers-retours internes sous voile, avant d'ouvrir la Maison. Inutile si un autre onglet l'a déjà faite depuis le démarrage. */
+  function paradeDue() { var w = window; return !w._yamHomeBounced && !w._yamJeuxBounced && !w._yamMsgBounced && !w._yamMusBounced && !w._yamBouncing && !!w.yamSwitchTab; }
   function parade() {
-    var w = window, faire = !w._yamHomeBounced && !w._yamJeuxBounced && !w._yamMsgBounced && !w._yamMusBounced && !w._yamBouncing && w.yamSwitchTab;
+    var w = window, faire = paradeDue();
     w._yamHomeBounced = true;
     if (!faire) return null;
     return new Promise(function (ok) { w.yamSwitchTab('home'); (function attendre() { if (w._yamBouncing) setTimeout(attendre, 50); else ok(); })(); });
@@ -216,11 +217,9 @@
   function allerMaison() {
     var p;
     if (!window.yamOuverture || !window.yamOuverture.maison || !window.yamP3dPreparer || window.yamP3dGardeRobe()) { p = parade(); if (p) p.then(openMaison); else openMaison(); return; }
-    window.yamOuverture.maison(function (av) {   /* parade faite DERRIÈRE l'écran de chargement : avant lui, on voyait son voile uni puis l'accueil */
-      return Promise.resolve(parade()).then(function () {
-        return Promise.all([window.yamP3dPreparer(av), facadePrete(), window.yamSalon && window.yamSalon.precharger && window.yamSalon.precharger(), window.yamCuisinePiece && window.yamCuisinePiece.precharger && window.yamCuisinePiece.precharger()]);
-      });
-    }, function () { openMaison(); return window.yamP3dDessinee && window.yamP3dDessinee(document.getElementById('mzStage')); });   /* l'écran reste tant que la patate n'est pas habillée et dessinée */
+    window.yamOuverture.maison(function (av) {
+      return Promise.all([window.yamP3dPreparer(av), facadePrete(), window.yamSalon && window.yamSalon.precharger && window.yamSalon.precharger(), window.yamCuisinePiece && window.yamCuisinePiece.precharger && window.yamCuisinePiece.precharger()]);
+    }, function () { openMaison(); return window.yamP3dDessinee && window.yamP3dDessinee(document.getElementById('mzStage')); }, paradeDue() && parade);   /* l'écran reste tant que la patate n'est pas habillée et dessinée */
   }
   window.yamTenueFermee = function () { if (pageOpen()) renderPage(); };
   function openMaison() {

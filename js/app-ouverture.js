@@ -36,19 +36,19 @@
     return d >= 30 && d <= 80 && (!m || +m[1] < 10) ? d : 0;
   }
   function suivreDecalage() { if (!H.classList.contains('ouv-ma')) { H.style.removeProperty('--ouv-dy'); return; } var v = decalage() + 'px'; if (H.style.getPropertyValue('--ouv-dy') !== v) H.style.setProperty('--ouv-dy', v); requestAnimationFrame(suivreDecalage); }
-  /* entrée dans la maison : sa propre scène (.ouv-ma), la salle de jeux de la patate. Elle arrive en fondu, la barre suit la vraie préparation, puis la maison est ouverte dessous et la photo s'efface. travail(av) : promesse ; montrer() : ouvre la page */
-  function maison(travail, montrer) {
+  /* entrée dans la maison : sa propre scène (.ouv-ma), la salle de jeux de la patate. Elle arrive en fondu, la barre suit la vraie préparation, puis la maison est ouverte dessous et la photo s'efface. travail(av) : promesse ; montrer() : ouvre la page ; avant() : parade iPhone, faite sur un fond uni AVANT l'image (dessous, l'image sautait : v783) */
+  function maison(travail, montrer, avant) {
     if (etat || H.classList.contains('ouv-entre')) return;
     var nuit = H.getAttribute('data-theme') === 'dark', parti = false, t0, pat = document.getElementById('yamOuvPat');
     if (!pat) { pat = document.createElement('div'); pat.id = 'yamOuvPat'; pat.innerHTML = '<img alt=""><i></i><img alt="">'; document.getElementById('yamOuvVie').parentNode.appendChild(pat); }
     var ims = [pat.firstChild, pat.lastChild]; ims.forEach(function (m, k) { m.src = SCENE[+nuit][k]; });
-    plein.className = 'ma'; av(0); H.classList.add('ouv-ma', 'ouv-entre'); suivreDecalage();   /* toute la scène est dessinée sur place, invisible ; montrée seulement une fois prête (sinon : fond uni, accueil, puis l'écran) */
+    plein.className = 'ma'; av(0); H.classList.add('ouv-ma', 'ouv-entre'); if (avant) { void getComputedStyle(plein.closest('#yamOuv')).opacity; H.classList.add('ouv-uni'); } suivreDecalage();   /* toute la scène est dessinée sur place, invisible ; montrée seulement une fois prête (sinon : fond uni, accueil, puis l'écran) */
     function av(p) { plein.style.transform = 'translateX(' + (-100 + 91 * p) + '%)'; }
     function entrer() {
       if (parti) return; parti = true; t0 = Date.now();
       H.classList.add('ouv-la');
       setTimeout(function () {
-        mettre('charge'); H.classList.remove('ouv-entre', 'ouv-la');
+        mettre('charge'); H.classList.remove('ouv-entre', 'ouv-la', 'ouv-uni');
         var fini = false;
         function fin() {
           if (fini || etat !== 'charge') return; fini = true; clearTimeout(suite);
@@ -59,8 +59,10 @@
       }, 420);
     }
     function peinte() { requestAnimationFrame(function () { requestAnimationFrame(entrer); }); }
-    Promise.all(ims.map(function (m) { return m.decode(); })).then(peinte, peinte);
-    setTimeout(entrer, 1500);
+    function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+    var stable = avant ? pause(190).then(avant).then(function () { return pause(120); }).catch(function () {}) : null;   /* fond uni posé, parade, puis la fenêtre de l'iPhone se stabilise */
+    Promise.all([stable].concat(ims.map(function (m) { return m.decode().catch(function () {}); }))).then(peinte);
+    setTimeout(entrer, avant ? 2200 : 1500);
   }
   var GARDE = [], SCENE = ['jour', 'nuit'].map(function (n, k) { return ['assets/maison-chargement/piece-' + n + '.webp', 'assets/maison-chargement/patate-' + (k ? 'doudou' : 'jour') + '.webp']; });
   window.yamOuverture = {
