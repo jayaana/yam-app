@@ -227,7 +227,7 @@
     }
     ps = ps || K.CAT[Object.keys(K.CAT)[0]].pal || {};
     h += '</div><div class="mz-pal' + (actif ? '' : ' off') + (tiroirFam ? '' : ' cache') + '">';   /* cartes des familles : pas de palette (place gardée) */   /* palette toujours là, grise si rien n'est porté : le tiroir ne change pas de taille */
-    K.ORDRE.forEach(function (c) { if (ps[c]) h += '<button type="button" class="mz-sw' + (actif && t[tiroirSel] === c ? ' on' : '') + '" data-coul="' + c + '" aria-label="' + c + '"' + (actif ? '' : ' disabled') + ' style="background:' + ps[c].split(',')[0] + '"></button>'; });
+    K.ORDRE.forEach(function (c) { if (ps[c]) h += '<button type="button" class="mz-sw' + (actif && t[tiroirSel] === c ? ' on' : '') + '" data-coul="' + c + '" aria-label="' + c + '"' + (actif ? '' : ' disabled') + ' style="background:' + K.fond(ps[c], c) + '"></button>'; });
     if (tiroirSel === 'cqe') {   /* 16 déc : casque porté toujours (infini) ou seulement quand la musique de l'appli joue (note) ; commun au couple (tenue.cqeMus) */
       var mu = !!t.cqeMus, dis = actif ? '' : ' disabled';
       h += '<div class="mz-mode" role="group" aria-label="Quand porter le casque">' +

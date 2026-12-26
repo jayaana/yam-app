@@ -2,13 +2,13 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v779';
+var CACHE_NAME = 'yam-v780';
 
 // Patate 3D (assets/patate3d/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
 var IMG_CACHE = 'yam-mascotte-img-1';
 
-var PATATE = ['patate-v8','haut-v7f-l1','short-v7f-g8l-l1','short-nu-h45-l1','casquette-l1','gants','chaussures-l1','casque-l2','bonnet-l1','bavoir-l2','tetine-l1','noel-v1-l1','gants-noel-v1','bonnet-noel-v1-l1','chaussures-noel-v1-l1','ourson-v1-l2','elephant-v1-l2','elephant-rose-v1-l2'];   // modeles utilises par js/app-patate3d.js (GLB, ACC)
+var PATATE = ['patate-v8','tshirt-rentre-v1-l1','short-bouffant-v1-l1','short-bouffant-nu-v1-l1','casquette-l1','gants','chaussures-l1','casque-l2','bonnet-l1','bavoir-l2','tetine-l1','noel-v1-l1','gants-noel-v1','bonnet-noel-v1-l1','chaussures-noel-v1-l1','ourson-v1-l2','elephant-v1-l2','elephant-rose-v1-l2','polo-v1-l1','jean-v1-l1','jean-nu-v1-l1', 'jean-ts-v1-l1', 'tshirt-v1-l1','basket-v1-l1','bonnet-ourson-v1-l1'];   // modeles utilises par js/app-patate3d.js (GLB, ACC)
 
 // Assets à mettre en cache au premier chargement
 var STATIC_ASSETS = [

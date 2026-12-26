@@ -69,6 +69,11 @@ var PIECE = [['fenetre', 84, 318], ['horloge', 196, 288], ['lampe', 310, 294], [
 /* vue(image, style) : grande image d'une pièce ou de la façade, toute la largeur (faites depuis la vraie appli) */
 function vue(n, st) { return '<img loading="lazy" src="assets/nouveautes/' + n + '.webp" alt="" style="left:0;width:100%;height:auto;' + (st || 'bottom:0') + '">'; }
 var MAJ = [
+  { m: 'Décembre', d: '26 décembre', t: 'De nouveaux vêtements', r: 'Une tenue en jean, un pantalon et un T-shirt redessinés.',
+    img: pan('rose', p('jeanSaut', 50, -6, 215)), mini: pan('rose', p('jeanSaut', 50, -14, 92)), porte: pan('rose', p('jeanSaut', 50, -8, 160)),
+    intro: 'La tenue en jean arrive avec un polo, un short, des baskets et un bonnet ourson. Tout est dans le menu Tenue de la Maison.',
+    blocs: [['Le T-shirt et le pantalon', 'Ils sont entièrement redessinés. Le pantalon a une ceinture en corde et suit les jambes quand la patate marche ou s\'assoit.', haute(250, 'd2', duo2('rose', 'pantalonAssis', 'pantalonMarche'))]],
+    plus: ['Une nouvelle couleur, le kaki', 'Les couleurs sont les mêmes d\'un vêtement à l\'autre'] },
   { m: 'Décembre', d: '25 décembre', g: 1, t: 'La maison de la patate', r: 'Un salon, une nouvelle cuisine, des meubles à choisir et une nouvelle entrée.',
     img: pan('rose', vue('salon-jeu', 'width:144%;left:-22.9%;top:0;height:100%;object-fit:cover;object-position:50% 30%')),
     porte: pan('rose', vue('salon-jeu', 'top:0;height:100%;object-fit:cover')),
