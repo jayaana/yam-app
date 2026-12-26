@@ -52,21 +52,8 @@
     document.body.appendChild(c);
   }
 
-  /* Onglet gardé d'un lancement à l'autre (rechargement, iPhone qui a fermé l'appli) pendant ONGLET_MS */
-  var ONGLET_CLE = 'yam_onglet', ONGLET_MS = 30 * 60000;
-  function _noterOnglet(tab) { try { localStorage.setItem(ONGLET_CLE, tab + '|' + Date.now()); } catch(e) {} }
-  document.addEventListener('visibilitychange', function(){ if(document.hidden) _noterOnglet(_currentTab); });
-  window.addEventListener('pagehide', function(){ _noterOnglet(_currentTab); });
-  (function(){   /* remis derrière l'écran de chargement, une fois l'accueil prêt */
-    var v; try { v = (localStorage.getItem(ONGLET_CLE) || '').split('|'); } catch(e) { return; }
-    if(!TAB_MAP[v[0]] || v[0] === 'home' || Date.now() - (+v[1] || 0) > ONGLET_MS || /open_tab=|token_hash|type=recovery/.test(location.search + location.hash)) return;
-    var n = 0, iv = setInterval(function(){
-      var O = window.yamOuverture, e = O ? O.etat() : 'plein';
-      if(e === 'co' || ++n > 600 || _currentTab !== 'home') { clearInterval(iv); return; }   /* écran de connexion, ou déjà parti ailleurs */
-      if(e === 'charge' || !window.yamGetUser || !yamGetUser()) return;
-      clearInterval(iv); window.yamSwitchTab(v[0]);
-    }, 60);
-  })();
+  /* L'appli s'ouvre toujours sur l'accueil (sa demande, 26 déc) : le dernier onglet n'est plus retenu. Un aller-retour d'onglets sous l'image d'ouverture la fait sauter sur iPhone */
+  try { localStorage.removeItem('yam_onglet'); } catch(e) {}
 
   window.yamSwitchTab = function(tab) {
     // Reclic sur Accueil alors qu'on y est déjà : aller-retour interne par Musique (sans affichage ni chargement)
@@ -148,7 +135,6 @@
       });
       _currentTab = 'messages';
       window._currentTab = 'messages';
-      _noterOnglet('messages');
       document.documentElement.setAttribute('data-yam-tab', 'messages');
       return;
     }
@@ -185,7 +171,6 @@
 
     _currentTab = tab;
     window._currentTab = tab;
-    if(!_skipLoad) _noterOnglet(tab);   /* pas l'onglet de passage des allers-retours */
     document.documentElement.setAttribute('data-yam-tab', tab);
     if(tab === 'nous'){ var _nnb = document.getElementById('navNousBadge'); if(_nnb) _nnb.style.display = 'none'; }
 
