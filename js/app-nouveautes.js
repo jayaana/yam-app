@@ -75,7 +75,7 @@ var MAJ = [
     blocs: [['Le nouveau menu Tenue', 'Les vêtements sont rangés par rayon, en photo, avec leurs couleurs à droite. Fais tourner la patate au doigt, approche-toi avec la loupe et fais-la marcher, danser ou applaudir.', ecrans([['tenue-choisir', 'Choisir'], ['tenue-zoom', 'Regarder de près']])],
       ['Les casquettes', 'Chaque couleur a son animal : panda, renard, koala, chat et bien d\'autres. Elles se portent à l\'endroit ou à l\'envers.', haute(100, '', etal(4, ['casq-blanc', 'casq-rouge', 'casq-koala', 'casq-marine']))],
       ['Le T-shirt et le pantalon', 'Ils sont entièrement redessinés. Le pantalon a une ceinture en corde et suit les jambes quand la patate marche ou s\'assoit.', haute(250, 'd2', duo2('rose', 'pantalonAssis', 'pantalonMarche'))]],
-    plus: ['Une nouvelle couleur, le kaki', 'Les couleurs sont les mêmes d\'un vêtement à l\'autre', 'En musique, la patate tient vraiment son casque', 'Une flèche pour annuler le dernier changement de tenue', 'Sur la page Maison, la tenue s\'affiche en photos'] },
+    plus: ['Une nouvelle couleur, le kaki', 'Le bonnet à pompon a été refait en grosse laine', 'Les couleurs sont les mêmes d\'un vêtement à l\'autre', 'En musique, la patate tient vraiment son casque', 'Une flèche pour annuler le dernier changement de tenue', 'Sur la page Maison, la tenue s\'affiche en photos'] },
   { m: 'Décembre', d: '25 décembre', g: 1, t: 'La maison de la patate', r: 'Un salon, une nouvelle cuisine, des meubles à choisir et une nouvelle entrée.',
     img: pan('rose', vue('salon-jeu', 'width:144%;left:-22.9%;top:0;height:100%;object-fit:cover;object-position:50% 30%')),
     porte: pan('rose', vue('salon-jeu', 'top:0;height:100%;object-fit:cover')),

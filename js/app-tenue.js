@@ -7,14 +7,14 @@ var api = null;
 window.yamTenue = {
   ouvrir: function () { if (!api) { if (!window.yamP3dCatalogue || !window.yamP3d || !document.getElementById('mzPage')) return; api = monter(); } api.ouvrir(); },
   fermer: function () { if (api) api.fermer(); }, ouvert: function () { return !!api && api.ouvert(); }, actualiser: function () { if (api) api.actualiser(); }, photo: photo, essai: function () { return api && api.essai; } };
-function photo(k, c) { var K = window.yamP3dCatalogue, l = K.ORDRE.filter(function (x) { return (K.CAT[k].pal || {})[x]; }); return '<img alt="" draggable="false" src="assets/tenue/' + k + '_' + Math.max(0, l.indexOf(c)) + (k === 'cas' && c === 'sauge' ? 'b' : '') /* photo refaite = nouveau nom (cache durable) */ + '.webp"' + (/^(hau|pol|sho|jea|noe)$/.test(k) ? ' class="cadre"' : '') + '>'; }
+function photo(k, c) { var K = window.yamP3dCatalogue, l = K.ORDRE.filter(function (x) { return (K.CAT[k].pal || {})[x]; }); return '<img alt="" draggable="false" src="assets/tenue/' + k + '_' + Math.max(0, l.indexOf(c)) + (k === 'bon' || k === 'cas' && c === 'sauge' ? 'b' : '') /* photo refaite = nouveau nom (cache durable) */ + '.webp"' + (/^(hau|pol|sho|jea|noe)$/.test(k) ? ' class="cadre"' : '') + '>'; }
 function monter() {
 var W = window, D = document, K = W.yamP3dCatalogue, pg = D.getElementById('mzPage'), sc = pg.querySelector('.mz-scene'), st = D.getElementById('mzStage');
 function svg(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
 var ENDROIT = '<path d="M5 14.5C5 9.700 8 6.500 12 6.500s7 3.200 7 8"/><path d="M3.500 15.500c2.600-1.300 5.500-1.800 8.500-1.800s5.900.5 8.500 1.800c-1.700 1.900-4.900 2.800-8.500 2.800s-6.800-.9-8.500-2.800z"/><path d="M12 6.500V5"/>', ENVERS = '<path d="M8 17.500H4.500v-2.300c0-5 3.200-8.700 7.500-8.700s7.500 3.700 7.500 8.700v2.300H16v-1.700c0-2.500-1.700-4.200-4-4.200s-4 1.700-4 4.200z"/><path d="M8 16h8"/><path d="M12 6.500V5"/>',
     INF = '<path d="M12 12c-2-2.700-3.600-4-5.400-4a4 4 0 0 0 0 8c1.800 0 3.400-1.300 5.400-4zm0 0c2 2.700 3.600 4 5.400 4a4 4 0 0 0 0-8c-1.800 0-3.400 1.300-5.400 4z"/>', NOTE = '<path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>';
 /* rayons : [nom, familles du catalogue] ; collections : filtre d'un rayon bien rempli */
-var RAY = [['Chapeaux', ['chapeau']], ['Hauts', ['hauts']], ['Bas', ['bas']], ['Chaussures', ['chaussures']], ['Gants', ['gants']], ['Combis', ['combi']], ['Accessoires', ['casque', 'lunettes', 'poignet']], ['Bébé', ['doudou', 'tetine', 'bavoir']]];
+var RAY = [['Chapeaux', ['chapeau']], ['Hauts', ['hauts']], ['Bas', ['bas']], ['Chaussures', ['chaussures']], ['Gants', ['gants']], ['Combis', ['combi']], ['Bébé', ['doudou', 'tetine', 'bavoir']], ['Accessoires', ['casque', 'lunettes', 'poignet']]];
 var COL = { pol: 'Jean', jea: 'Jean', bsk: 'Jean', cas: 'Animaux', our: 'Animaux', dou: 'Animaux', del: 'Animaux', noe: 'Noël', bno: 'Noël', gno: 'Noël', cno: 'Noël' };
 var su = '';   /* dernière tenue écrite ou lue ici : autre chose reçu = venu de l'autre téléphone */
 var ray = 0, col = 'Tout', hist = [], sel = null;
