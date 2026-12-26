@@ -73,7 +73,7 @@ var MAJ = [
     img: pan('rose', p('jeanSaut', 50, -6, 215)), mini: pan('rose', p('jeanSaut', 50, -14, 92)), porte: pan('rose', p('jeanSaut', 50, -8, 160)),
     intro: 'La tenue en jean arrive avec un polo, un short, des baskets et un bonnet ourson. Tout est dans le menu Tenue de la Maison.',
     blocs: [['Le nouveau menu Tenue', 'Les vêtements sont rangés par rayon, en photo, avec leurs couleurs à droite. Fais tourner la patate au doigt, approche-toi avec la loupe et fais-la marcher, danser ou applaudir.', ecrans([['tenue-choisir', 'Choisir'], ['tenue-zoom', 'Regarder de près']])],
-      ['Les casquettes', 'Chaque couleur a son animal : panda, renard, dragon, chat et bien d\'autres. Elles se portent à l\'endroit ou à l\'envers.', haute(100, '', etal(4, ['casq-blanc', 'casq-rouge', 'casq-sauge', 'casq-marine']))],
+      ['Les casquettes', 'Chaque couleur a son animal : panda, renard, koala, chat et bien d\'autres. Elles se portent à l\'endroit ou à l\'envers.', haute(100, '', etal(4, ['casq-blanc', 'casq-rouge', 'casq-koala', 'casq-marine']))],
       ['Le T-shirt et le pantalon', 'Ils sont entièrement redessinés. Le pantalon a une ceinture en corde et suit les jambes quand la patate marche ou s\'assoit.', haute(250, 'd2', duo2('rose', 'pantalonAssis', 'pantalonMarche'))]],
     plus: ['Une nouvelle couleur, le kaki', 'Les couleurs sont les mêmes d\'un vêtement à l\'autre', 'En musique, la patate tient vraiment son casque', 'Une flèche pour annuler le dernier changement de tenue', 'Sur la page Maison, la tenue s\'affiche en photos'] },
   { m: 'Décembre', d: '25 décembre', g: 1, t: 'La maison de la patate', r: 'Un salon, une nouvelle cuisine, des meubles à choisir et une nouvelle entrée.',

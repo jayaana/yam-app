@@ -49,7 +49,7 @@
     jaune: '#f7cf5e,#c99a3c,#e6e4e1,#e3c06a,#ffffff,#ffffff,#5c3826,#e6e4e1,,#f3c550,ourson-j',
     rouge: '#ea4a34,#a82a1c,#e6e4e1,#c93c29,#ffffff,#ffffff,#1c1d22,#e6e4e1,,#d93d2a,renard',
     rose: '#f4b3c4,#d97f99,#ee8fab,#e296ac,#f7c3d0,#ffffff,#1c1d22,#ee8fab,#fdeef2,#f09db5,ourson-o',
-    sauge: '#92cbca,#559b9a,#e6e4e1,#74b1b0,#ffffff,#ffffff,#1c1d22,#e6e4e1,,#5fb0ae,dragon',
+    sauge: '#92cbca,#559b9a,#e6e4e1,#74b1b0,#ffffff,#ffffff,#1c1d22,#e6e4e1,,#5fb0ae,koala',
     ciel: '#8fa9cb,#56749f,#2f4870,#6f88ab,#2f4870,#ffffff,#1c1d22,#2f4870,#e6edf6,#2f4870,ourson-o',
     bleu: '#3c76c2,#9cc4f2,#ffca2b,#2c5a98,#3c76c2,#ffffff,#1c1d22,#ffca2b,,#2f66b0,manchot',
     marine: '#27457f,#6f8dc8,#e6e4e1,#1d3463,#e6e4e1,#5674b4,#1c1d22,#e6e4e1,,#27457f,elephant',
@@ -359,6 +359,7 @@
         .then(function (g) {
           if (CAT[k].fam === 'doudou') { var pel = []; g.scene.traverse(function (m) { if (m.isMesh) pel.push(m); }); pel.forEach(function (m) { m.renderOrder = DOU.ordre; peluche(m); }); if (dbl) { if (accObj[k]) accObj[k].visible = false; accV[q] = g.scene; } accObj[k] = g.scene; T.root.add(g.scene); douPrep(); majTenue(); return; }   /* doudou : suit la main (douMaj), couleurs du fichier */
           if (k === 'tet') { g.scene.traverse(function (m) { if (m.isMesh) { m.frustumCulled = false; m.material = m.material.clone(); m.renderOrder = 2; } }); accObj[k] = g.scene; tetPrep(g.scene); majTenue(); return; }   /* tétine : matières du fichier (plastique, silicone), toujours devant le bavoir */
+          if (CAT[k].fam === 'chapeau') g.scene.traverse(function (m) { if (m.isMesh) centreTete(m.geometry, false, /pompon/.test(m.material.name)); });
           g.scene.traverse(function (m) { if (m.isMesh && m.material.name === 'cas_ombre') { m.material = new T.THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.THREE.MultiplyBlending, premultipliedAlpha: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -40 }); m.material.color.setRGB(1, 1, 1); m.name = 'cas_ombre'; m.frustumCulled = false; m.renderOrder = 1; return; }   /* ombre de la casquette : voile multiplié, peau inchangée */
             if (m.isMesh) { var vel = m.material.name === 'gan_main' || m.material.name === 'hau_corps' || m.material.name === 'hau_col' || m.material.name === 'sho_corps' || m.material.name === 'sho_revers' || m.material.name === 'sho_corde'; m.frustumCulled = false; ombre(m); m.material = m.material.clone(); m.material.roughness = vel ? 1 : 0.85; m.material.metalness = 0; if (/^(pol|jea[NT]?|our)$/.test(q)) m.material.userData.lisse = true; if (/^hauS?$/.test(q)) m.material.userData.jersey = true; if (/^shoN?$/.test(q)) m.material.userData.lisse = true; var mai = { bon_corps: 1, bon_revers: 2, bon_pompon: 3, cas_pompon_s: 3 }[m.material.name] || 0; if (q === 'our') mai = m.material.name === 'bon_noeud' ? 0 : 5; if (k === 'bon') vel = mai > 0 || q === 'our'; if (/^(gno|cno|bno)$/.test(q) && /^(gan_poignet|bon_revers|bon_pompon|cha_revers)$/.test(m.material.name)) { mai = 4; vel = true; m.material.roughness = 1; } if (q === 'cno' && !mai) { vel = true; m.material.userData.noel = true; } if (k === 'bav' || k === 'cas') vel = true; if (k === 'cas') m.material.userData.lisse = true; if (k === 'noe') { vel = m.material.name !== 'noe_boucl'; mai = { noe_corps: 1, noe_four: 4 }[m.material.name] || 0; if (!vel) m.material.roughness = 0.42; } tissu(m.material, vel, mai === 5 ? (polT || (polT = polaire(T.THREE))) : mai === 4 ? (boucT || (boucT = bouclettes(T.THREE))) : (k === 'hau' && vel) || (k === 'cas' && /^cas_(tissu|visiere|patte|oreille|orint|bouton|museau)$/.test(m.material.name)) || (/^jea/.test(q) && vel) || q === 'our' || mai === 3 ? (bruitH || (bruitH = bruit(T.THREE))) : null, m.material.name === 'sho_corps' && !/^jea/.test(q) ? (m.geometry.attributes.uv ? 2 : 1) : 0, mai); if (m.material.name === 'cas_tissu') raies(m.material); if (q === 'pol' && m.material.name === 'hau_corps') multiMat(m.material, 'pol'); if (q === 'pol' && /^hau_(corps|col)$/.test(m.material.name)) ombreCol(m.material); if (/^jea/.test(q) && m.material.name === 'sho_corps') multiMat(m.material, 'jea'); if (m.material.name === 'bav_corps') { m.material.color.set('#ffffff'); m.material.map = imprimeBavoir(T.THREE); } } });
           if (k === 'cqe' || k === 'gan') g.scene.traverse(function (m) { if (m.isMesh) (k === 'cqe' ? pochoirCasque : pochoirBras)(m); if (m.isMesh && k === 'gan') m.material.stencilRef = m.material.stencilWriteMask = 10; });
@@ -865,7 +866,7 @@
         if (!m.userData.lum) { m.userData.lum = 1; if (m.name === 'oeil_iris') irisMat(THREE, m); if (m.name === 'oeil_blanc') m.emissive.setRGB(0.208, 0.208, 0.208); } }   /* matériau partagé par les 2 yeux : réglé UNE fois (avant, ×0,35 appliqué par œil = blanc droit plus sombre). Iris : couleur calculée par pixel (irisMat) ; blanc éclairci au niveau Blender (gauche 242 / droite 220 à l'Accueil). Reflet avancé comme la pupille (-2) : sinon l'iris (-1) le cachait à la taille Accueil ; reculer le blanc le faisait passer derrière la peau. Vérifié : coupé par la paupière (méfiant, colère, clignement) */
       if (m.name === 'oeil_iris') irisRep(THREE, o);   /* repères de l'iris recalculés par pixel (voir irisMat) */
       if (m.name === 'oeil_blanc' && o.geometry.attributes.color) { o.material = m = m.clone(); blancs.push(blancFixe(THREE, o)); }
-      if (m.name === 'peau' && o.name === 'patate') crane(THREE, o);
+      if (m.name === 'peau' && o.name === 'patate') { crane(THREE, o); centreTete(o.geometry, true); }
       if (m.name === 'peau' && o.geometry.attributes._skin && o.morphTargetDictionary) { m = o.material = m.clone(); corps = o; }
       if (m.name === 'peau' && /^bras[01]$/.test(o.name)) { m = o.material = m.clone(); pochoirBras(o); }   /* 16 déc : bras dessinés par-dessus le casque (voir pochoirBras) */
       if (m.name === 'peau' && /^jambe[01]$/.test(o.name)) { m = o.material = m.clone(); m.userData.jam = 1; }   /* ombre entre les jambes, assise */
@@ -1013,7 +1014,7 @@
     }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { S.visible = en[0].isIntersecting; }).observe(canvas);
     var last = performance.now(), acc = 0, nfr = 0, first = true, chk = 0, ph = 0;
-    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, salon: salon, geste: geste, pret: pret, frotter: frotter, frotte: function () { return !!(S && !S.dead && S.mb && S.mb.k === 5); }, applaudir: applaudir, cadre: cadre, mainVue: mainVue };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
+    window.yamP3d = { humeur: humeur, joie: joie, fete: fete, ecoute: ecoute, jouer: jouer, consoler: consoler, manger: manger, faim: faim, assise: assise, salon: salon, geste: geste, pret: pret, frotter: frotter, frotte: function () { return !!(S && !S.dead && S.mb && S.mb.k === 5); }, applaudir: applaudir, bravoPart: function () { return !S || S.dead ? null : S.mb && S.mb.k === 6 ? S.mb.t / MAINS[6].d : S.dou && S.dou.on && S.dou.s > 0 ? 1 - S.dou.s / 2.2 : null; } /* jauge du menu Tenue : 0 à 1 */, cadre: cadre, mainVue: mainVue };   /* piloté par js/app-mascotte.js (humeur de la jauge de cœurs, tapotage du cœur) */
     (function boucle(now) {
       if (S.dead) return;
       var dt = Math.min((now - last) / 1000, 0.1); last = now;
@@ -1193,6 +1194,18 @@
     var g = o.geometry, P = g.attributes.position, C = g.attributes.color, v = new TH.Vector3(), i, r, e, k; if (!C || C.userDataCrane) return; C.userDataCrane = true; o.updateWorldMatrix(true, false);
     for (i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); e = lisseE(CRANE.y[0], CRANE.y[1], v.y); if (!e) continue; r = C.getX(i); if (r < 0.75) continue; k = C.getY(i) / r; e *= 1 - lisseE(0.56, 0.7, k); r = r + (Math.min(r, CRANE.r) - r) * e; C.setXYZ(i, r, r * (k + (Math.min(k, CRANE.v) - k) * e), r * (C.getZ(i) / C.getX(i) + (Math.min(C.getZ(i) / C.getX(i), CRANE.b) - C.getZ(i) / C.getX(i)) * e)); }
     C.needsUpdate = true;
+  }
+  /* 26 déc (demande utilisateur) : la tige poussait 14 mm à droite du milieu de la tête (x 0,005), et tous les couvre-chefs étaient faits autour d'elle. Même glissement pour le corps ET les chapeaux : ils restent ajustés.
+     Le haut du crâne, presque plat, glisse sur lui-même (plein à la tige, nul à 7 cm : visages et oreilles des casquettes ne bougent pas) ; tout ce qui dépasse suit ; la feuille un peu moins (g), pour être elle aussi au milieu. Nouveau couvre-chef : fait sur le modèle d'origine, il passe ici tout seul. */
+  var TIGE = { x: 0.0194, z: 0.1132, d: 0.0142, g: 0.0095 };
+  function centreTete(g, corps, bloc) {   /* bloc : pompon, déplacé entier */
+    var P = g.attributes.position, i, x, y, z, w, r; if (!P || g.userData.centre) return; g.userData.centre = true;
+    for (i = 0; i < P.count; i++) { y = P.getY(i); if (y < 0.24 && !bloc) continue; x = P.getX(i); z = P.getZ(i);
+      r = Math.hypot(x - TIGE.x, z - TIGE.z); w = 1 - lisseE(0.015, 0.07, r); w = (w + (1 - w) * lisseE(0.318, 0.36, y) * (corps ? 1 : 1 - lisseE(0.075, 0.09, r))) *   /* chapeaux : pompon oui, oreilles non */
+        lisseE(0.24, 0.29, y);
+      if (bloc) w = 1;
+      if (w) P.setX(i, x - w * (corps ? TIGE.d + (TIGE.g - TIGE.d) * lisseE(0.345, 0.39, y) : TIGE.d)); }
+    P.needsUpdate = true;
   }
   var CRANE = { y: [0.12, 0.27], r: 0.92, v: 0.385, b: 0.14 };
   function lisseE(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
@@ -1524,8 +1537,8 @@
     m.onBeforeCompile = function (sh) { f.call(this, sh); sh.uniforms.uPou = CACHE.pou; sh.uniforms.uFeu = CACHE.feu; sh.uniforms.uFeB = CACHE.feB;
       /* balancement (feuilleMaj) : la tige penche depuis le haut de la tête (y 0.322, qui ne bouge pas), chaque feuille tourne autour du haut de la tige, de plus en plus vers la pointe. uFeB = tige, feuille gauche, feuille droite (radians, + = pointe qui monte) */
       sh.vertexShader = 'uniform vec3 uFeB;vec2 feR(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}\n' + sh.vertexShader
-        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat feF=0.0,feT=0.0;if(position.y>0.322){vec2 fq=position.xy-vec2(0.0188,0.365);feF=(fq.x<0.0?-uFeB.y:uFeB.z)*smoothstep(0.01,0.19,length(fq))*step(0.345,position.y);feT=uFeB.x*smoothstep(0.322,0.37,position.y);objectNormal.xy=feR(objectNormal.xy,feF+feT);}')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nif(position.y>0.322){vec2 fj=vec2(0.0188,0.365),fb=vec2(0.0188,0.322);transformed.xy=fb+feR(fj+feR(transformed.xy-fj,feF)-fb,feT);}');
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat feF=0.0,feT=0.0;if(position.y>0.322){vec2 fq=position.xy-vec2(0.0053,0.365);feF=(fq.x<0.0?-uFeB.y:uFeB.z)*smoothstep(0.01,0.19,length(fq))*step(0.345,position.y);feT=uFeB.x*smoothstep(0.322,0.37,position.y);objectNormal.xy=feR(objectNormal.xy,feF+feT);}')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nif(position.y>0.322){vec2 fj=vec2(0.0053,0.365),fb=vec2(0.0053,0.322);transformed.xy=fb+feR(fj+feR(transformed.xy-fj,feF)-fb,feT);}');
       /* 23 déc (demande utilisateur) : feuille trop pâle (peinte en olive terne dans le modèle, la lumière n'y est pour rien). Vert franc sur les seuls pixels verts du haut de la tête (fe), tige un peu plus foncée ; le liseré orangé de la peau y devient vert clair */
       sh.fragmentShader = 'uniform float uPou;uniform vec3 uFeu;float fe=0.0;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfe=smoothstep(0.29,0.31,vOP.y)*smoothstep(0.85,1.2,vColor.g/max(vColor.r,0.001));diffuseColor.rgb*=mix(vec3(1.0),uFeu*mix(0.8,1.0,smoothstep(0.34,0.38,vOP.y)),fe);')
         .replace('outgoingLight+=vec3(1.0,0.74,0.52)*rim', 'outgoingLight+=mix(vec3(1.0,0.74,0.52),vec3(0.35,0.80,0.15),fe)*rim')

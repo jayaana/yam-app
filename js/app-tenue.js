@@ -7,7 +7,7 @@ var api = null;
 window.yamTenue = {
   ouvrir: function () { if (!api) { if (!window.yamP3dCatalogue || !window.yamP3d || !document.getElementById('mzPage')) return; api = monter(); } api.ouvrir(); },
   fermer: function () { if (api) api.fermer(); }, ouvert: function () { return !!api && api.ouvert(); }, actualiser: function () { if (api) api.actualiser(); }, photo: photo, essai: function () { return api && api.essai; } };
-function photo(k, c) { var K = window.yamP3dCatalogue, l = K.ORDRE.filter(function (x) { return (K.CAT[k].pal || {})[x]; }); return '<img alt="" draggable="false" src="assets/tenue/' + k + '_' + Math.max(0, l.indexOf(c)) + '.webp"' + (/^(hau|pol|sho|jea|noe)$/.test(k) ? ' class="cadre"' : '') + '>'; }
+function photo(k, c) { var K = window.yamP3dCatalogue, l = K.ORDRE.filter(function (x) { return (K.CAT[k].pal || {})[x]; }); return '<img alt="" draggable="false" src="assets/tenue/' + k + '_' + Math.max(0, l.indexOf(c)) + (k === 'cas' && c === 'sauge' ? 'b' : '') /* photo refaite = nouveau nom (cache durable) */ + '.webp"' + (/^(hau|pol|sho|jea|noe)$/.test(k) ? ' class="cadre"' : '') + '>'; }
 function monter() {
 var W = window, D = document, K = W.yamP3dCatalogue, pg = D.getElementById('mzPage'), sc = pg.querySelector('.mz-scene'), st = D.getElementById('mzStage');
 function svg(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
@@ -33,7 +33,7 @@ hg.innerHTML = '<button data-a="fin" aria-label="Terminer">' + svg('<path d="M15
 hd.innerHTML = '<button data-a="annuler" aria-label="Annuler">' + svg('<path d="M8.500 5L4.500 9l4 4"/><path d="M4.500 9H14a5 5 0 0 1 0 10h-4"/>') + '</button><button data-a="nue" aria-label="Tout enlever">' + svg('<path d="M12 9V7.700c1.300-.3 2-1.100 2-2.200a2 2 0 0 0-4 0"/><path d="M12 9l8.300 6.200c.9.700.5 2-.6 2H4.300c-1.100 0-1.500-1.300-.6-2z"/><path d="M4.500 4L20 21" stroke="var(--gu-card)" stroke-width="6"/><path d="M4.500 4L20 21" stroke="var(--gu-accent)" stroke-width="2.400"/>') + '</button>';
 sc.appendChild(hg); sc.appendChild(hd); var Se = D.createElement('div'); Se.className = 'dr-sens dr'; sc.appendChild(Se);
 var Bg = D.createElement('div'); Bg.className = 'dr-b dr'; Bg.innerHTML = '<button data-a="zoom" aria-label="Zoom">' + svg('<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20.500 20.500M7.700 10.500h5.600"/><path class="plus" d="M10.500 7.700v5.600"/>') + '</button><button data-a="tour" aria-label="Tourner">' + svg('<path d="M8 15.300C5 14.600 3 13.200 3 11.500 3 9 7 7 12 7s9 2 9 4.500c0 2.300-3.400 4.200-8 4.500"/><path d="M15.500 13.200L12.700 16l2.800 2.800"/>') + '</button>'; sc.appendChild(Bg);
-var Ab = D.createElement('div'); Ab.className = 'dr-an dr'; Ab.innerHTML = '<button data-a="anim"></button>'; sc.appendChild(Ab);
+var Ab = D.createElement('div'); Ab.className = 'dr-an dr'; Ab.innerHTML = '<button data-a="anim"></button><svg class="dr-jg" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" pathLength="100"/></svg>'; sc.appendChild(Ab);
 var Qu = D.createElement('div'); Qu.className = 'dr-q dr'; Qu.innerHTML = 'Tout enlever ?<div><button data-a="non" aria-label="Non">' + svg('<path d="M7 7l10 10M17 7L7 17"/>') + '</button><button data-a="oui" aria-label="Oui">' + svg('<path d="M5.500 12.500l4.300 4.300 8.700-9.300"/>') + '</button></div>'; sc.appendChild(Qu);
 var Fo = D.createElement('i'); Fo.className = 'dr-fon'; sc.appendChild(Fo);
 var Om = D.createElement('i'); Om.className = 'dr-omb'; sc.querySelector('.mz-facade').appendChild(Om);   /* ombre sous ses pieds, liée au décor */
@@ -126,12 +126,16 @@ var An = null, na = 0, ANIMS = [
   ['Danser', '<circle cx="11" cy="4.500" r="2"/><path d="M11 8.800l1.500 5.200-3.500 3 .5 4.500M12.500 14l4 2.500-1.500 4M11 8.800L6.500 7.500 4.500 4M11 8.800l5-.8 2.500-3.500"/><path d="M20.500 10.500v4M3 11.500v3"/>'],
   ['Applaudir', '<path d="M10.500 20.500l-5-5.300c-1-1.100.5-2.600 1.600-1.600l1.600 1.500-4-5c-.9-1.200.8-2.500 1.700-1.400l3.700 4.300-3-5c-.7-1.300 1.100-2.300 1.900-1.100l4 6.200.2-2.600c.1-1.500 2.200-1.500 2.300 0l.3 5c.1 4.500-3 6.500-5.300 5z"/><path d="M14 3v2.500M18.500 4.500L17 6.500M21 8.500l-2.300 1"/>']];
 function icoAnim() { var b = Ab.firstChild; b.innerHTML = svg(ANIMS[na][1]); b.setAttribute('aria-label', ANIMS[na][0]); }
+/* jauge autour du bouton : avance jusqu'à la fin de l'animation, puis s'efface. jauge(null) = éteinte */
+var Jg = Ab.lastChild, jgC = Jg.firstChild, tj = 0;
+function jauge(x) { Jg.classList.toggle('vis', x !== null); if (x !== null) jgC.style.strokeDashoffset = (100 - 100 * Math.min(1, x)).toFixed(1); }
+function jaugeB() { var t0 = performance.now(), m = ++tj, vu = 0; (function f3() { if (m !== tj) return; var x = W.yamP3d.bravoPart(); if (x === null && (vu || performance.now() - t0 > 9500)) { jauge(null); return; } if (x !== null) { vu = 1; jauge(x); } requestAnimationFrame(f3); })(); }   /* applaudir : joué par la patate elle-même, dès que ses mains sont libres */
 function dou(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-function finAnim() { var a = An; An = null; if (!a) return; vue.cap = Math.atan2(Math.sin(vue.cap), Math.cos(vue.cap)); if (Math.abs(vue.cap) < 1e-6) vue.cap = 0; vue.mar = 0; vue.roule = 0; vue.sq = 1; vue.bouge = false; vue.danse = null; if (a.puis) { vue.cap = 0; mettre(false); a.puis(); } else if (act && !pris) go(); }
-function pasA(n) { var a = An; if (!a) return; var dt = Math.min(0.05, (n - a.d) / 1000), o = 0, e; a.d = n; a.t += dt; e = dou(a.t / 0.4) * dou((a.T - a.t) / 0.5);
+function finAnim() { var a = An; An = null; if (!a) return; jauge(null); vue.cap = Math.atan2(Math.sin(vue.cap), Math.cos(vue.cap)); if (Math.abs(vue.cap) < 1e-6) vue.cap = 0; vue.mar = 0; vue.roule = 0; vue.sq = 1; vue.bouge = false; vue.danse = null; if (a.puis) { vue.cap = 0; mettre(false); a.puis(); } else if (act && !pris) go(); }
+function pasA(n) { var a = An; if (!a) return; var dt = Math.min(0.05, (n - a.d) / 1000), o = 0, e; a.d = n; a.t += dt; e = dou(a.t / 0.4) * dou((a.T - a.t) / 0.5); if (a.n !== 'face') jauge(a.fin ? null : a.t / a.T);
   if (a.fin) { var g = 1 - dou((a.t - a.fin) / 0.3); vue.mar = a.v[0] * g; vue.roule = a.v[1] * g; vue.sq = 1 + (a.v[2] - 1) * g; if (vue.danse) vue.danse.w = a.v[3] * g; vue.pas += dt * 6 * g; vue.cap -= a.oF * (a.g - g); a.g = g; if (g <= 0) { var suite = a.apres; a.puis = null; finAnim(); suite(); return; } requestAnimationFrame(pasA); return; }   /* appui pendant une animation : elle s'éteint en douceur, puis la suivante part */
   if (a.n === 'face') { o = -a.c0 * dou(a.t / a.T); }
-  else if (a.n === 'Marcher') { vue.mar = 0.95 * e; vue.pas += dt * 7.5; if (pris || Math.abs(v) > 0.1) a.T = Math.max(a.T, a.t + 10); }   /* on la tourne : elle continue de marcher */
+  else if (a.n === 'Marcher') { vue.mar = 0.95 * e; vue.pas += dt * 7.5; }
   else {   /* danse : la pose visée change à chaque temps (choreo), le corps la rejoint en souplesse */
     var b = a.t * DANSE.bpm / 60, p = choreo(b), k = 1 - Math.exp(-dt * 13), dz = vue.danse;
     [0, 1].forEach(function (c) { p.b[c].forEach(function (x, i) { dz.b[c][i] += (x - dz.b[c][i]) * k; }); p.j[c].forEach(function (x, i) { dz.j[c][i] += (x - dz.j[c][i]) * k; }); });
@@ -152,10 +156,10 @@ function choreo(b) {
   else { B = [BR.haut, BR.haut]; J = [JA.sol, JA.sol]; o.s = 0; }   /* petit saut, bras en l'air */
   o.b = B; o.j = J; return o; }
 function lance(n, T, puis) { vue.danse = n === 'Danser' ? { w: 0, b: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]], j: [[0, 0, 0, 0], [0, 0, 0, 0]], h: 0 } : null; An = { n: n, t: 0, T: T, o: 0, c0: Math.atan2(Math.sin(vue.cap), Math.cos(vue.cap)), d: performance.now(), puis: puis }; mettre(true); vue.bouge = n !== 'face'; vue.pas = 0; requestAnimationFrame(pasA); }
-function animer() { var n = ANIMS[na][0]; na = (na + 1) % ANIMS.length; icoAnim(); essai = 0; v = 0; vue.sq = vue.sq || 1; if (An && An.n !== 'face') { if (!An.fin) { An.fin = An.t; An.g = 1; An.oF = Math.atan2(Math.sin(An.o), Math.cos(An.o)); An.v = [vue.mar || 0, vue.roule || 0, vue.sq, vue.danse ? vue.danse.w : 0]; } An.apres = function () { joue(n); }; } else { if (An) { An.puis = null; finAnim(); } joue(n); } }
+function animer() { var n = ANIMS[na][0]; na = (na + 1) % ANIMS.length; icoAnim(); essai = 0; tj++; jauge(null); v = 0; vue.sq = vue.sq || 1; if (An && An.n !== 'face') { if (!An.fin) { An.fin = An.t; An.g = 1; An.oF = Math.atan2(Math.sin(An.o), Math.cos(An.o)); An.v = [vue.mar || 0, vue.roule || 0, vue.sq, vue.danse ? vue.danse.w : 0]; } An.apres = function () { joue(n); }; } else { if (An) { An.puis = null; finAnim(); } joue(n); } }
 function joue(n) {
-  if (n === 'Marcher') lance(n, 30); else if (n === 'Danser') lance(n, DANSE.T);
-  else W.yamP3d.applaudir(); }
+  if (n === 'Marcher') lance(n, 12); else if (n === 'Danser') lance(n, DANSE.T);
+  else { W.yamP3d.applaudir(); jaugeB(); } }
 icoAnim();
 /* taille d'elle : 1.8 au moins, plus sur un écran large (sinon ses bras seraient coupés au bord de son image pendant le zoom), moins si la place manque (tête entière, en-tête de l'appli gardé) ; pieds toujours 23 px au-dessus du menu */
 function taille() { var H = sc.clientHeight, W2 = sc.clientWidth, h = st.offsetHeight || 240; if (!H || !ouvert()) return; ECH = Math.min(Math.max(1.8, W2 / (st.offsetWidth || 220)), (H - 24) / (h * 0.75)); ECZ = Math.max(ECH, W2 / (st.offsetWidth || 220));
@@ -164,7 +168,7 @@ W.addEventListener('resize', taille);
 function ouvert() { return pg.classList.contains('dr'); }
 function actualiser() { if (!ouvert()) return; var n = JSON.stringify(K.lire()); if (n !== su) { su = n; hist = []; } var y = G.scrollTop, x = Cc.scrollTop; rail(); couleurs(); grille(); G.scrollTop = y; Cc.scrollTop = x; hd.querySelector('[data-a="annuler"]').disabled = !hist.length; }   /* tenue reçue de l'autre téléphone : plus rien à annuler */
 function ouvrir() { if (ouvert()) return; pg.classList.add('dr'); hist = []; su = JSON.stringify(K.lire()); taille(); W.yamP3dEdition(true); tout(); var vu = 1; try { vu = localStorage.yam_tenue_vu; localStorage.yam_tenue_vu = 1; } catch (e) {} if (!vu) montrer(); }
-function fermer() { if (!ouvert()) return; pg.classList.remove('dr'); essai = 0; v = 0; if (An) { An.puis = null; finAnim(); } vue.cap = 0; mettre(false); but = { n: '', u: 0.5, v: MIL, z: 1 }; zo = { u: 0.5, v: MIL, z: 1 }; suivi = false; tS.forEach(clearTimeout); Bg.classList.remove('zoom'); Qu.classList.remove('vis'); cadrer(); W.yamP3dEdition(false); }
+function fermer() { if (!ouvert()) return; pg.classList.remove('dr'); essai = 0; tj++; jauge(null); v = 0; if (An) { An.puis = null; finAnim(); } vue.cap = 0; mettre(false); but = { n: '', u: 0.5, v: MIL, z: 1 }; zo = { u: 0.5, v: MIL, z: 1 }; suivi = false; tS.forEach(clearTimeout); Bg.classList.remove('zoom'); Qu.classList.remove('vis'); cadrer(); W.yamP3dEdition(false); }
 return { ouvrir: ouvrir, fermer: fermer, ouvert: ouvert, actualiser: actualiser,
   essai: { vue: vue, touche: touche, etat: function () { return { ray: rayons()[ray][0], sel: sel, anim: An && An.n, zoom: but.n, z: +zo.z.toFixed(2), ech: ECH, img: grand() }; } } };   /* essai : bancs locaux */
 }
