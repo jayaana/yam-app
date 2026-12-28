@@ -52,44 +52,59 @@ function _jwtExpired(session) {
 }
 
 // Rafraîchit le JWT via le refresh_token si nécessaire
-// Retourne la session fraîche ou null si impossible
-async function yamRefreshIfNeeded() {
+// Retourne la session fraîche, ou null (réseau coupé : on reste connecté et on réessaie ;
+// refus réel du serveur : déconnexion). Un seul renouvellement à la fois.
+var _refreshEnCours = null, _refreshRetry = null;
+
+function yamRefreshIfNeeded() {
   var s = yamLoadSession();
-  if (!s) return null;
-
-  // JWT encore valide — pas besoin de refresh
-  if (!_jwtExpired(s)) return s;
-
-  // JWT expiré — on tente un refresh
-  if (!s.refresh_token) {
-    _yamHandleExpiredSession();
-    return null;
+  if (!s) return Promise.resolve(null);
+  if (!_jwtExpired(s)) return Promise.resolve(s);
+  if (!_refreshEnCours) {
+    _refreshEnCours = _yamRefresh(s).then(function(r) { _refreshEnCours = null; return r; });
   }
+  return _refreshEnCours;
+}
 
+function _refreshPlusTard() {
+  clearTimeout(_refreshRetry);
+  _refreshRetry = setTimeout(function() { if (!document.hidden) yamRefreshIfNeeded(); }, 10000);
+  return null;
+}
+
+async function _yamRefresh(s) {
+  if (!s.refresh_token) { _yamHandleExpiredSession(); return null; }
+  var ctl = new AbortController();
+  var limite = setTimeout(function() { ctl.abort(); }, 15000);
   try {
     var res = await fetch(SB_EDGE_AUTH, {
-      method: 'POST',
+      method: 'POST', signal: ctl.signal,
       headers: {
         'Content-Type':  'application/json',
         'Authorization': 'Bearer ' + SB_ANON_KEY,
       },
       body: JSON.stringify({ action: 'refresh_token', refresh_token: s.refresh_token }),
     });
-    var data = await res.json();
-    if (!data.ok || data.error) {
-      _yamHandleExpiredSession();
-      return null;
+    var data = await res.json().catch(function() { return {}; });
+    // Session changée entre-temps (déconnexion, autre renouvellement) : ne rien écraser
+    var actuelle = yamLoadSession();
+    if (!actuelle || actuelle.refresh_token !== s.refresh_token) return actuelle;
+    if (res.ok && data.ok && data.access_token) {
+      yamSaveSession(data);
+      // Re-auth le client Realtime avec le nouveau JWT
+      if (window._yamRT) window._yamRT.realtime.setAuth(data.access_token);
+      return yamLoadSession();
     }
-    yamSaveSession(data);
-    // Re-auth le client Realtime avec le nouveau JWT
-    if (window._yamRT) window._yamRT.realtime.setAuth(data.access_token);
-    return yamLoadSession();
+    if (res.status === 401) { _yamHandleExpiredSession(); return null; }
+    return _refreshPlusTard();
   } catch (e) {
-    console.error('[Auth] Refresh failed:', e);
-    _yamHandleExpiredSession();
-    return null;
-  }
+    console.warn('[Auth] Renouvellement reporté :', e && e.message);
+    return _refreshPlusTard();
+  } finally { clearTimeout(limite); }
 }
+
+window.addEventListener('online', function() { yamRefreshIfNeeded(); });
+document.addEventListener('visibilitychange', function() { if (!document.hidden) yamRefreshIfNeeded(); });
 
 // Session expirée → purge + affichage login
 function _yamHandleExpiredSession() {
@@ -148,12 +163,8 @@ function sb2Headers(extra) {
 
 async function _sb2Handle401(response) {
   if (response.status === 401) {
-    // Tenter un refresh silencieux avant de déconnecter
-    var refreshed = await yamRefreshIfNeeded();
-    if (!refreshed) {
-      // Refresh impossible → déconnexion
-      _yamHandleExpiredSession();
-    }
+    // Refresh silencieux ; yamRefreshIfNeeded déconnecte lui-même si le serveur refuse vraiment
+    await yamRefreshIfNeeded();
     return Promise.reject(new Error('401 — session rafraîchie ou expirée'));
   }
   return response;
