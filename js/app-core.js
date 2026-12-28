@@ -831,10 +831,10 @@ function _urlBase64ToUint8Array(base64String) {
 async function _yamSendSubToServer(sub) {
   var user  = yamGetUser();
   var token = yamGetAccessToken();
-  if (!user || !token) return;
+  if (!user || !user.couple_id || !user.role || !token) return false;
   var subJSON = sub.toJSON();
   try {
-    await fetch(SB_EDGE_PUSH, {
+    var r = await fetch(SB_EDGE_PUSH, {
       method: 'POST',
       headers: {
         'Content-Type':  'application/json',
@@ -853,29 +853,133 @@ async function _yamSendSubToServer(sub) {
         user_agent: navigator.userAgent,
       }),
     });
+    return r.ok;
   } catch (e) {
     console.error('[Push] sendSubToServer error:', e);
+    return false;
   }
 }
 
-window.yamRegisterPush = async function() {
-  try {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-    var reg  = await navigator.serviceWorker.ready;
-    var existing = await reg.pushManager.getSubscription();
-    if (existing) { await _yamSendSubToServer(existing); return; }
-    var permission = await Notification.requestPermission();
-    if (permission !== 'granted') return;
-    var sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: _urlBase64ToUint8Array(_VAPID_PUBLIC_KEY),
-    });
-    await _yamSendSubToServer(sub);
-    yamLog('[Push] Subscription enregistrée');
-  } catch (e) {
-    console.error('[Push] yamRegisterPush error:', e);
-  }
+// iOS n'affiche la demande que si elle part DIRECTEMENT d'un toucher (jamais d'un minuteur),
+// et seulement dans l'appli ajoutée à l'écran d'accueil.
+var _PUSH_VU = 'yam_push_vu';          // abonnement déjà relu dans la base : { u: utilisateur, e: endpoint }
+var _PUSH_INVITE = 'yam_push_invite';  // date de la dernière proposition
+var _pushOk = false, _pushEnCours = null, _pushDernier = 0;
+
+function _pushSupporte() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+// 'installer' | 'indispo' | 'activer' | 'bloquees' | 'attente' | 'actives'
+window.yamPushState = function() {
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (ios && navigator.standalone !== true) return 'installer';
+  if (!_pushSupporte()) return 'indispo';
+  if (Notification.permission === 'denied') return 'bloquees';
+  if (Notification.permission !== 'granted') return 'activer';
+  return _pushOk ? 'actives' : 'attente';
 };
+
+function _pushChange() { document.dispatchEvent(new CustomEvent('yam:push')); }
+
+function _pushMemeCle(sub, cle) {
+  var k = sub.options && sub.options.applicationServerKey;
+  if (!k) return true;
+  k = new Uint8Array(k);
+  return k.length === cle.length && k.every(function(v, i) { return v === cle[i]; });
+}
+
+// true / false = abonnement présent ou non dans la base ; null = lecture impossible
+async function _pushEnBase(user, endpoint) {
+  try {
+    var r = await fetch(SB_URL + '/rest/v1/push_subscriptions?user_id=eq.' + user.id + '&select=endpoint', { headers: sb2Headers() });
+    if (!r.ok) return null;
+    var rows = await r.json();
+    return rows.some(function(x) { return x.endpoint === endpoint; });
+  } catch (e) { return null; }
+}
+
+async function _pushSync(neuf) {
+  var user = yamGetUser();
+  if (!user || !_pushSupporte() || Notification.permission !== 'granted') return false;
+  if (_jwtExpired(yamLoadSession())) return false;   // jeton en cours de renouvellement ailleurs : on réessaie plus tard
+  try {
+    var reg = await navigator.serviceWorker.ready;
+    var cle = _urlBase64ToUint8Array(_VAPID_PUBLIC_KEY);
+    var sub = await reg.pushManager.getSubscription();
+    var vu = null;
+    try { vu = JSON.parse(localStorage.getItem(_PUSH_VU)); } catch (e) {}
+    // Ligne vue dans la base puis disparue : le serveur l'a supprimée car l'abonnement était mort
+    var mort = sub && vu && vu.u === user.id && vu.e === sub.endpoint && (await _pushEnBase(user, sub.endpoint)) === false;
+    if (sub && (neuf || mort || !_pushMemeCle(sub, cle))) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle });
+    if (!(await _yamSendSubToServer(sub))) return false;
+    if (await _pushEnBase(user, sub.endpoint)) localStorage.setItem(_PUSH_VU, JSON.stringify({ u: user.id, e: sub.endpoint }));
+    return true;
+  } catch (e) {
+    console.error('[Push] sync error:', e);
+    return false;
+  }
+}
+
+// Répare l'abonnement (absent, périmé, jamais enregistré). Sans effet si l'autorisation manque.
+window.yamPushSync = function(neuf) {
+  if (_pushEnCours) return _pushEnCours;
+  _pushEnCours = _pushSync(neuf).then(function(ok) {
+    _pushEnCours = null; _pushOk = ok;
+    if (ok) _pushDernier = Date.now();
+    _pushChange();
+    return ok;
+  });
+  return _pushEnCours;
+};
+
+// À appeler directement dans un toucher : aucune attente avant requestPermission
+window.yamPushActivate = function() {
+  var etat = window.yamPushState();
+  if (etat !== 'activer' && etat !== 'attente') return Promise.resolve(etat);
+  var demande = etat === 'activer' ? Notification.requestPermission() : Promise.resolve();
+  return Promise.resolve(demande).then(function() { return window.yamPushSync(); })
+    .catch(function(e) { console.error('[Push] activate error:', e); })
+    .then(function() { _pushChange(); return window.yamPushState(); });
+};
+
+// Notification envoyée à soi-même : vérifie toute la chaîne. Rien de parti = abonnement refait, second essai.
+window.yamPushTest = async function() {
+  var o = { soi: true, title: 'YAM', body: 'Les notifications fonctionnent', tag: 'yam-test' };
+  if ((await window.yamPushNotify(o)) > 0) return true;
+  if (!(await window.yamPushSync(true))) return false;
+  return (await window.yamPushNotify(o)) > 0;
+};
+
+function _pushInviter(essais) {
+  if (!yamGetUser() || window.yamPushState() !== 'activer') return;
+  if (Date.now() - (+localStorage.getItem(_PUSH_INVITE) || 0) < 3 * 86400000) return;
+  var a = document.activeElement;
+  var occupe = document.hidden || document.documentElement.hasAttribute('data-ouv') || document.getElementById('yamConfirmSheet') ||
+    (a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable));
+  if (occupe) { if (essais > 0) setTimeout(function() { _pushInviter(essais - 1); }, 4000); return; }
+  localStorage.setItem(_PUSH_INVITE, Date.now());
+  window.yamConfirm('Recevoir les notifications ?', { ok: 'Activer', cancel: 'Plus tard', danger: false })
+    .then(function(v) { if (v) window.yamPushActivate(); });
+}
+
+function _pushReparer(essais) {
+  if (!yamGetUser() || !_pushSupporte() || Notification.permission !== 'granted') return;
+  window.yamPushSync().then(function(ok) {
+    if (!ok && essais > 0) setTimeout(function() { _pushReparer(essais - 1); }, 10000);
+  });
+}
+
+window.addEventListener('load', function() {
+  setTimeout(function() { _pushReparer(3); }, 4000);
+  setTimeout(function() { _pushInviter(30); }, 6000);
+});
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) return;
+  _pushChange();                                     // retour des Réglages iOS : l'état affiché se met à jour
+  if (!_pushOk || Date.now() - _pushDernier > 6 * 3600000) _pushReparer(1);
+});
 
 window.yamClearAppBadge = function() {
   if (!('serviceWorker' in navigator)) return;
@@ -895,11 +999,11 @@ document.addEventListener('visibilitychange', function() {
 window.yamPushNotify = async function(opts) {
   var user  = yamGetUser();
   var token = yamGetAccessToken();
-  if (!user || !token) return;
-  var targetProfile = user.role === 'girl' ? 'boy' : 'girl';
+  if (!user || !token) return 0;
+  var targetProfile = (user.role === 'girl') !== !!opts.soi ? 'boy' : 'girl';
   try {
-    await fetch(SB_EDGE_PUSH, {
-      method: 'POST',
+    var r = await fetch(SB_EDGE_PUSH, {
+      method: 'POST', keepalive: true,
       headers: {
         'Content-Type':  'application/json',
         'Authorization': 'Bearer ' + token,
@@ -914,8 +1018,11 @@ window.yamPushNotify = async function(opts) {
         data:           Object.assign({ url: '/yam-app/' }, opts.data || {}),
       }),
     });
+    var d = await r.json();
+    return (r.ok && d.sent) || 0;   // nombre d'appareils servis
   } catch (e) {
     console.error('[Push] yamPushNotify error:', e);
+    return 0;
   }
 };
 
@@ -954,7 +1061,7 @@ window.yamPushNotify = async function(opts) {
 
   function presencePush() {
     var u = yamGetUser();
-    if (!u || !u.couple_id) return;
+    if (!u || !u.couple_id || document.hidden) return;   // appli en arrière-plan : jamais « en ligne »
     fetch(SB_URL + '/rest/v1/' + PRESENCE_TABLE + '?on_conflict=user_id,couple_id', {
       method: 'POST',
       headers: sb2Headers({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
@@ -993,9 +1100,12 @@ window.yamPushNotify = async function(opts) {
       var u = yamGetUser();
       if (!u || !u.couple_id) return false;
       var other = u.role === 'girl' ? 'boy' : 'girl';
-      var rows  = await sb2Fetch(PRESENCE_TABLE, 'couple_id=eq.' + u.couple_id + '&role=eq.' + other + '&select=last_seen');
+      var r     = await fetch(SB_URL + '/rest/v1/' + PRESENCE_TABLE + '?couple_id=eq.' + u.couple_id + '&role=eq.' + other + '&select=last_seen', { headers: sb2Headers() });
+      if (!r.ok) return false;
+      noteServerDate(r);   // heure du serveur de CETTE réponse, pas un écart mesuré avant une mise en veille
+      var rows  = await r.json();
       if (!Array.isArray(rows) || !rows.length) return false;
-      return serverNow() - new Date(rows[0].last_seen).getTime() < 45000;
+      return serverNow() - new Date(rows[0].last_seen).getTime() < OFFLINE_AFTER;
     } catch (e) { return false; }
   };
 
@@ -1024,19 +1134,18 @@ window.yamPushNotify = async function(opts) {
     if (document.hidden) {
       clearInterval(_heartbeatIv); _heartbeatIv = null;
       clearInterval(_pollIv);      _pollIv      = null;
+      signalerAbsence();   // sinon, 45 s où un message ne déclenche aucune notification
     } else {
       clearInterval(_heartbeatIv); clearInterval(_pollIv);
       presencePush();
       _heartbeatIv = setInterval(presencePush, HEARTBEAT_MS);
-      if (!window._skyjoPresenceActive) {
-        presencePoll();
-        _pollIv = setInterval(presencePoll, POLL_MS);
-      }
+      presencePoll();   // au retour, l'état affiché date d'avant la mise en veille
+      if (!window._skyjoPresenceActive) _pollIv = setInterval(presencePoll, POLL_MS);
     }
   });
 
-  // Fermeture de l'app : signal « hors ligne » immédiat (last_seen dans le passé)
-  window.addEventListener('pagehide', function() {
+  // Appli quittée ou fermée : signal « hors ligne » immédiat (last_seen dans le passé)
+  function signalerAbsence() {
     var u = yamGetUser();
     if (!u || !u.couple_id) return;
     try {
@@ -1046,7 +1155,8 @@ window.yamPushNotify = async function(opts) {
         body: JSON.stringify({ user_id: u.id, couple_id: u.couple_id, role: u.role, last_seen: new Date(0).toISOString(), is_playing: false }),
       }).catch(function() {});
     } catch (e) {}
-  });
+  }
+  window.addEventListener('pagehide', signalerAbsence);
 
   window._corePresenceSuspend = function() {
     window._skyjoPresenceActive = true;

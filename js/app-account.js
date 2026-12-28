@@ -246,7 +246,6 @@ function _v2AfterLogin(result, msgId){
   // décalait la photo de 59 px pendant tout le chargement. La carte descend et le clavier se ferme d'abord ; la session est déjà enregistrée.
   var u = yamGetUser ? yamGetUser() : null;
   if(u) localStorage.setItem('jayana_profile', u.role);
-  try { sessionStorage.setItem('yam_apres_connexion', '1'); } catch(e) {}
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   document.documentElement.classList.add('ouv-part');
   setTimeout(function(){ location.reload(); }, 450);
@@ -485,13 +484,6 @@ document.addEventListener('DOMContentLoaded', function(){
   if(u){
     window.yamLog('[YAM DEBUG] DOMContentLoaded - session active, appel v2HideLogin');
     window.v2HideLogin();
-    // Juste après une connexion : notifications (demande de permission si première fois)
-    try {
-      if(sessionStorage.getItem('yam_apres_connexion')){
-        sessionStorage.removeItem('yam_apres_connexion');
-        setTimeout(function(){ if(typeof window.yamRegisterPush==='function') window.yamRegisterPush(); }, 6000);
-      }
-    } catch(e) {}
   } else {
     window.yamLog('[YAM DEBUG] DOMContentLoaded - pas de session, on attend le splash');
     window.v2SelectRole('girl');
@@ -820,8 +812,8 @@ body.settings-open{overflow:hidden!important;}\
       '<div class="stg-group">' +
         '<div class="stg-row" data-sub="stgSubNotifs">' +
           '<div class="stg-row-icon">' + yamSIcon('bell') + '</div>' +
-          '<div class="stg-row-body"><div class="stg-row-title">Notifications</div><div class="stg-row-sub">Gérer les alertes</div></div>' +
-          '<div class="stg-row-right">' + CHV + '</div>' +
+          '<div class="stg-row-body"><div class="stg-row-title">Notifications</div><div class="stg-row-sub">Messages et rappels</div></div>' +
+          '<div class="stg-row-right"><span id="stgNotifLabel" class="stg-row-value"></span>' + CHV + '</div>' +
         '</div>' +
         '<div class="stg-row no-chevron" id="stgPranksRow" role="switch" tabindex="0" aria-checked="' + (_pranksOff() ? 'false' : 'true') + '">' +
           '<div class="stg-row-icon">' + yamSIcon('prank') + '</div>' +
@@ -1204,11 +1196,19 @@ body.settings-open{overflow:hidden!important;}\
       '<div class="stg-title">Notifications</div>' +
     '</div>' +
     '<div style="padding:0 16px 80px;">' +
-      '<div class="stg-empty-state" style="margin-top:60px;">' +
-        '<div class="stg-empty-icon">🔔</div>' +
-        '<div style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px;">Bientôt disponible</div>' +
-        '<div class="stg-empty-text">Les paramètres de notifications arrivent dans une prochaine mise à jour.<br><br>Tu pourras choisir de recevoir des alertes pour les messages, bêtises et rappels du jour.</div>' +
+      '<div class="stg-group" style="margin-top:20px;">' +
+        '<div class="stg-2fa-status">' +
+          '<div class="stg-2fa-dot off" id="stgNotifDot"></div>' +
+          '<div style="flex:1;">' +
+            '<div style="font-size:14px;font-weight:600;color:var(--text);" id="stgNotifEtat"></div>' +
+            '<div style="font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px;" id="stgNotifAide"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="padding:0 16px 14px;" id="stgNotifZone">' +
+          '<button type="button" class="stg-btn stg-btn-primary" id="stgNotifBtn"></button>' +
+        '</div>' +
       '</div>' +
+      '<div id="stgNotifMsg" class="stg-field-msg" role="status" style="text-align:center;color:var(--text);"></div>' +
     '</div>' +
   '</div>';
 
@@ -1562,6 +1562,9 @@ body.settings-open{overflow:hidden!important;}\
     if (t.id === 'stgThemeLight') { window.stgSetTheme && window.stgSetTheme('light'); return; }
     if (t.id === 'stgThemeAuto')  { window.stgSetTheme && window.stgSetTheme('auto');  return; }
 
+    // Notifications : appel direct dans le toucher, exigé par iOS
+    if (t.id === 'stgNotifBtn') { _stgNotifTap(t); return; }
+
     // Prefs tags
     var tag = t.closest && t.closest('.stg-tag[data-pref]');
     if (tag) { tag.classList.toggle('on'); _stgSavePrefs(); return; }
@@ -1580,6 +1583,7 @@ body.settings-open{overflow:hidden!important;}\
     var el = document.getElementById(id);
     if(el){ el.classList.add('active'); el.scrollTop = 0; }
     if(id === 'stgSubAppearance'){ _stgSyncTheme(); window.yamDecorRender && window.yamDecorRender(); }
+    if(id === 'stgSubNotifs'){ document.getElementById('stgNotifMsg').textContent = ''; _stgSyncNotifs(); }
     if(id === 'stgSubPrefs') _stgLoadPrefs();
     if(id === 'stgSubSecurity') { _stgLoadEmail(); _2faCheckStatus(); }
     if(id === 'stgSubMonCompte') { _stgLoadEmail(); _loadMonCompte(); }
@@ -1590,6 +1594,39 @@ body.settings-open{overflow:hidden!important;}\
     var el = document.getElementById(id);
     if(el) el.classList.remove('active');
   };
+
+  /* ──────────────────────────────────────────
+     NOTIFICATIONS (logique : app-core.js, yamPushState)
+  ────────────────────────────────────────── */
+  var _NOTIF = {   // état : [libellé, aide, bouton]
+    actives:   ['Activées', 'Pour les couper : Réglages > Notifications > YAM.', 'Envoyer un test'],
+    activer:   ['À activer', 'Sois prévenu quand un message arrive.', 'Activer'],
+    attente:   ['Non connectées', 'Autorisées, mais pas encore reliées à YAM.', 'Réessayer'],
+    bloquees:  ['Bloquées', 'Pour les autoriser : Réglages > Notifications > YAM.', ''],
+    installer: ['Appli non installée', 'Dans Safari : Partager, puis Sur l\'écran d\'accueil.', ''],
+    indispo:   ['Non disponibles', 'Cet appareil ne les prend pas en charge.', '']
+  };
+  function _stgSyncNotifs(){
+    var etat = window.yamPushState(), n = _NOTIF[etat];
+    var lbl = document.getElementById('stgNotifLabel'), btn = document.getElementById('stgNotifBtn');
+    if(lbl) lbl.textContent = n[0];
+    if(!btn) return;
+    document.getElementById('stgNotifEtat').textContent = n[0];
+    document.getElementById('stgNotifAide').textContent = n[1];
+    document.getElementById('stgNotifDot').className = 'stg-2fa-dot ' + (etat === 'actives' ? 'on' : 'off');
+    document.getElementById('stgNotifZone').style.display = n[2] ? '' : 'none';
+    btn.textContent = n[2];
+  }
+  function _stgNotifTap(btn){
+    var test = window.yamPushState() === 'actives', msg = document.getElementById('stgNotifMsg');
+    var p = test ? window.yamPushTest() : window.yamPushActivate();
+    btn.disabled = true; msg.textContent = '';
+    p.then(function(r){
+      msg.textContent = test ? (r ? 'Test envoyé' : 'Échec du test, réessaie') : (r === 'attente' ? 'Échec, réessaie' : '');
+    }).then(function(){ btn.disabled = false; _stgSyncNotifs(); });
+  }
+  document.addEventListener('yam:push', _stgSyncNotifs);
+  _stgSyncNotifs();
 
   /* ──────────────────────────────────────────
      EMAIL MASQUÉ
