@@ -2,13 +2,13 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v788';
+var CACHE_NAME = 'yam-v789';
 
 // Patate 3D (assets/patate3d/), photos du menu Tenue (assets/tenue/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
 var IMG_CACHE = 'yam-mascotte-img-1';
 
-var PATATE = ['patate-v8','tshirt-rentre-v1-l1','short-bouffant-v1-l1','short-bouffant-nu-v1-l1','casquette-ourson-v1-l1','casquette-ourson-envers-v1-l1','cas-chat-envers-v1-l1','cas-chat-v1-l1','cas-chien-envers-v1-l1','cas-chien-v1-l1','cas-koala-envers-v1-l1','cas-koala-v1-l1','cas-elephant-envers-v1-l1','cas-elephant-v1-l1','cas-grenouille-envers-v1-l1','cas-grenouille-v1-l1','cas-manchot-envers-v1-l1','cas-manchot-v1-l1','cas-ourson-j-envers-v1-l1','cas-ourson-j-v1-l1','cas-ourson-o-envers-v1-l1','cas-ourson-o-v1-l1','cas-panda-envers-v1-l1','cas-panda-v1-l1','cas-perroquet-envers-v1-l1','cas-perroquet-v1-l1','cas-renard-envers-v1-l1','cas-renard-v1-l1','cas-souris-envers-v1-l1','cas-souris-v1-l1','gants','chaussures-l1','casque-l2','bonnet-pompon-v1','bavoir-l2','tetine-l1','noel-v1-l1','gants-noel-v1','bonnet-noel-v1-l1','chaussures-noel-v1-l1','ourson-v1-l2','elephant-v1-l2','elephant-rose-v1-l2','polo-v1-l1','jean-v1-l1','jean-nu-v1-l1', 'jean-ts-v1-l1', 'tshirt-v1-l1','basket-v1-l1','bonnet-ourson-v1-l1'];   // modeles utilises par js/app-patate3d.js (GLB, ACC)
+var PATATE = ['patate-v8','toque-v1-l1','veste-chef-v1-l1','sabot-v1-l1','tshirt-rentre-v1-l1','short-bouffant-v1-l1','short-bouffant-nu-v1-l1','casquette-ourson-v1-l1','casquette-ourson-envers-v1-l1','cas-chat-envers-v1-l1','cas-chat-v1-l1','cas-chien-envers-v1-l1','cas-chien-v1-l1','cas-koala-envers-v1-l1','cas-koala-v1-l1','cas-elephant-envers-v1-l1','cas-elephant-v1-l1','cas-grenouille-envers-v1-l1','cas-grenouille-v1-l1','cas-manchot-envers-v1-l1','cas-manchot-v1-l1','cas-ourson-j-envers-v1-l1','cas-ourson-j-v1-l1','cas-ourson-o-envers-v1-l1','cas-ourson-o-v1-l1','cas-panda-envers-v1-l1','cas-panda-v1-l1','cas-perroquet-envers-v1-l1','cas-perroquet-v1-l1','cas-renard-envers-v1-l1','cas-renard-v1-l1','cas-souris-envers-v1-l1','cas-souris-v1-l1','gants','chaussures-l1','casque-l2','bonnet-pompon-v1','bavoir-l2','tetine-l1','noel-v1-l1','gants-noel-v1','bonnet-noel-v1-l1','chaussures-noel-v1-l1','ourson-v1-l2','elephant-v1-l2','elephant-rose-v1-l2','polo-v1-l1','jean-v1-l1','jean-nu-v1-l1', 'jean-ts-v1-l1', 'tshirt-v1-l1','basket-v1-l1','bonnet-ourson-v1-l1'];   // modeles utilises par js/app-patate3d.js (GLB, ACC)
 
 // Assets à mettre en cache au premier chargement
 var STATIC_ASSETS = [
@@ -21,6 +21,8 @@ var STATIC_ASSETS = [
   '/yam-app/css/da-accueil.css',
   '/yam-app/css/mascotte.css',
   '/yam-app/css/maison-labo.css',
+  '/yam-app/css/boutique.css',
+  '/yam-app/css/quetes.css',
   '/yam-app/css/cuisine.css',
   '/yam-app/css/cuisine-piece.css',
   '/yam-app/css/da-jeux.css',
@@ -30,7 +32,6 @@ var STATIC_ASSETS = [
   '/yam-app/assets/images/doudou-dou.webp',
   '/yam-app/assets/images/doudou-del-bleu.webp',
   '/yam-app/assets/images/doudou-del-rose.webp',
-  '/yam-app/assets/images/game-ui/boutique.png',
   '/yam-app/assets/images/game-ui/maison.png',
   '/yam-app/assets/images/game-ui/journal.png',
   '/yam-app/assets/images/game-ui/surprises.png',
@@ -89,6 +90,12 @@ var STATIC_ASSETS = [
   '/yam-app/assets/maison-chargement/piece-nuit.webp',
   '/yam-app/assets/maison-chargement/patate-jour.webp',
   '/yam-app/assets/maison-chargement/patate-doudou.webp',
+  '/yam-app/js/app-objets.js',
+  '/yam-app/js/app-papiers.js',
+  '/yam-app/js/app-articles.js',
+  '/yam-app/js/app-bannieres.js',
+  '/yam-app/js/app-boutique.js',
+  '/yam-app/js/app-quetes.js',
   '/yam-app/js/app-salon.js',
   '/yam-app/assets/salon/anneaux.webp',
   '/yam-app/assets/salon/aquarium.webp',

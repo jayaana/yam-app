@@ -397,11 +397,6 @@
   // 6. BADGE CLIGNOTANT sur l'icône Events
   // ═══════════════════════════════════════════════════════════
   function _updateEventsBadge(events) {
-    if (!document.getElementById('evtBadgeStyle')) {
-      var s = document.createElement('style'); s.id = 'evtBadgeStyle';
-      s.textContent = '@keyframes evtPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}';
-      document.head.appendChild(s);
-    }
     var btn = null;
     document.querySelectorAll('.home-feat-btn').forEach(function(b) { if (b.textContent.includes('Events')) btn = b; });
     if (!btn) return;
@@ -416,20 +411,11 @@
         soonest = { days: days, icon: ev.emoji || cfg.icon };
       }
     });
-    var old = btn.querySelector('.evt-alert-badge'); if (old) old.remove();
+    var old = btn.querySelector('.nt'); if (old) old.remove();
     if (!soonest) return;
     var badge = document.createElement('span');
-    badge.className   = 'evt-alert-badge';
-    var isEmoji = soonest.days === 0;
-    badge.textContent = isEmoji ? soonest.icon : 'J-' + soonest.days;
-    var urgent = soonest.days <= 1;
-    var color = urgent ? '#e75a7c' : '#f5a623';
-    badge.style.cssText = 'position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;'
-      + 'border-radius:10px;font-size:10px;font-weight:800;'
-      + (isEmoji ? 'background:transparent;border:1.5px solid ' + color + ';' : 'background:' + color + ';')
-      + 'color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10;'
-      + 'line-height:1;';
-    badge.classList.add(isEmoji ? 'gh-blink' : 'gh-blink-doux');
+    badge.className   = 'nt' + (soonest.days > 1 ? ' nt--doux' : '');   /* pastille commune de l'Accueil (css/da-accueil.css) */
+    badge.textContent = soonest.days ? 'J-' + soonest.days : 'J';
     btn.appendChild(badge);
   }
 

@@ -365,10 +365,10 @@ document.addEventListener('DOMContentLoaded', function(){
     window.haptic && window.haptic('light');
   });
   // Accueil : cartes « bientôt » (grisées) + cartes humeur au toucher / clavier
-  _onAll('#yamHomeTab .home-soon', 'click', function(){
+  _onAll('#yamHomeTab .home-soon, #nousSurprises', 'click', function(){
     var el = this; el.classList.remove('soon-tap'); void el.offsetWidth; el.classList.add('soon-tap');
     setTimeout(function(){ el.classList.remove('soon-tap'); }, 380);
-    window.showToast && window.showToast('Bientôt disponible 🚧', 'soon', 1800);
+    window.showToast && window.showToast('Bientôt disponible', 'soon', 1800);
   });
   ['homeMoodElle','homeMoodLui'].forEach(function(id){
     _on(id, 'click', function(e){

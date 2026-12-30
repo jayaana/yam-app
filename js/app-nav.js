@@ -1337,6 +1337,7 @@ setTimeout(function(){
   window._yamRetourPiece = function(){ return cible(true); };   // retour du téléphone : le salon et la cuisine compris
   function cible(retour){
     var h = document.documentElement, ids = [];
+    if(h.hasAttribute('data-yam-quetes')) return { click: window.yamQuetes.retour };
     if(h.hasAttribute('data-yam-maison')){
       var pg = document.getElementById('mzPage');
       if(vis(document.getElementById('mzlBack'))) return retour && libre(document.getElementById('mzlBack')) ? document.getElementById('mzlBack') : null;   // salon et cuisine : retour par le bouton seulement
@@ -1353,7 +1354,7 @@ setTimeout(function(){
   }
   document.addEventListener('touchstart', function(e){
     var h = document.documentElement;
-    _on = e.touches.length === 1 && (h.hasAttribute('data-yam-maison') || h.hasAttribute('data-yam-journal'))
+    _on = e.touches.length === 1 && (h.hasAttribute('data-yam-maison') || h.hasAttribute('data-yam-journal') || h.hasAttribute('data-yam-quetes'))
       && !(e.target.closest && e.target.closest('.diary-img-wrap, input, textarea, select'));
     if(_on){ _x = e.touches[0].clientX; _y = e.touches[0].clientY; }
   }, { passive: true });

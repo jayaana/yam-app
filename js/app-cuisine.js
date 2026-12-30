@@ -1457,6 +1457,7 @@
     return douDit;
   }
   window.yamDoudouMaj = function () { dehors(); };   /* tenue reçue du serveur (js/app-mascotte.js) */
+  var sale = false;   /* ménage à faire : pastille du bouton Maison */
   function dehors() {
     if (ouverte || veille || document.hidden || !cid()) { traitsDehors(false); return; }   /* cuisine et salon s'en occupent eux-mêmes */
     var h = document.documentElement, accueil = (h.getAttribute('data-yam-tab') || 'home') === 'home' && !h.hasAttribute('data-yam-settings');
@@ -1469,7 +1470,7 @@
           xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
         if (window.yamP3dStade) window.yamP3dStade();
         dehors();
-      }).catch(function (e) { console.warn('[cuisine] accueil', e && e.message); });
+      }).then(function () { return rpc('patate_menage'); }).then(function (l) { sale = Array.isArray(l) && l.length > 0; dehors(); }).catch(function (e) { console.warn('[cuisine] accueil', e && e.message); });
     }
     if (!etat) return;
     var mat = douReveil(); if (douMatin && mat !== douMatin && window.yamP3dStade) window.yamP3dStade();   /* 6 h, appli ouverte : le doudou disparaît */
@@ -1482,8 +1483,9 @@
       diteA = Date.now(); envieTour = !envieTour;
       dite = veut && envieTour ? (niveau() < ENFANT ? veut.nom + '… miam ! 😋' : 'Envie de ' + veut.nom.toLowerCase() + ' ! 🤤') : phraseFaim();
     }
-    var dd = doudou(oui);
-    if (window.yamMsgFaim) window.yamMsgFaim(oui ? dite : dd);
+    var dd = doudou(oui), qt = window.yamQuetes ? window.yamQuetes.bulle(!oui && !dd) : null;   /* la faim, le doudou, puis les quêtes */
+    if (window.yamQuetes) window.yamQuetes.besoin(oui ? 'manger' : sale ? 'menage' : '');
+    if (window.yamMsgFaim) window.yamMsgFaim(oui ? dite : dd || qt);
   }
   function traitsDehors(oui) {   /* les traits suivent le canvas de la patate 3D (Accueil ou façade) */
     var c = document.getElementById('p3dCanvas'), p = c && c.parentNode;

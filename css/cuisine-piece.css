@@ -16,7 +16,7 @@
 #cuiPage.k2assis:not(.k2ouvert) #kLever,#cuiPage.k2ouvert #kFermer{display:grid}
 #cuiPage #kPeindre{right:16px;bottom:calc(14px + max(34px,env(safe-area-inset-bottom)))}
 #cuiPage.k2edite #kPeindre{display:grid}
-#kTeintes{display:none;position:absolute;z-index:5;right:76px;bottom:calc(14px + max(34px,env(safe-area-inset-bottom)));height:50px;align-items:center;gap:8px;padding:0 10px;border-radius:25px;background:#fff;box-shadow:0 3px 10px rgba(110,55,40,.25)}
+#kTeintes{display:none}
 .k2edite.k2peint #kTeintes{display:flex}
 .kC,#kNuit{position:absolute;pointer-events:none;overflow:visible}.kC{will-change:transform}#kOmbre{transform-origin:50% 50%}
 #k2 .kHalo,#k2 .fContour{pointer-events:none;animation:kHal 1.5s ease-in-out infinite}

@@ -122,10 +122,32 @@ html:is([data-yam-tab="messages"], [data-yam-settings]) :is(#yamHomeTab, #yamMus
 .gh-side:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 50%; }
 .gh-side--l1 { left: 22px; top: 28px; } .gh-side--l2 { left: 22px; top: 114px; }
 .gh-side--r1 { right: 22px; top: 28px; } .gh-side--r2 { right: 22px; top: 114px; }
-.gh-side .gu-badge-new { position: absolute; top: -8px; right: -14px; font-family: var(--gu-font-display); font-size: 12px; background: #ff3b4e; color: #fff; border: 2px solid #fff; border-radius: 10px; padding: 1px 6px; font-weight: 400; }
+.gh-side--l2, .gh-side--r2 { margin-top: 4px; }
+.gh-ico { position: absolute; left: -10px; top: -1px; width: 78px; height: 78px; overflow: visible; pointer-events: none; transition: transform .15s; }
+.gh-side:active .gh-ico { transform: translateY(2px) scale(.96); }
+/* icône Maison : le sac brille quand la boutique a du nouveau (js/app-boutique.js, briller) */
+/* il se soulève un peu de la maison toutes les 5 s quand il y a du nouveau : on voit qu'il y a deux choses */
+.sac { transform-box: fill-box; transform-origin: 50% 100%; } .neuf .sac { animation: sac-saut 5s ease-in-out infinite; } @keyframes sac-saut { 0%, 68%, 100% { transform: none; } 76%, 86% { transform: translate(14px, -26px) rotate(6deg) scale(1.08); } 95% { transform: translate(0, 2px) scale(1.03, .97); } }
+.sac-b { display: none; } .neuf .sac-b { display: inline; }
+.sac-r { animation: sac-reflet 3.6s ease-in-out infinite; } @keyframes sac-reflet { 0%, 55% { transform: none; } 85%, 100% { transform: translateX(240px); } }
+.sac-e { transform-box: fill-box; transform-origin: center; animation: sac-etoile 1.8s ease-in-out infinite alternate; } .sac-e + .sac-e { animation-delay: -1.8s; } @keyframes sac-etoile { from { transform: scale(.35); opacity: .25; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sac-r { display: none; } .neuf .sac, .sac-e { animation: none; } }
+/* pastilles des boutons : un seul modèle, rouge ; seule la Maison a une couleur par besoin (js/app-quetes.js) */
+.gh-side .nt { box-sizing: border-box; position: absolute; right: -7px; top: -9px; z-index: 2; width: 25px; height: 25px; border-radius: 50%; border: 2px solid #fff; background: #d6303a; color: #fff; display: flex; align-items: center; justify-content: center; font: 400 10px/1 var(--gu-font-display); white-space: nowrap; pointer-events: none; animation: ntBat 1.3s infinite; }
+.gh-side .nt[hidden], .gh-pts[hidden] { display: none; }
+.gh-side .nt--doux { animation-duration: 2.6s; } .gh-side .nt--nb { font-size: 13px; } .gh-side .nt svg { width: 14px; height: 14px; }
+#homeQuetesNt svg { width: 16px; height: 16px; }
+.gh-pts { position: absolute; left: 0; top: 60px; width: 58px; height: 12px; border-radius: 9px; background: #fff; box-shadow: 0 2px 5px rgba(110,30,50,.25); display: flex; align-items: center; justify-content: center; gap: 3px; pointer-events: none; }
+.gh-pts i { width: 6px; height: 6px; border-radius: 50%; background: #ecc9cf; } .gh-pts i.ok { background: #f2a100; }
+.gh-bubble.hq { cursor: pointer; }
+#navNousBadge { box-sizing: border-box; position: absolute; top: 2px; right: 8px; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: #d6303a; animation: ntBat 1.3s infinite; }
+@keyframes ntBat { 0%, 100% { transform: none; } 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .gh-side .nt, #navNousBadge { animation: none; } }
+/* Surprises, dans l'onglet Nous */
+.nous-surprises { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--s2); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nous-surprises img { width: 54px; height: 54px; object-fit: contain; opacity: .7; } .nous-surprises strong { display: block; font-size: 15px; } .nous-surprises small { font-size: 12px; color: var(--muted); }
 #yamHomeTab .gh-side.home-soon { opacity: 1; filter: none; }
 #yamHomeTab .gh-side.home-soon img { opacity: .6; filter: grayscale(.75); }
-.gh-side .gu-badge-wip { position: absolute; top: -8px; right: -10px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1; background: var(--gu-action); border: 2px solid var(--gu-sticker-border); border-radius: 50%; pointer-events: none; }
 /* Pastilles clignotantes : Journal et Jour J = normal, J-x = doux */
 .gh-blink { animation: ghBlink 1s ease-in-out infinite; }
 .gh-blink-doux { animation: ghBlinkDoux 2.6s ease-in-out infinite; }
@@ -197,7 +219,7 @@ html:is([data-yam-tab="messages"], [data-yam-settings]) :is(#yamHomeTab, #yamMus
 
 @media (prefers-reduced-motion: reduce) { .gh-cloud, #homeSpamHeart svg, .home-msg-dot { animation: none; } }
 /* Accueil caché (autre onglet, Maison, Journal ou Events par-dessus) : ses animations en pause */
-#yamHomeTab:not(.active) *, html[data-yam-maison] #yamHomeTab *, html[data-yam-journal] #yamHomeTab *, html:has(#eventsModal[style*="flex"]) #yamHomeTab * { animation-play-state: paused !important; }
+#yamHomeTab:not(.active) *, html[data-yam-maison] #yamHomeTab *, html[data-yam-journal] #yamHomeTab *, html[data-yam-quetes] #yamHomeTab *, html:has(#eventsModal[style*="flex"]) #yamHomeTab * { animation-play-state: paused !important; }
 
 /* ── Navigation du bas (visuel commun, toutes les pages) ───────── */
 html body .bottom-nav, html body.light .bottom-nav { background: var(--gu-nav-bg) !important; border-top: 0 !important; box-shadow: var(--gu-nav-edge) !important; border-radius: 0 !important; overflow: visible; }
@@ -253,8 +275,6 @@ html[data-yam-tab="home"] #annivBanner { position: absolute; z-index: 5; margin:
 html[data-yam-tab="home"] #annivBanner .anniv-title { font-family: var(--gu-font-display); font-size: 16px; line-height: 1.15; letter-spacing: .3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* Pastille d'alerte du bouton Events : même style que le « NEW » de la Boutique */
-#yamHomeTab .evt-alert-badge { top: -8px !important; right: -14px !important; min-width: 0 !important; height: auto !important; padding: 1px 6px !important; border: 2px solid #fff !important; border-radius: 10px !important; background: #ff3b4e !important; font: 400 12px/1.2 var(--gu-font-display) !important; letter-spacing: .3px; }
-#yamHomeTab .evt-alert-badge[style*="f5a623"], #yamHomeTab .evt-alert-badge[style*="245, 166, 35"] { background: #f5a623 !important; color: #2a1a00 !important; }
 
 /* Bandeau d'événement en autocollant game UI : contour blanc 3 px, ombre plate, Lilita ; on garde ses effets (reflet qui passe, émoji qui rebondit) */
 html[data-yam-tab="home"] #annivBanner, html[data-yam-tab="home"] #annivBanner[class] { background: linear-gradient(var(--gu-action-top), var(--gu-action-bottom)); border: var(--gu-sticker-width) solid var(--gu-sticker-border); box-shadow: var(--gu-sticker-shadow); color: var(--gu-on-action); }

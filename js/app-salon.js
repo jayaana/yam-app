@@ -2,7 +2,7 @@
    app-salon.js — le salon de la patate (onglet « Salon », ouvert par js/app-maison-labo.js)
    Pièce tournée de 21°. Toucher un objet = sa vue (zooms FIXES, un par zone) ; la loupe ou un toucher à côté = toute la pièce.
    Objets : images assets/salon/*.webp, posées en unités de la scène (393 x 793). Le reste du décor (DESSINS) est du dessin fini.
-   Commun au couple, table patate_meubles (la cuisine ignore ces lignes) : sal-canape, sal-tele (modèle), sal-poissons, sal-plante (dernier soin).
+   Commun au couple, table patate_meubles (la cuisine ignore ces lignes) : sal-<objet> = numéro du modèle (MODELES ; « r » devant = retiré), sal-mur = papier peint, sal-poissons, sal-plante (dernier soin). Objets de la boutique : js/app-objets.js.
    ============================================================ */
 (function () {
   'use strict';
@@ -37,14 +37,19 @@
   }
 
   /* ---------- objets ---------- */
-  var GROUPE = { canape: 'gCanape', tele: 'gTele', lampe: 'gLampe' }, VUE = { gCanape: 'canape', gEcran: 'tele', sLampe: 'lampe' };   /* meuble à modèles : son dessin, sa vue */
+  var GROUPE = { canape: 'gCanape', tele: 'gTele', lampe: 'gLampe', aqua: 'gAqua', etagere: 'gEta', tapis: 'gTapis', cadre: 'gPhotos', pouf: 'gPouf', droite: 'gDroite', gauche: 'gGauche' }, VUE = { gCanape: 'canape', gEcran: 'tele', sLampe: 'lampe', gAqua: 'aqua', gPlante: 'etagere', gTapis: 'tapis', gPhotos: 'cadre', gPouf: 'pouf', zJouetsD: 'droite', zJouetsG: 'gauche' };   /* meuble à modèles : son dessin, sa vue */
   var MODELES = {   /* c, m : contour et sa marge ; b : place de l'image ; ecr, mat : contour de l'écran peint et repère de son dessin */
     canape: [{ i: 'canape', b: [102, 294.63, 182.5, 154.87] }, { i: 'canape2', b: [104.14, 302.78, 179.5, 147.15] }, { i: 'canape3', b: [104.36, 302.78, 179.29, 147.15] }, { i: 'canape4', b: [100.93, 295.7, 184.0, 153.37] }],
     tele: [{ i: 'tele', b: [-22.3, 255, 113.3, 217.7], ecr: '8.86,322.05 9.12,318.77 9.37,317.76 9.62,317.00 10.13,315.74 11.13,313.97 17.44,307.66 42.42,283.41 57.82,268.51 59.58,267.00 60.85,265.99 62.36,265.99 62.86,266.49 63.12,267.00 63.37,272.30 63.37,322.56 63.12,327.61 62.36,329.88 62.11,330.39 61.35,331.65 31.07,363.72 13.91,381.65 12.65,382.92 11.64,383.68 11.13,383.93 9.87,383.93 9.62,383.68 9.37,383.17 9.12,382.41 8.86,368.02', mat: '0.7366 -0.7121 0.0000 1.6824 8.7376 316.0583' }, { i: 'tele2', b: [-22.3, 255.26, 113.3, 217.2], ecr: '16.18,337.72 16.43,328.63 16.69,325.85 16.94,324.08 17.19,322.82 17.95,319.79 18.96,317.77 21.48,313.47 25.52,308.93 28.55,305.65 51.00,283.17 54.03,280.64 56.56,278.62 57.82,278.62 58.57,279.38 59.08,280.64 59.33,281.40 59.58,282.66 59.84,285.44 60.09,290.24 60.09,316.76 59.84,324.33 59.58,327.11 59.33,329.64 58.83,331.91 57.57,335.19 57.06,336.20 56.30,337.47 55.29,338.98 47.47,347.82 34.35,361.46 24.26,371.56 20.98,374.34 19.21,375.60 18.71,375.86 18.45,375.86 17.95,375.60 17.44,375.10 16.94,373.84 16.69,372.57 16.43,369.04 16.18,357.92', mat: '0.5933 -0.5957 0.0000 1.4704 16.0555 318.0005' }],
-    lampe: [{ i: '../cuisine-da/lampe', c: 'contour-lampe', b: [170, 10, 52, 85.3] }, { i: '../cuisine-da/lampe-2', c: 'contour-lampe-2', b: [157.6, 10, 76.8, 79.5] }, { i: '../cuisine-da/lampe-3', c: 'contour-lampe-3', b: [162.4, 10, 67.2, 85.2] }, { i: '../cuisine-da/lampe-4', c: 'contour-lampe-4', b: [160.8, 10, 70.4, 85.5] }, { i: '../cuisine-da/lampe-5', c: 'contour-lampe-5', b: [157.6, 10, 76.8, 75.5] }, { i: '../cuisine-da/lampe-6', c: 'contour-lampe-6', b: [157.6, 10, 76.8, 74.9] }, { i: '../cuisine-da/lampe-7', c: 'contour-lampe-7', b: [157.6, 10, 76.8, 74.9] }]   /* les mêmes suspensions que la cuisine (outils-patate/decoupe-lampes.py) */
+    lampe: [{ i: '../cuisine-da/lampe', c: 'contour-lampe', b: [170, 10, 52, 85.3] }, { i: '../cuisine-da/lampe-2', c: 'contour-lampe-2', b: [157.6, 10, 76.8, 79.5] }, { i: '../cuisine-da/lampe-3', c: 'contour-lampe-3', b: [162.4, 10, 67.2, 85.2] }, { i: '../cuisine-da/lampe-4', c: 'contour-lampe-4', b: [160.8, 10, 70.4, 85.5] }, { i: '../cuisine-da/lampe-5', c: 'contour-lampe-5', b: [157.6, 10, 76.8, 75.5] }, { i: '../cuisine-da/lampe-6', c: 'contour-lampe-6', b: [157.6, 10, 76.8, 74.9] }, { i: '../cuisine-da/lampe-7', c: 'contour-lampe-7', b: [157.6, 10, 76.8, 74.9] }],   /* les mêmes suspensions que la cuisine (outils-patate/decoupe-lampes.py) */
+    aqua: [{ i: 'aquarium', b: [295.8, 284, 115.2, 158.3], eau: '1.149 0.203 0.000 1.196 305.267 301.310', aura: [293.6, 281.8, 119.6, 162.71] }],
+    etagere: [{ i: 'etagere', b: [297.3, 208.7, 115.5, 46.7] }],   /* la première, le premier tapis et les photos sont dessinés plus bas (DESSINS) : l'image ne sert qu'à la pastille */
+    tapis: [{ i: 'tapis-rond', b: [59.8, 524.7, 273.4, 185.7] }], cadre: [{ i: 'photos', b: [92.7, 104.8, 178.5, 116.7] }],
+    pouf: [], droite: [{ i: 'cubes' }], gauche: [{ i: 'ours' }]   /* droite et gauche : jouets de devant, ou l'objet posé à leur place */
   };
+  var BOUTIQUE = window.yamObjets ? window.yamObjets.salon : {}; Object.keys(BOUTIQUE).forEach(function (q) { MODELES[q] = MODELES[q].concat(BOUTIQUE[q]); });
   var CONTOURS = { gAqua: ['contour-aquarium', [293.6, 281.8, 119.6, 162.71], 'gAqua'], gPlante: ['contour-plante', [294.24, 121.54, 84.91, 110.21], 'sPlante'] };
-  var JOUETS = { zJouetsG: ['jOurs', 'jAnneaux', 'jBallon'], zJouetsD: ['jTrain', 'jCubes'] };
+  var JOUETS = { zJouetsG: ['jOurs', 'jAnneaux', 'jBallon'], zJouetsD: ['jTrain', 'jCubes'] }, CEDE = { droite: ['jCubes'], gauche: ['jOurs', 'jAnneaux', 'jBallon'] };   /* CEDE : jouets qui laissent leur place */
   var DESSINS = {   /* ordre = du fond vers nous */
     defs: '<defs><filter id="sFlou" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter><radialGradient id="sg0" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#ffe397"/><stop offset="0.5" stop-color="#ffd45e"/><stop offset="1" stop-color="#bd9b40"/></radialGradient><radialGradient id="sg1" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#ffc0ad"/><stop offset="0.5" stop-color="#ff9e7f"/><stop offset="1" stop-color="#bd725a"/></radialGradient><radialGradient id="sg2" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#bae2da"/><stop offset="0.5" stop-color="#93d2c6"/><stop offset="1" stop-color="#6a9a91"/></radialGradient><radialGradient id="sg3" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#ffb687"/><stop offset="0.5" stop-color="#ff8f45"/><stop offset="1" stop-color="#bd662d"/></radialGradient><radialGradient id="sg4" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#ffe388"/><stop offset="0.5" stop-color="#ffd447"/><stop offset="1" stop-color="#bd9b2f"/></radialGradient><radialGradient id="sg5" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#f7a0ad"/><stop offset="0.5" stop-color="#f36b7f"/><stop offset="1" stop-color="#b34b5a"/></radialGradient><radialGradient id="sOmb"><stop offset="0" stop-color="#5b2c1e"/><stop offset=".55" stop-color="#5b2c1e" stop-opacity=".8"/><stop offset="1" stop-color="#5b2c1e" stop-opacity="0"/></radialGradient></defs>',
     lampe: '<g id="gLampe"><path d="M196 -200V23" fill="none" stroke="#eab78b" stroke-width="1.9"/><image id="sLampe" href="assets/salon/../cuisine-da/lampe.webp" x="170" y="10" width="52" height="85.3" preserveAspectRatio="none"/></g>',   /* même suspension que la cuisine */
@@ -66,19 +71,23 @@
   function assiseOmbre() {   /* patate assise : ombres dessinées dans le plan du coussin (u le long du canapé, v vers nous), coupées au bord avant */
     var o = pr(SIEGE[0], H1, SIEGE[1]), f = function (u, v) { var a = [SIEGE[0] + u * co - v * si, SIEGE[1] - u * si - v * co], q = pr(a[0], H1, a[1]); return [(q[0] - o[0]) / 10, (q[1] - o[1]) / 10]; }, U = f(10, 0), V = f(0, 10);
     return '<radialGradient id="sAss"><stop offset="0" stop-color="#7d5f62"/><stop offset=".45" stop-color="#7d5f62" stop-opacity=".72"/><stop offset=".75" stop-color="#7d5f62" stop-opacity=".25"/><stop offset="1" stop-color="#7d5f62" stop-opacity="0"/></radialGradient><clipPath id="slBord"><rect x="-60" y="-60" width="120" height="84"/></clipPath><g id="slAssise" style="mix-blend-mode:multiply" opacity="0" transform="matrix(' + U.concat(V, o).map(function (n) { return n.toFixed(4); }).join(' ') + ')"><g clip-path="url(#slBord)">' +
-      [[4, -3, 33, 27, 0.8]].map(function (e) { return '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="url(#sAss)" opacity="' + e[4] + '"/>'; }).join('') + '</g></g>';
+      [[4, -3, 33, 27, 0.8]].map(function (e) { return '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="url(#sAss)" opacity="' + e[4] + '"/>'; }).join('') + '</g></g>' +
+      '<g id="slContact" style="mix-blend-mode:multiply" opacity="0" fill="#8a6260" filter="url(#slFlouC)"><filter id="slFlouC" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="1.7"/></filter><path d="M147 366C149 378 158 386 172 388.5C186 391 204 391 214 385C221 380 223 374 221 366Z" opacity=".8"/><ellipse cx="160" cy="400" rx="10" ry="3.5" opacity=".45"/><ellipse cx="196" cy="403.5" rx="10" ry="3.5" opacity=".45"/></g>';   /* contact serré sous le corps et les pieds (30 déc, « on dirait qu'elle vole ») : sans lui, un vide sous la hanche droite */
   }
   /* FLUIDITÉ (25 déc, 60 -> 22 images par seconde sur son iPhone) : tout ce qui bouge (poissons, halos, bulles, ombre de la patate) était dans le même dessin que la pièce, redessinée en entier à chaque image, flous compris. Comme la cuisine : une petite couche par objet (.sC), et les ombres floues restent dans le décor FIXE. Ne jamais remettre une animation dans #slDecor */
+  /* ombres et tranche des objets de la boutique : filtres du dessin (ceux du CSS sont ignorés par l'iPhone à l'intérieur d'un SVG) */
+  var FILTRES = '<defs><filter id="sOmM" x="-20%" y="-20%" width="140%" height="140%"><feColorMatrix values="0 0 0 0 .36 0 0 0 0 .17 0 0 0 0 .12 0 0 0 .26 0"/><feGaussianBlur stdDeviation="3"/></filter><filter id="sOmT" x="-5%" y="-5%" width="110%" height="112%" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .357 0 0 0 0 .173 0 0 0 0 .118 0 0 0 .28 0"/><feGaussianBlur stdDeviation="2.5"/></filter><filter id="sTran" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".74"/><feFuncG type="linear" slope=".74"/><feFuncB type="linear" slope=".74"/></feComponentTransfer></filter></defs>';
   function couche(id, x, y, l, h, t) { return '<svg id="' + id + '" class="sC" width="' + l + '" height="' + h + '" viewBox="' + [x, y, l, h].join(' ') + '" style="left:' + x + 'px;top:' + y + 'px" aria-hidden="true">' + t + '</svg>'; }
+  function plus(id, x, y) { return '<g id="' + id + '" class="kPlus" transform="translate(' + x + ' ' + y + ')"><rect x="-22" y="-22" width="44" height="44" rx="13"/><path d="M-7 0H7M0-7V7"/></g>'; }   /* « + » : remettre la lampe, poser un siège */
   function decor() {
     var D = {}, flou = '', eau = '';
     Object.keys(DESSINS).forEach(function (k) { D[k] = DESSINS[k]; });
     ['aqua', 'plante', 'canape', 'tele'].forEach(function (k) { D[k] = D[k].replace(/<path d="([^"]*)"[^>]*filter="url\(#sFlou\)"\/>/, function (o, d) { flou += o; return '<path d="' + d + '" fill="none"/>'; }); });   /* l'objet garde sa place (contour vide), l'ombre part dans le décor */
     D.aqua = D.aqua.replace(/<g id="sEau"[^]*(?=<\/g>$)/, function (e) { eau = e; return ''; });
-    return svg('slDecor', 0, D.defs + piece() + flou + D.photos + D.tapis) + couche('cLampe', 130, -60, 133, 180, D.lampe) + couche('cAqua', 280, 270, 150, 190, D.aqua) + couche('cEau', 290, 285, 125, 145, eau) + couche('cPlante', 275, 100, 150, 175, D.plante) +
+    return svg('slDecor', 0, D.defs + FILTRES + piece() + flou) + couche('cCadre', 80, 90, 230, 190, D.photos) + couche('cTapis', 0, 480, 393, 280, D.tapis) + couche('cLampe', 130, -60, 133, 180, D.lampe) + couche('cAqua', 280, 270, 150, 190, D.aqua) + couche('cEau', 290, 285, 125, 145, eau) + couche('cPlante', 275, 100, 150, 175, D.plante) +
       couche('cCanape', 90, 280, 210, 185, D.canape + assiseOmbre()) + couche('cTele', -40, 240, 150, 245, D.tele) +
       svg('slNuit', 0, '<image class="sl-voile" href="assets/salon/lumiere.webp" x="-400" y="-200" width="1194" height="1200" preserveAspectRatio="none"/><rect class="sl-noir" x="-400" y="-200" width="1193" height="1200" fill="#24101a" opacity=".6"/><use class="sl-voile" href="#gLampe"/>') +
-      couche('cOmbre', -30, 400, 455, 400, '<g id="slOmbre"></g>') + couche('cBulles', 20, 30, 370, 260, '<g id="sPlus" class="kPlus" transform="translate(196 56)"><rect x="-22" y="-22" width="44" height="44" rx="13"/><path d="M-7 0H7M0-7V7"/></g>');
+      couche('cOmbre', -30, 400, 455, 400, '<g id="slOmbre"></g>') + couche('cBulles', 20, 30, 370, 260, plus('sPlus', 196, 56) + plus('sPlusP', 352, 520));
   }
 
   /* ---------- boutons, menu des jeux ---------- */
@@ -106,27 +115,33 @@
 
   /* ---------- état ---------- */
   var page = null, scene = null, vue = null, slot = null, actif = false, trois = false, zone = '', base = { k: 1, x: 0 }, tick = null;
-  var yam = { assis: false, avant: null, p: [0, 0], k: 1 }, choisi = { canape: 1, tele: 1, lampe: 1, mur: 1 }, sansLampe = false, soins = { poissons: '', plante: '' }, lecture = 0, ecrit = 0, repas = 0, arrose = false, joue = localStorage.getItem('yam_salon_joue') || '', edition = false, peint = false, bx = 0, by = 0;
+  var yam = { assis: false, avant: null, p: [0, 0], k: 1 }, choisi = { canape: 1, tele: 1, lampe: 1, aqua: 1, etagere: 1, tapis: 1, cadre: 1, pouf: 1, droite: 1, gauche: 1, mur: 1 }, sansLampe = false, sansPouf = true, soins = { poissons: '', plante: '' }, lecture = 0, ecrit = 0, repas = 0, arrose = false, joue = localStorage.getItem('yam_salon_joue') || '', edition = false, peint = false, bx = 0, by = 0;
   function p3() { return trois && window.yamP3d; }
 
   /* ---------- commun au couple ---------- */
   function cid() { var u = typeof yamGetUser === 'function' ? yamGetUser() : null; return u ? u.couple_id : null; }
   function lire() {
     var c = cid(), n = ++lecture, e = ecrit; if (!c || typeof sb2Fetch !== 'function') return;
-    sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&place=in.(sal-canape,sal-tele,sal-lampe,sal-mur,sal-poissons,sal-plante)&select=place,meuble').then(function (rows) {
+    sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&place=in.(' + Object.keys(MODELES).concat('mur', 'poissons', 'plante').map(function (q) { return 'sal-' + q; }).join() + ')&select=place,meuble').then(function (rows) {
       if (!actif || n !== lecture || e !== ecrit || !Array.isArray(rows)) return;   /* une écriture d'ici a la priorité */
-      rows.forEach(function (r) {
-        var m = /^sal-(canape|tele|lampe)-r?(\d)$/.exec(r.meuble), s = /^sal-(poissons|plante)-([\d-]+)$/.exec(r.meuble), t = /^sal-mur-(\d)$/.exec(r.meuble);
-        if (t && r.place === 'sal-mur' && MURS[t[1] - 1]) mur(+t[1]);
-        if (m && r.place === 'sal-' + m[1] && MODELES[m[1]][m[2] - 1]) { if (choisi[m[1]] !== +m[2]) modele(m[1], +m[2]); }
-        if (r.place === 'sal-lampe') otee(/^sal-lampe-r/.test(r.meuble));
-        else if (s && r.place === 'sal-' + s[1]) soins[s[1]] = s[2];
-      });
-      choix(); contour();
+      var V = {}; rows.forEach(function (r) { if (r.meuble.indexOf(r.place + '-') === 0) V[r.place.slice(4)] = r.meuble.slice(r.place.length + 1); });
+      garder(V); appliquer(V); choix(); contour();
     }).catch(function (x) { console.warn('[salon]', x && x.message); });
   }
+  /* dernier décor connu, gardé sur ce téléphone : la pièce s'ouvre tout de suite avec les bons objets, sans attendre le serveur */
+  function garder(V) { try { localStorage.setItem('yam_salon_' + cid(), JSON.stringify(V)); } catch (e) {} }
+  function garde() { try { return JSON.parse(localStorage.getItem('yam_salon_' + cid())) || {}; } catch (e) { return {}; } }
+  function appliquer(V) {   /* V : { canape: '3', lampe: 'r2' (retirée), mur: '5', poissons: jour du dernier soin... } */
+    Object.keys(MODELES).forEach(function (q) {
+      var m = /^(r?)(\d{1,2})$/.exec(V[q] || ''); if (!m || !MODELES[q][m[2] - 1]) return;
+      if (q === 'pouf') { choisi.pouf = +m[2]; if (sansPouf !== !!m[1] || !m[1] && poufN !== +m[2]) siegeOte(!!m[1]); return; }
+      if (choisi[q] !== +m[2]) modele(q, +m[2]); if (q === 'lampe') otee(!!m[1]);
+    });
+    if (MURS[V.mur - 1] && choisi.mur !== +V.mur) mur(+V.mur);
+    ['poissons', 'plante'].forEach(function (q) { if (/^[\d-]+$/.test(V[q] || '')) soins[q] = V[q]; });
+  }
   function ecrire(quoi, valeur) {
-    var c = cid(); ecrit++; if (!c || typeof sb2Upsert !== 'function') return;
+    var c = cid(), V; ecrit++; if (c) { V = garde(); V[quoi] = String(valeur); garder(V); } if (!c || typeof sb2Upsert !== 'function') return;
     sb2Upsert('patate_meubles', { couple_id: c, place: 'sal-' + quoi, meuble: 'sal-' + quoi + '-' + valeur, updated_at: new Date().toISOString() })
       .then(function (ok) { if (!ok) throw new Error('refus'); })
       .catch(function () { if (window.showToast) window.showToast('Changement non enregistré', 'soon', 2200); });
@@ -141,30 +156,102 @@
 
   /* ---------- modèles ---------- */
   function modele(q, n) {
-    var g = $(GROUPE[q]), m = MODELES[q][n - 1], i = g.querySelector('image:not(.sHalo image)'); choisi[q] = n;
+    var m = MODELES[q][n - 1], g, i; choisi[q] = n; if (q === 'pouf') return pouf(n); if (POSE[q]) return POSE[q](m, n);
+    g = $(GROUPE[q]); i = g.querySelector('image:not(.sHalo image)');
     ['x', 'y', 'width', 'height'].forEach(function (k, j) { i.setAttribute(k, m.b[j]); }); i.setAttribute('href', IMG + m.i + '.webp');
     if (q === 'tele') { g.querySelector('#sEcr polygon').setAttribute('points', m.ecr); g.querySelector('g[clip-path] > g').setAttribute('transform', 'matrix(' + m.mat + ')'); }
+    if (q === 'lampe') g.querySelector('path').setAttribute('d', 'M196 -200V' + (/objets/.test(m.i) ? 12 : 23));   /* lampes de la boutique : le fil s'arrête au sommet, sinon on le voit au travers */
+    if (q === 'aqua') { $('sEau').setAttribute('transform', 'matrix(' + m.eau + ')'); CONTOURS.gAqua = ['contour-' + m.i, m.aura || [m.b[0] - 3.2, m.b[1] - 3.2, m.b[2] + 6.4, m.b[3] + 6.4], 'gAqua']; }
   }
+  /* objets redessinés en entier. FACE : le mur est de biais, l'image est de face ; elle est couchée dans le plan du mur, avec 5 d'épaisseur */
+  var HM = 197, ORIGINE = {};
+  function auMur(m, u, h, v) { var O = pu(124 + u, h, v), A = pu(134 + u, h, v), B = pu(124 + u, h - 10, v); return 'matrix(' + [(A[0] - O[0]) / 10, (A[1] - O[1]) / 10, (B[0] - O[0]) / 10, (B[1] - O[1]) / 10, O[0], O[1]].map(function (x) { return x.toFixed(4); }).join(' ') + ')'; }
+  function murale(m, i, f) { return '<image href="' + IMG + i + '.webp" x="' + -f + '" y="' + -f + '" width="' + (m.w + 2 * f) + '" height="' + (m.h + 2 * f) + '" preserveAspectRatio="none"/>'; }
+  function origine(id, n) { if (!(id in ORIGINE)) ORIGINE[id] = $(id).innerHTML; return n === 1 ? ORIGINE[id] : ''; }
+  var POSE = {
+    etagere: function (m, n) { $('gEta').innerHTML = origine('gEta', n) || image(m.i, m.b); },
+    tapis: function (m, n) { $('gTapis').innerHTML = origine('gTapis', n) || '<g filter="url(#sOmT)" transform="translate(0 2)">' + image(m.i, m.b) + '</g>' + image(m.i, m.b); },
+    cadre: function (m, n) {
+      var t = origine('gPhotos', n), i; if (!t) {
+        var P = function (v) { return '<g transform="' + auMur(m, -m.w / 2, HM + m.h / 2, v) + '">' + murale(m, m.i, 0) + '</g>'; };
+        t = '<g transform="' + auMur(m, 4 - m.w / 2, HM + m.h / 2 - 6, 0) + '"><g filter="url(#sOmM)">' + murale(m, m.i, 0) + '</g></g><g filter="url(#sTran)">'; for (i = 0; i < 5; i += 0.5) t += P(i); t += '</g>' + P(5);
+      } $('gPhotos').innerHTML = t;
+    },
+    droite: function (m, n) { devant('droite', m, n); }, gauche: function (m, n) { devant('gauche', m, n); }
+  };
+  function devant(q, m, n) {   /* jouets, ou l'objet posé à leur place (avec son ombre) */
+    CEDE[q].forEach(function (id) { $(id).style.display = $('o' + id).style.display = n > 1 ? 'none' : ''; });
+    $(GROUPE[q]).innerHTML = n > 1 ? '<ellipse cx="' + (m.b[0] + m.b[2] / 2) + '" cy="' + (m.b[1] + m.b[3] - 4) + '" rx="' + m.b[2] * 0.4 + '" ry="11" fill="#5b2c1e" opacity=".22" filter="url(#sFlou)"/>' + image(m.i, m.b) : '';
+  }
+  function visible(id) { var e = $(id); return !!e && e.style.display !== 'none'; }
+  function jouetsLa(z) { return JOUETS[z].filter(visible); }
+  function siegeOte(o) { sansPouf = o; pouf(o ? 0 : choisi.pouf); page.classList.toggle('sans-pouf', o); }
+  function siegeEu() {   /* n° du siège à poser : le dernier choisi, sinon le premier qu'ils ont ; 0 = aucun, donc pas de « + » */
+    var A = window.yamArticles, ok = function (i) { return !A || A.libre(MODELES.pouf[i - 1].i); }, n = ok(choisi.pouf) ? choisi.pouf : 0; for (var i = 1; !n && i <= MODELES.pouf.length; i++) if (ok(i)) n = i; return n;
+  }
+  function plusSiege() { $('sPlusP').style.display = siegeEu() ? '' : 'none'; }
+  document.addEventListener('yam-articles', function () { if (!page) return; plusSiege(); if (edition) { choix(); teintes(); } });   /* pas de siège au départ ; « sal-pouf-r3 » : retiré, on garde le modèle */
   function otee(o) { sansLampe = o; $('gLampe').style.display = o ? 'none' : ''; page.classList.toggle('sans-lampe', o); }   /* lampe retirée (« sal-lampe-r3 » : on garde le modèle pour la remettre) */
   function lampe(o) { otee(o); ecrire('lampe', (o ? 'r' : '') + choisi.lampe); }
-  var MURS = ['Rose rayé', 'Rose', 'Crème', 'Vert doux'];   /* couleurs des murs : css/maison-labo.css, data-mur */
-  function mur(n) { choisi.mur = n; page.setAttribute('data-mur', n); teintes(); }
+  var MURS = ['Rose rayé', 'Rose', 'Crème', 'Vert doux'], PAPIERS = window.yamPapiers ? window.yamPapiers.plus.filter(function (m) { return m.id !== 'raye'; }) : [];   /* couleurs d'origine : css/maison-labo.css, data-mur ; puis les papiers peints, js/app-papiers.js */
+  MURS = MURS.concat(PAPIERS.map(function (m) { return m.nom; }));
+  function mur(n) {
+    var m = PAPIERS[n - 5], r = document.querySelectorAll('#slDecor .sl-raie'), Y = window.yamPapiers; choisi.mur = n; [].forEach.call(document.querySelectorAll('#slDecor .ppMur'), function (e) { e.remove(); });
+    ['--sl-mur', '--sl-raie'].forEach(function (v) { if (m) page.style.setProperty(v, m.fond); else page.style.removeProperty(v); });
+    if (m && !m.uni) {   /* motif dessiné dans le décor fixe ; mur de gauche : u négatif, le motif continue dans l'angle */
+      var fo = function (u, h) { return pu(u, h, 0); }, ct = function (u, h) { return pu(0, h, -u); }, vu = function (x, y) { return x > -70 && x < 463 && y > -170 && y < 420; };
+      [[fo, 0, 620, 'sPa'], [ct, -420, 0, 'sPb']].forEach(function (c, k) {
+        var clip = '<clipPath id="' + c[3] + '"><path d="' + ch([c[0](c[1], 640), c[0](c[2], 640), c[0](c[2], 0), c[0](c[1], 0)]) + '"/></clipPath>';
+        r[k].insertAdjacentHTML('afterend', '<g class="ppMur"><defs>' + (k ? '' : Y.defs(m, 'sPp')) + clip + '</defs><g clip-path="url(#' + c[3] + ')">' + Y.dessine(m, c[0], [c[1], c[2], 66, 640], vu, 'sPp') + '</g></g>');
+      });
+    }
+    page.setAttribute('data-mur', n); teintes();
+  }
   function teintes() {   /* bouton rouleau de peinture, en mode Modifier, pièce entière */
     var b = edition && !zone; if (!b) peint = false; $('sPeindre').hidden = !b; $('sTeintes').hidden = !peint;
-    $('sTeintes').innerHTML = peint ? MURS.map(function (m, i) { return '<button type="button" class="sTeinte' + (choisi.mur === i + 1 ? ' on' : '') + '" data-mur="' + (i + 1) + '" aria-label="' + m + '"></button>'; }).join('') : '';
+    if (!peint) return; if (!$('sTeintes').firstChild) $('sTeintes').innerHTML = MURS.map(function (m, i) { return '<button type="button" class="sTeinte" data-mur="' + (i + 1) + '" aria-label="' + m + '">' + (PAPIERS[i - 4] ? window.yamPapiers.pastille(PAPIERS[i - 4]) : '') + '</button>'; }).join('');
+    window.yamPalette($('sTeintes'), page, choisi.mur, MURS.map(function (m, i) { return PAPIERS[i - 4]; }));
   }
   /* pastilles des modèles (mode Modifier), les mêmes au salon et à la cuisine : une colonne à droite, sous le crayon, qui défile de haut en bas ; prévue pour beaucoup de modèles. L : adresses des images ; on : modèle choisi */
-  window.yamPastilles = function (el, page, nom, L, on) {
-    if (!nom) { el.innerHTML = ''; el.dataset.q = ''; return; }
-    if (el.dataset.q !== nom) {
-      el.dataset.q = nom; el.innerHTML = L.map(function (u, i) { return '<button type="button" class="sMod" data-q="' + nom + '" data-n="' + (i + 1) + '" aria-label="Modèle ' + (i + 1) + '"><img alt="" src="' + u + '"></button>'; }).join('');
-      var c = [].filter.call(page.querySelectorAll('.cui-crayon'), function (e) { return e.offsetWidth; })[0] || [].filter.call(document.querySelectorAll('.cui-crayon'), function (e) { return e.offsetWidth; })[0];
-      el.style.top = (c ? c.getBoundingClientRect().bottom - page.getBoundingClientRect().top + 8 : 120) + 'px';
-      if (!el._defile) { el._defile = true; el.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true }); }   /* la page bloque le défilement */
+  window.yamPastilles = function (el, page, nom, L, on) {   /* tapis rond toujours en tête : même ordre dans les deux pièces, alors que le n° 1 est le tapis d'origine de chacune */
+    if (!nom) { el.innerHTML = ''; el.dataset.q = ''; el.classList.remove('long'); return; }
+    var A = window.yamArticles, vus = L.map(function (u, i) { return !A || i + 1 === on || /cui-(tasses|bocaux)/.test(u) && /^des/.test(nom) || A.libre(u) ? 1 : 0; }).join('');   /* gratuits et achetés seulement ; les bocaux et tasses d'une étagère viennent avec elle */
+    if (el.dataset.q !== nom || el._vus !== vus) {
+      el.dataset.q = nom; el.innerHTML = L.map(function (u, i) { return '<button type="button" class="sMod" data-q="' + nom + '" data-n="' + (i + 1) + '" aria-label="Modèle ' + (i + 1) + '"' + (/\/tapis-rond\./.test(u) ? ' style="order:-1"' : '') + '><img alt="" src="' + u + '"></button>'; }).join('');
+      el._vus = vus; [].forEach.call(el.children, function (b, i) { if (vus[i] === '0') b.style.display = 'none'; }); el.scrollTop = 0; colonne(el, page);
     }
-    [].forEach.call(el.children, function (b, i) { b.classList.toggle('on', i + 1 === on); });
-    var b = el.children[on - 1]; if (b && (b.offsetTop < el.scrollTop || b.offsetTop + b.offsetHeight > el.scrollTop + el.clientHeight)) el.scrollTop = b.offsetTop - (el.clientHeight - b.offsetHeight) / 2;
+    montreChoisi(el, on);
   };
+  /* couleurs et papiers peints : la même colonne, au-dessus du bouton rouleau ; à appeler une fois la palette visible */
+  window.yamPalette = function (el, page, on, murs) {   /* murs : le papier peint de chaque pastille, ou rien = couleur gratuite */
+    var A = window.yamArticles; if (A) [].forEach.call(el.children, function (b, i) { b.style.display = !murs[i] || i + 1 === on || A.eu('mur-' + murs[i].id) ? '' : 'none'; });
+    colonne(el, page); montreChoisi(el, on); };
+  function colonne(el, page) {   /* sous le crayon, à droite */
+    var c = [].filter.call(page.querySelectorAll('.cui-crayon'), function (e) { return e.offsetWidth; })[0] || [].filter.call(document.querySelectorAll('.cui-crayon'), function (e) { return e.offsetWidth; })[0], y = el.scrollTop;
+    el.style.top = (c ? c.getBoundingClientRect().bottom - page.getBoundingClientRect().top + 8 : 120) + 'px'; fleches(el); el.scrollTop = y;
+    if (!el._defile) { el._defile = true; el.addEventListener('scroll', function () { bouts(el); }, { passive: true }); el.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true }); }   /* la page bloque le défilement */
+  }
+  function montreChoisi(el, on) {
+    [].forEach.call(el.children, function (b, i) { b.classList.toggle('on', i + 1 === on); });
+    var b = el.children[on - 1]; if (b && (b.offsetTop < el.scrollTop || b.offsetTop + b.offsetHeight > el.scrollTop + el.clientHeight)) el.scrollTop = b.offsetTop - (el.clientHeight - b.offsetHeight) / 2; bouts(el);
+  }
+  /* liste plus longue que l'écran : une flèche en haut et une en bas disent qu'elle défile ; un appui avance d'une page, pâle = au bout */
+  function fleches(el) {
+    if (!el._fl) el._fl = [-1, 1].map(function (s) {
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.de = el.id; b.className = 'sFl ' + (s < 0 ? 'haut' : 'bas'); b.setAttribute('aria-label', s < 0 ? 'Modèles précédents' : 'Modèles suivants');
+      b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (s < 0 ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg>';
+      ['pointerdown', 'pointerup', 'click'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); if (t === 'click') defileMods(el, s); }); });   /* 70 : une pastille et son écart */
+      el.insertAdjacentElement('afterend', b); return b;
+    });
+    el.classList.remove('long'); var haut = parseFloat(el.style.top); if (el.scrollHeight <= el.clientHeight + 4) return;
+    el.classList.add('long'); el._fl[0].style.top = haut + 'px'; el.style.top = haut + 36 + 'px';
+  }
+  function defileMods(el, s) {   /* défilement doux ; s'il ne part pas (téléphone occupé), on y va d'un coup */
+    var h = [].filter.call(el.children, function (b) { return b.offsetHeight; })[0].offsetHeight + 8, pas = Math.max(h, Math.floor((el.clientHeight - 34) / h) * h), de = el._but == null ? el.scrollTop : el._but, but = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, de + s * pas)), avant = el.scrollTop;
+    el._but = but; clearTimeout(el._min); el.scrollTo({ top: but, behavior: 'smooth' });
+    el._min = setTimeout(function () { el._but = null; if (Math.abs(el.scrollTop - avant) < 2) el.scrollTop = but; bouts(el); }, 450);
+  }
+  function bouts(el) { if (!el._fl) return; el._fl[0].classList.toggle('fin', el.scrollTop < 6); el._fl[1].classList.toggle('fin', el.scrollTop + el.clientHeight > el.scrollHeight - 6); }
   function choix() {   /* pendant la vue d'un meuble à modèles */
     var q = edition && VUE[zone];
     window.yamPastilles($('sMods'), page, q || '', q ? MODELES[q].map(function (m) { return IMG + m.i + '.webp'; }) : [], choisi[q]);
@@ -174,6 +261,24 @@
      M = où elle est vraiment : X, Z au sol, h hauteur, cap (0 = face à nous), s (0 debout, 1 assise), mar / pas / sq = marche, phase des pas, écrasement (lus par js/app-patate3d.js).
      yam.assis = ce qu'on lui demande ; but = où elle va. File Q : marcher, tourner, asseoir, lever. */
   var CENTRE = [0, 508, 0], SIEGE = sol(153, 75 + 14 * KS), DEVANT = sol(152, 128), CAPS = -0.42, H1 = 39.5 * KS, K0 = 0.53 * KO * ech(508);
+  /* deux sièges : p = où elle est posée, d = d'où elle saute, cap, h = hauteur. veut = siège demandé, siege = celui où elle est (SIEGE, DEVANT, CAPS, H1 sont les siens) */
+  var ASSISES = { canape: { p: SIEGE, d: DEVANT, cap: CAPS, h: H1 }, pouf: { p: [121, 580], d: [104, 539], cap: CAPS, h: 14 } }, siege = 'canape', veut = 'canape', poufN = 0;
+  function sieger(n) { var a = ASSISES[n]; siege = n; SIEGE = a.p; DEVANT = a.d; CAPS = a.cap; H1 = a.h; }
+  /* poufs (outils-patate/decoupe-poufs-salon.py) : place de l'image, puis X, Z et hauteur de la patate assise ; 1 = tabouret : plateau mince et vide dessous, donc corps SUR le plateau (sur un pouf plein il descend devant) et pas d'ombre de pieds */
+  var POUFS = [null, [299.55, 473.05, 105.89, 98.81, 121, 580, 14], [299.55, 474.71, 105.52, 99.18, 121, 580, 14], [299.55, 474.54, 105.52, 96.94, 121, 580, 14], [299.18, 474.14, 106.26, 97.32, 121, 580, 14], [303.61, 472.26, 97.43, 96.4, 121, 580, 14], [304.01, 475.06, 97.37, 96.0, 121, 580, 19.9], [303.77, 494.05, 95.9, 77.67, 121, 580, 24.9, 1], [300.3, 434.2, 108, 137.8, 121, 580, 20.2], [300.3, 433.8, 108, 138.2, 121, 580, 20.2]];   /* 8 et 9 : fauteuils. X et Z sont LES MÊMES pour tous (121, 580) : on change de siège même pendant une animation sans la décaler ; seule la hauteur varie */
+  MODELES.pouf = POUFS.slice(1).map(function (o, k) { return { i: 'pouf' + (k + 1), b: o.slice(0, 4) }; });
+  function contactPouf() {   /* même ombre de contact qu'au canapé, amenée à sa place sur le pouf */
+    var c = ASSISES.canape, a = ASSISES.pouf, q = pr(c.p[0], c.h, c.p[1]), p = pr(a.p[0], a.h, a.p[1]);
+    return '<g id="slContactP" opacity="0" style="mix-blend-mode:multiply"><g fill="#8a6260" filter="url(#slFlouC)" transform="translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ') scale(' + (ech(a.p[1]) / ech(c.p[1])).toFixed(3) + ') translate(' + -q[0].toFixed(1) + ' ' + -q[1].toFixed(1) + ')">' + $('slContact').innerHTML.replace(POUFS[poufN][7] ? /<filter[^]*<\/filter>|<ellipse[^>]*>(<\/ellipse>)?/g : /<filter[^]*<\/filter>/, '') + '</g></g>';
+  }
+  function pouf(n) {   /* pose le pouf n à droite de la pièce, 0 = aucun */
+    if (POUFS[n] && poufN === n && $('cPouf')) return;
+    var o = POUFS[n], c = $('cPouf'); poufN = o ? n : 0; if (c) c.remove(); if (!o) { if (veut === 'pouf') { veut = 'canape'; if (yam.assis) { yam.assis = false; but = CENTRE; Q = []; placer(true); sieger('canape'); boutons(); } } return; }
+    var a = ASSISES.pouf; a.p = [o[4], o[5]]; a.h = o[6]; if (siege === 'pouf') sieger('pouf');
+    $('slNuit').insertAdjacentHTML('beforebegin', couche('cPouf', 270, 415, 165, 175, '<ellipse cx="' + (o[0] + o[2] / 2 + 3) + '" cy="' + (o[1] + o[3] - 24) + '" rx="' + o[2] / 2 + '" ry="27" fill="#5b2c1e" opacity=".3" filter="url(#sFlou)"/><g id="gPouf">' + image('pouf' + n, o) + '</g>' + contactPouf()));
+    if (edition) $('slContactP').style.display = 'none';
+    if (siege === 'pouf' && M.s === 1) { M.X = SIEGE[0]; M.Z = SIEGE[1]; M.h = H1; } dessiner();
+  }
   /* balades : place, cap, puis ce qu'elle y fait (jamais deux fois de suite la même chose) : aquarium, télé, jouets de gauche, de droite */
   var COINS = [[70, 665, 2.3, ['salut', 'salut', 'joie', 'expr_surprise']], [-46, 622, -2.1, ['expr_surprise', 'joie', 'expr_rire']], [-50, 508, -1, ['jOurs', 'jBallon', 'jAnneaux', 'expr_rire', 'salut']], [55, 505, 0.9, ['jCubes', 'jTrain', 'expr_rire', 'salut']]];
   var CENTRES = ['tour', 'salut', 'joie', 'expr_malicieux', 'bravo'];   /* et au milieu, de face (applaudir : de face seulement, ses mains paraissent énormes de côté) */
@@ -182,10 +287,11 @@
   function calme() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches); }
   function ecart(a, b) { var d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; }
   function dessiner() {
-    var p = pr(M.X, M.h + 2 * (1 - M.s), M.Z), k = 0.53 * KO * ech(M.Z), T = p[1] - 1 + 10 * M.s - (194 - 18 * M.s) * k, g = pr(M.X, 2, M.Z), o = $('slOmbre'), f = Math.max(0, 1 - M.h / 34) * (1 - M.s);
+    var p = pr(M.X, M.h + 2 * (1 - M.s), M.Z), k = 0.53 * KO * ech(M.Z), A = Math.max(0, 5 * M.s - 4), T = p[1] - 1 + 10 * M.s + 4 * A - (194 - 18 * M.s) * k, g = pr(M.X, 2, M.Z), o = $('slOmbre'), f = Math.max(0, 1 - M.h / 34) * (1 - M.s);
     yam.p = p; yam.k = k; slot.style.transform = 'translate(' + p[0].toFixed(2) + 'px,' + T.toFixed(2) + 'px) scale(' + k.toFixed(4) + ')';
     o.setAttribute('transform', 'translate(' + g[0].toFixed(2) + ' ' + g[1].toFixed(2) + ') scale(' + (k / K0).toFixed(3) + ') translate(-196.5 -606.600)'); o.setAttribute('opacity', f.toFixed(2));
-    $('slAssise').setAttribute('opacity', Math.max(0, 5 * M.s - 4).toFixed(2));
+    var B = siege === 'canape' ? A : 0, cp = $('cPouf'); $('slAssise').setAttribute('opacity', B.toFixed(2)); $('slContact').setAttribute('opacity', B.toFixed(2));
+    if (cp) { $('slContactP').setAttribute('opacity', (A - B).toFixed(2)); cp.style.zIndex = M.s < 0.45 && M.Z > 591 ? 3 : ''; }   /* le pouf passe devant elle quand elle est derrière */
     if (vue3) { vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.roule = M.roule; vue3.bouge = !!Q.length && !Q[0].calme; }
   }
   function tourner(cap, dt, max) { var d = ecart(M.cap, cap), r = d * (1 - Math.exp(-dt * 8)), m = max * dt; r = Math.max(-m, Math.min(m, r)); if (Math.abs(r) < 0.25 * dt) r = Math.max(-0.25 * dt, Math.min(0.25 * dt, d)); M.cap += r; M.pas += Math.abs(r) * 2.6; return Math.abs(r) / dt; }
@@ -199,7 +305,8 @@
   }
   function face(cap) { return function (dt) { var t = tourner(cap, dt, 6.5); pas(Math.min(0.6, t / 5), dt); if (Math.abs(ecart(M.cap, cap)) < 0.002 && M.mar < 0.06) { M.cap = cap; M.mar = 0; return true; } }; }
   function saute(assis) {   /* petit saut pour monter sur le canapé (à reculons) ou en descendre : s'écrase, saute, se pose */
-    var c0 = null, t = 0, parti = false, pose = false, A = assis ? DEVANT : SIEGE, B = assis ? SIEGE : DEVANT, f = function (dt) {
+    var c0 = null, t = 0, parti = false, pose = false, A, B, f = function (dt) {
+      if (!A) { A = assis ? DEVANT : SIEGE; B = assis ? SIEGE : DEVANT; }   /* lu au départ du saut : elle a pu changer de siège */
       t += dt; pas(0, dt); var u = Math.max(0, Math.min(1, (t - 0.15) / 0.42)), e = doux(u), w = assis ? e : 1 - e, q = Math.max(0, t - 0.57);
       if (u > 0 && !parti) { parti = true; window.yamP3d.assise(assis); if (!assis) secousse(); }
       M.roule *= 0.8; M.X = A[0] + (B[0] - A[0]) * e; M.Z = A[1] + (B[1] - A[1]) * e; M.s = w; M.h = H1 * w + 20 * Math.sin(Math.PI * u); if (c0 === null) c0 = M.cap; M.cap = c0 + (CAPS - c0) * doux(t / 0.3);
@@ -225,17 +332,17 @@
   function droite() { var f = null; return function (dt) { if (!f) f = dandiner(CAPS); return f(dt); }; }
   function surElle() { var t = 0, c0 = M.cap; return function (dt) { t += dt; M.cap = c0 + 2 * Math.PI * doux(t / 1.3); M.pas += dt * 9; pas(t < 1.1 ? 0.6 : 0, dt); if (t > 1.4) { M.cap = c0; M.mar = 0; return true; } }; }   /* un tour sur elle-même */
   function faire(L) {   /* une chose de la liste, différente de la précédente */
-    var l = L.filter(function (n) { return n !== dernier; }), n = l[Math.floor(Math.random() * l.length)], P = window.yamP3d; if (!P.geste) return; dernier = n;
+    var l = L.filter(function (n) { return n !== dernier && (!GESTES[n] || visible(n)); }), n = l[Math.floor(Math.random() * l.length)], P = window.yamP3d; if (!P.geste) return; dernier = n;
     if (n === 'tour') { if (P.pret()) { Q.push(surElle()); lancer(); } }
     else if (GESTES[n]) { montrer(n); setTimeout(function () { if (actif && !Q.length) P.geste(Math.random() < 0.5 ? 'expr_rire' : 'expr_surprise'); }, 350); }
     else P.geste(n);
   }
   function montrer(id) {   /* le jouet qu'elle regarde : contour blanc qui apparaît puis s'efface ; il ne bouge jamais tout seul (demande utilisateur : « ça fait peur ») */
-    var i = $(id).querySelector('image'), b = ['x', 'y', 'width', 'height'].map(function (k) { return +i.getAttribute(k); }), g;
+    var i = $(id).querySelector('image:not(.sHalo image)'), b = ['x', 'y', 'width', 'height'].map(function (k) { return +i.getAttribute(k); }), g;
     i.insertAdjacentHTML('beforebegin', '<g class="sVu" opacity="0">' + image('contour-' + id.slice(1).toLowerCase(), [b[0] - 3.2, b[1] - 3.2, b[2] + 6.4, b[3] + 6.4]) + '</g>'); g = i.previousElementSibling;
     g.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 3200, easing: 'ease-in-out' }).onfinish = partir(g);
   }
-  function secousse() { var g = $('gCanape').querySelector('image:not(.sHalo image)'); if (g && g.animate) g.animate([{ transform: 'none' }, { transform: 'scale(1.012,.972)' }, { transform: 'scale(.996,1.01)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }   /* le canapé s'enfonce un peu */
+  function secousse() { var g = $(siege === 'pouf' && $('gPouf') ? 'gPouf' : 'gCanape').querySelector('image:not(.sHalo image)'); if (g && g.animate) g.animate([{ transform: 'none' }, { transform: 'scale(1.012,.972)' }, { transform: 'scale(.996,1.01)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }   /* le canapé s'enfonce un peu */
   function image3(now) {
     raf = 0; if (!actif || !Q.length) return; var dt = Math.min(0.05, Math.max(0.001, (now - (der || now - 16)) / 1000)); der = now;
     if (Q[0](dt)) Q.shift(); dessiner();
@@ -246,14 +353,16 @@
   function placer(vite) {   /* vite : tout de suite, sans marcher (arrivée dans la pièce, sans 3D, « réduire les animations ») */
     var a = yam.assis, c = but, haut3 = Q[0] && Q[0].saut ? Q[0].fin : M.s > 0.5;
     if (vite || !trois || !p3() || calme()) {
-      Q = []; M.X = a ? SIEGE[0] : c[0]; M.Z = a ? SIEGE[1] : c[1]; M.h = a ? H1 : 0; M.s = a ? 1 : 0; M.cap = a ? CAPS : c[2]; M.mar = 0; M.sq = 1; M.roule = 0; M.pas = 0;
+      Q = []; if (a) sieger(veut); M.X = a ? SIEGE[0] : c[0]; M.Z = a ? SIEGE[1] : c[1]; M.h = a ? H1 : 0; M.s = a ? 1 : 0; M.cap = a ? CAPS : c[2]; M.mar = 0; M.sq = 1; M.roule = 0; M.pas = 0;
       if (p3()) window.yamP3d.assise(a, true);
     } else {
       var V = zone === 'gTele' ? 150 : zone || a ? 112 : haut3 ? 95 : 64;
       vider(); if (!Q.length) Q.push(attendre);
-      if (a && !haut3) { Q.push(marcher(DEVANT[0], DEVANT[1], V), face(CAPS)); saut(true); }
+      var S = ASSISES[veut], change = a && haut3 && siege !== veut, tour = function (z0, z1, x) { if (poufN && (z0 > 565) !== (z1 > 565) && x > 20) Q.push(marcher(36, 560, V)); };   /* elle contourne le pouf */
+      if (change) { saut(false); haut3 = false; }
+      if (a && !haut3) { tour(change ? DEVANT[1] : M.Z, S.d[1], Math.max(change ? DEVANT[0] : M.X, S.d[0])); Q.push(marcher(S.d[0], S.d[1], V), face(S.cap), function () { sieger(veut); return true; }); saut(true); }
       if (a && haut3 && (Math.abs(ecart(M.cap, CAPS)) > 0.01 || M.roule)) Q.push(droite());   /* interrompue pendant un regard vers nous : elle se remet dans l'axe du canapé (sinon bloquée de travers, console en main) */
-      if (!a) { if (haut3) saut(false); Q.push(marcher(c[0], c[1], V), face(c[2])); }
+      if (!a) { if (haut3) saut(false); if (siege === 'pouf') tour(haut3 ? DEVANT[1] : M.Z, c[1], haut3 ? DEVANT[0] : M.X); Q.push(marcher(c[0], c[1], V), face(c[2])); }
     }
     poser(); dessiner(); if (Q.length) lancer(); else flaner();
   }
@@ -270,7 +379,7 @@
     }
     balade = setTimeout(partir1, but === CENTRE ? 9000 + Math.random() * 8000 : 4000 + Math.random() * 2500);
   }
-  function arrivee() { var a = yam.assis, c = a ? SIEGE : but; return { p: pr(c[0], a ? H1 : 2, c[1]), k: 0.53 * KO * ech(c[1]) }; }   /* où elle sera : la vue s'y place tout de suite, elle y entre en marchant */
+  function arrivee() { var a = yam.assis, S = ASSISES[veut], c = a ? S.p : but; return { p: pr(c[0], a ? S.h : 2, c[1]), k: 0.53 * KO * ech(c[1]) }; }   /* où elle sera : la vue s'y place tout de suite, elle y entre en marchant */
   function poser(net) {   /* ce que la patate 3D doit savoir (js/app-patate3d.js, salon) ; casque et console une fois assise */
     if (net) net3 = net; if (!p3() || !window.yamP3d.salon) return; var j = zone === 'gTele' && M.s === 1 && !Q.length;
     vue3 = { cap: M.cap, penche: 0.1, jeux: j, net: net3, mains: null, mar: M.mar, pas: M.pas, sq: M.sq, roule: M.roule, bouge: !!Q.length && !Q[0].calme, signe: regarder }; window.yamP3d.salon(vue3);
@@ -279,20 +388,20 @@
   /* ---------- vues ---------- */
   function boite(id) {
     if (id === 'gEcran') id = 'gTele';
-    if (JOUETS[id]) { var a = JOUETS[id].map(boite), x = 1e9, y = 1e9, X = -1e9, Y = -1e9; a.forEach(function (r) { x = Math.min(x, r[0]); y = Math.min(y, r[1]); X = Math.max(X, r[0] + r[2]); Y = Math.max(Y, r[1] + r[3]); }); return [x, y, X - x, Y - y]; }
+    if (JOUETS[id]) { var a = (edition ? CEDE[VUE[id]].filter(visible).concat(choisi[VUE[id]] > 1 ? GROUPE[VUE[id]] : []) : jouetsLa(id)).map(boite), x = 1e9, y = 1e9, X = -1e9, Y = -1e9; a.forEach(function (r) { x = Math.min(x, r[0]); y = Math.min(y, r[1]); X = Math.max(X, r[0] + r[2]); Y = Math.max(Y, r[1] + r[3]); }); return [x, y, X - x, Y - y]; }
     var o = scene.getBoundingClientRect(), k = o.width / 393, r = $(id).getBoundingClientRect(); return [(r.left - o.left) / k, (r.top - o.top) / k, r.width / k, r.height / k];
   }
   function loupe(b, x, y, k, dy) {   /* bouton dézoomer au coin de l'objet, comme au four : jamais sous l'en-tête, qui reste affiché */
-    var sx = $('sX'); sx.hidden = !(edition && zone === 'sLampe'); sx.style.left = x + (b[0] + b[2]) * k + 6 + 'px'; sx.style.top = dy + y + b[1] * k + 'px';
+    var sx = $('sX'); sx.hidden = !(edition && (zone === 'sLampe' || zone === 'gPouf')); sx.style.left = x + (b[0] + b[2]) * k + 6 + 'px'; sx.style.top = dy + y + b[1] * k + 'px';
     var l = $('sLoupe'), t = document.querySelector('#cuiSalon .cui-haut') || page.querySelector('.mzl-top'), h = t ? t.getBoundingClientRect().bottom - page.getBoundingClientRect().top + 8 : 100;
     l.style.left = Math.max(14, Math.min(page.clientWidth - 62, x + b[0] * k - 30)).toFixed(0) + 'px'; l.style.top = Math.max(h, Math.min(page.clientHeight - 170, dy + y + b[1] * k - 30)).toFixed(0) + 'px';
   }
   function poserVue(x, y, k) { scene.style.left = '0px'; scene.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')'; }
   function zoom(id, vite) {
     zone = id || ''; net3 = 1; page.classList.toggle('zoome', !!id); page.classList.toggle('jeux', id === 'gTele');
-    if (id === 'gTele') { if (yam.avant == null) yam.avant = yam.assis; yam.assis = trois; }
+    if (id === 'gTele') { if (yam.avant == null) yam.avant = yam.assis; yam.assis = trois; veut = 'canape'; }
     else { if (yam.avant != null) yam.assis = yam.avant; yam.avant = null; }
-    if (id === 'gCanape' && !edition) yam.assis = trois;
+    if ((id === 'gCanape' || id === 'gPouf') && !edition) { yam.assis = trois; veut = id === 'gPouf' ? 'pouf' : 'canape'; }
     if (id === 'gPatate') { but = yam.assis || M.s ? CENTRE : [M.X, M.Z, 0]; yam.assis = false; } else if (yam.assis || !id && but !== CENTRE && COINS.indexOf(but) < 0) but = CENTRE;   /* on la touche : elle s'arrête où elle est et se tourne vers nous */
     placer(vite); boutons(); ranger(); cadrer(); contour();
     if (id === 'gTele') { var n = window.yamCuisine && window.yamCuisine.pieces ? window.yamCuisine.pieces() : null; page.querySelector('.jx-p').hidden = n == null; page.querySelector('.jx-p span').textContent = n == null ? '' : n; }
@@ -302,20 +411,21 @@
     var id = zone, haut = parseFloat(getComputedStyle(page).paddingTop) || 54, D = haut - 54, W = page.clientWidth, HT = page.clientHeight, dy = vue.getBoundingClientRect().top - page.getBoundingClientRect().top, a = arrivee(), b;
     b = id === 'gTele' ? [a.p[0] - 95 * a.k, a.p[1] - 161 * a.k, 190 * a.k, 197 * a.k] : id === 'gPatate' ? [a.p[0] - 73 * a.k, a.p[1] - 208 * a.k, 146 * a.k, 220 * a.k] : boite(id);
     if (id === 'gCanape') { b[1] -= 30; b[3] += 30; }
-    if (JOUETS[id]) {   /* jouets : même intensité des deux côtés, posés en bas de l'écran, sans dépasser le bord gauche de la pièce */
+    if (id === 'gPouf' && !edition) { b[1] -= 62; b[3] += 72; }   /* place pour sa tête */
+    if (JOUETS[id] && !edition) {   /* jouets : même intensité des deux côtés, posés en bas de l'écran, sans dépasser le bord gauche de la pièce */
       var kj = 1.394 * Math.max(1, base.k / 0.861); var xj = Math.min(base.x / base.k * kj, W / 2 - (b[0] + b[2] / 2) * kj), yj = HT - 56 - dy - (b[1] + b[3]) * kj; poserVue(xj, yj, kj); loupe(b, xj, yj, kj, dy); return;
     }
     var z0 = D + (id === 'gTele' ? 92 : 116), z1 = id === 'gTele' ? D + 316 : HT - 60, dr = edition ? 84 : 0, k = Math.min((W - dr - 28) / b[2], (z1 - z0) / b[3], { gAqua: 3.4, gPatate: 1.7, gEcran: 2.2 }[id] || 2.7);
-    if (k > 1.6 && /gTele|gCanape|gPatate/.test(id)) poser(2);   /* patate en gros plan : image deux fois plus fine */
+    if (k > 1.6 && /gTele|gCanape|gPouf|gPatate/.test(id)) poser(2);   /* patate en gros plan : image deux fois plus fine */
     var xz = (W - dr) / 2 - (b[0] + b[2] / 2) * k, yz = (z0 + z1) / 2 - dy - (b[1] + b[3] / 2) * k; poserVue(xz, yz, k); loupe(b, xz, yz, k, dy);
   }
   function jeux() { joue = tourJeu() || joue; try { localStorage.setItem('yam_salon_joue', joue); } catch (e) {} zoom('gTele'); }
   function modifier(on) {   /* crayon du haut, comme dans la cuisine : la patate s'efface, un contour blanc clignote autour du canapé et de la télé ; « Valider » pour finir */
-    edition = !!on; page.classList.toggle('edite', edition); $('slAssise').style.display = edition ? 'none' : ''; if (window.yamCuisine && window.yamCuisine.crayon) window.yamCuisine.crayon(edition);
+    edition = !!on; page.classList.toggle('edite', edition); $('slAssise').style.display = $('slContact').style.display = edition ? 'none' : ''; if ($('slContactP')) $('slContactP').style.display = edition ? 'none' : ''; if (window.yamCuisine && window.yamCuisine.crayon) window.yamCuisine.crayon(edition);
     if (edition && VUE[zone]) { boutons(); contour(); } else if (zone) zoom(''); else { boutons(); contour(); }
   }
   function finJeux() { yam.avant = null; yam.assis = trois; zoom(''); }   /* le retour montre toute la pièce, elle reste assise au canapé (demande utilisateur) */
-  function boutons() { choix(); teintes(); $('sLever').hidden = edition || !yam.assis || !!(zone && zone !== 'gCanape'); $('sJouer').hidden = edition || !!zone && zone !== 'gEcran' && zone !== 'gCanape'; }
+  function boutons() { choix(); teintes(); $('sLever').hidden = edition || !yam.assis || !!(zone && zone !== 'gCanape' && zone !== 'gPouf'); $('sJouer').hidden = edition || !!zone && zone !== 'gEcran' && zone !== 'gCanape'; }
   /* plante : 4 états (0 en forme, 3 soif) ; soif = feuilles tombantes et bulle « goutte » ; de près, bouton « Arroser », ou « Demain » quand c'est fait */
   function feuilles(n) { [].forEach.call($('sFeuil').children, function (e, i) { e.classList.toggle('la', 3 - i === n); }); }
   function veutJouer() { var t = tourJeu(); return !!t && joue !== t; }   /* elle a envie de jouer : 3 fois par jour (10 h, 14 h, 18 h), 2 heures ou jusqu'à l'ouverture des jeux */
@@ -331,10 +441,17 @@
     d = document.createElement('div'); d.className = 'sDoigt'; d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.500V4.300a1.750 1.750 0 0 1 3.500 0V10l5.200 1.100a2.400 2.400 0 0 1 1.900 2.700l-.8 4.700a3 3 0 0 1-3 2.500h-4.200a3.500 3.500 0 0 1-2.800-1.400L5 15a1.600 1.600 0 0 1 2.400-2.100L9 14.300z" fill="#fff" stroke="#7a4636" stroke-width="1.500" stroke-linejoin="round"/></svg>'; d.style.left = (b.left - r.left + b.width * 0.42) + 'px'; d.style.top = (b.top - r.top + b.height * 0.27) + 'px'; page.appendChild(d);
   }
   function aura(e, n, b) { (typeof e === 'string' ? $(e) : e).insertAdjacentHTML('beforebegin', '<g class="sHalo sAura">' + image('aura-' + n, [b[0] - 10, b[1] - 10, b[2] + 20, b[3] + 20]) + '</g>'); }   /* trait et lueur blancs (outils-patate/auras.py) */
+  function bord(q) {   /* contour blanc d'un objet qu'on peut changer ; objet mural : couché dans le plan du mur, comme lui */
+    if (q === 'lampe' && sansLampe || q === 'pouf' && sansPouf) return; var m = MODELES[q][choisi[q] - 1], g = $(GROUPE[q]), f = 6.4;
+    function met(avant, t) { avant.insertAdjacentHTML('beforebegin', '<g class="sHalo">' + t + '</g>'); }
+    if (CEDE[q] && choisi[q] === 1) return CEDE[q].forEach(function (id) { var i = $(id).querySelector('image:not(.sHalo image)'), b = ['x', 'y', 'width', 'height'].map(function (k) { return +i.getAttribute(k); }); met(i, image('contour-' + id.slice(1).toLowerCase(), [b[0] - 3.2, b[1] - 3.2, b[2] + 6.4, b[3] + 6.4])); });
+    var c = m.c || (q === 'aqua' ? 'contour-modif-' : 'contour-') + m.i.split('/').pop(); if (m.w) return met(g.firstChild, '<g transform="' + auMur(m, -m.w / 2, HM + m.h / 2, 2.5) + '">' + murale(m, c, f) + '</g>');
+    var b = m.b; f = m.m ? 2 * m.m : f; met(/^g(Eta|Tapis|Photos)$/.test(g.id) ? g.firstChild : g.querySelector('image'), image(c, [b[0] - f, b[1] - f, b[2] + 2 * f, b[3] + 2 * f]));
+  }
   function contour() {   /* fin contour blanc = « touche ici » : l'écran, et l'aquarium ou la plante quand c'est le moment */
     [].forEach.call(page.querySelectorAll('.sHalo'), function (e) { e.remove(); }); plante();
     if (edition) {   /* mode Modifier : contour des meubles qu'on peut changer (images contour-*, marge doublée : bord d'ombre, outils-patate/bord-contours.py) */
-      if (!zone) Object.keys(GROUPE).forEach(function (q) { if (q === 'lampe' && sansLampe) return; var m = MODELES[q][choisi[q] - 1], b = m.b, g = 2 * (m.m || 3.2); $(GROUPE[q]).querySelector('image').insertAdjacentHTML('beforebegin', '<g class="sHalo">' + image(m.c || 'contour-' + m.i, [b[0] - g, b[1] - g, b[2] + 2 * g, b[3] + 2 * g]) + '</g>'); });
+if (!zone) Object.keys(GROUPE).forEach(bord);
       return;
     }
     if (zone === 'gEcran') { var e = '<polygon points="' + MODELES.tele[choisi.tele - 1].ecr + '" stroke-width="'; $('gTele').insertAdjacentHTML('beforeend', '<g class="sHalo" fill="none" stroke="#fff" stroke-linejoin="round">' + e + '5" opacity=".45"/>' + e + '2"/></g>'); return; }
@@ -347,29 +464,39 @@
   function cible(x, y) {
     var r = scene.getBoundingClientRect(), k = r.width / 393, X = (x - r.left) / k, Y = (y - r.top) / k, a = yam, n = null, s = 1e9;
     if (!a.assis && Math.abs(X - a.p[0]) < 69 * a.k && Y > a.p[1] - 203 * a.k && Y < a.p[1] + 7 * a.k) return 'gPatate';
-    ['gAqua', 'gTele', 'gPhotos', 'gPlante', 'sSoif', 'sFaim', 'sEnvie', 'gCanape'].concat(JOUETS.zJouetsG, JOUETS.zJouetsD).forEach(function (id) { var b = $(id).getBoundingClientRect(); if (touche(id, x, y, 4) && b.width * b.height < s) { s = b.width * b.height; n = id; } });
+    ['gAqua', 'gTele', 'gPhotos', 'gPlante', 'sSoif', 'sFaim', 'sEnvie', 'gCanape'].concat(poufN ? 'gPouf' : [], jouetsLa('zJouetsG'), jouetsLa('zJouetsD')).forEach(function (id) { var b = $(id).getBoundingClientRect(); if (touche(id, x, y, 4) && b.width * b.height < s) { s = b.width * b.height; n = id; } });
     return n === 'sSoif' ? 'gPlante' : n === 'sFaim' ? 'gAqua' : n === 'gTele' || n === 'sEnvie' ? 'gEcran' : JOUETS.zJouetsG.indexOf(n) >= 0 ? 'zJouetsG' : JOUETS.zJouetsD.indexOf(n) >= 0 ? 'zJouetsD' : n;
+  }
+  function aChanger(x, y) {   /* mode Modifier : l'objet touché, le plus petit d'abord (le tapis passe donc après tout ce qui est posé dessus) */
+    var n = '', s = 1e9; Object.keys(VUE).forEach(function (z) {
+      var q = VUE[z]; if (z === 'sLampe' && sansLampe || z === 'gPouf' && sansPouf) return;
+      (CEDE[q] ? (choisi[q] > 1 ? [GROUPE[q]] : CEDE[q]) : [z === 'gEcran' ? 'gTele' : z]).forEach(function (id) { var b = $(id).getBoundingClientRect(), a = b.width * b.height; if (a < s && touche(id, x, y, z === 'sLampe' ? 8 : 4)) { s = a; n = z; } });
+    }); return n;
   }
   function clic(e) {
     if (!actif) return; var t = e.target, x = e.clientX, y = e.clientY, m, c; if (!t.closest) return;
     if ((m = t.closest('.sMod'))) { if (choisi[m.dataset.q] !== +m.dataset.n) { modele(m.dataset.q, +m.dataset.n); ecrire(m.dataset.q, m.dataset.n); choix(); contour(); } return; }
     if (t.closest('#sPeindre')) { peint = !peint; return teintes(); }
-    if ((m = t.closest('.sTeinte'))) { if (choisi.mur !== +m.dataset.mur) { mur(+m.dataset.mur); ecrire('mur', m.dataset.mur); } return; }
+    if ((m = t.closest('.sTeinte'))) { if (choisi.mur !== +m.dataset.mur) { mur(+m.dataset.mur); ecrire('mur', m.dataset.mur); } return; } if (t.closest('#sTeintes')) return;
     if (t.closest('.jx-b')) { if (window.showToast) window.showToast('Bientôt disponible 🚧', 'soon', 1800); return; }
     if (t.closest('.cui-crayon')) return modifier(!edition);
     if (t.closest('#sRetour')) return finJeux();
     if (t.closest('#sLoupe')) return zoom('');
-    if (t.closest('#sX')) { lampe(true); return zoom(''); }
+    if (t.closest('#sX')) { if (zone === 'gPouf') { siegeOte(true); ecrire('pouf', 'r' + choisi.pouf); } else lampe(true); return zoom(''); }
     if (t.closest('#sJouer')) return jeux();
     if (t.closest('#sSoin')) { if (zone === 'gAqua') { if (!repas && pret(zone)) nourrir(); } else if (!arrose && pret('gPlante')) arroser(); return; }
     if (t.closest('#sLever')) { yam.assis = false; but = CENTRE; if (zone) zoom(''); else { placer(); boutons(); } return; }
     if (t.closest('.mzl-top') || t.closest('.cui-haut') || t.closest('.jx-l') || Math.hypot(x - bx, y - by) > 12) return;
-    if (edition) { c = zone ? '' : touche('gTele', x, y, 4) ? 'gEcran' : touche('gCanape', x, y, 4) ? 'gCanape' : !sansLampe && touche('sLampe', x, y, 8) ? 'sLampe' : ''; if (!zone && sansLampe && touche('sPlus', x, y, 6)) { lampe(false); return contour(); } if (zone || c) zoom(c); return; }
+    if (edition) {
+      if (!zone && sansLampe && touche('sPlus', x, y, 6)) { lampe(false); return contour(); }
+      if (!zone && sansPouf && siegeEu() && touche('sPlusP', x, y, 6)) { choisi.pouf = siegeEu(); siegeOte(false); ecrire('pouf', choisi.pouf); return zoom('gPouf'); }   /* ouvre ses modèles */
+      c = aChanger(x, y); if (c === zone) c = ''; if (zone || c) zoom(c); return;   /* déjà rapproché : un autre objet touché prend la place, le même ou le vide ramène à la pièce */
+    }
     if (!zone) { if ((c = cible(x, y))) zoom(c); return; }
     if (zone === 'gTele') return finJeux();
     if (zone === 'gEcran' && touche('gTele', x, y, 4)) return jeux();
     /* en vue : seuls les jouets, et l'aquarium ou la plante si c'est le moment, agissent ; TOUT le reste ramène à la pièce */
-    if (JOUETS[zone] && (c = JOUETS[zone].filter(function (id) { return touche(id, x, y, 4); })[0])) return jouet(c);
+    if (JOUETS[zone] && (c = jouetsLa(zone).filter(function (id) { return touche(id, x, y, 4); })[0])) return jouet(c);
     if (zone === 'gAqua' && (repas || pret(zone)) && touche(zone, x, y, 14)) return repas ? donner(x, y) : nourrir();
     if (zone === 'gPlante' && arrose) return;
     if (zone === 'gPlante' && pret(zone) && touche(zone, x, y, 14)) return arroser();
@@ -429,7 +556,9 @@
   /* ---------- entrée, sortie (js/app-maison-labo.js) ---------- */
   function monter(pg) {
     page = pg; scene = $('mzlScene'); vue = $('mzlView'); slot = $('mzlSlotS');
-    scene.insertAdjacentHTML('afterbegin', decor()); ['sSoif', 'sFaim', 'sEnvie'].forEach(function (i) { $('cBulles').appendChild($(i)); });   /* bulles au-dessus de l'obscurité */ slot.insertAdjacentHTML('afterend', svg('slDevant', 4, ['jCubes', 'jOurs', 'jAnneaux', 'jTrain', 'jBallon'].map(ombre).join('') + DESSINS.jouets));
+    scene.insertAdjacentHTML('afterbegin', decor()); ['sSoif', 'sFaim', 'sEnvie'].forEach(function (i) { $('cBulles').appendChild($(i)); });   /* bulles au-dessus de l'obscurité */ slot.insertAdjacentHTML('afterend', svg('slDevant', 4, ['jCubes', 'jOurs', 'jAnneaux', 'jTrain', 'jBallon'].map(ombre).join('') + DESSINS.jouets + '<g id="gGauche"></g><g id="gDroite"></g>'));
+    var eta = document.createElementNS(NS, 'g'), gp = $('gPlante'), pl = [].filter.call(gp.children, function (e) { return e.tagName === 'path' && /^#/.test(e.getAttribute('fill') || ''); }); eta.id = 'gEta'; gp.insertBefore(eta, pl[0]); pl.forEach(function (e) { eta.appendChild(e); });   /* étagère d'origine, dessinée : regroupée pour pouvoir la changer */
+    page.classList.add('sans-pouf'); ['gEta', 'gTapis', 'gPhotos'].forEach(origine);
     page.insertAdjacentHTML('beforeend', jeuxHtml() + boutonsHtml());
     page.addEventListener('pointerdown', function (e) { bx = e.clientX; by = e.clientY; });
     page.addEventListener('click', clic);
@@ -437,7 +566,7 @@
     document.addEventListener('visibilitychange', function () { if (actif && !document.hidden) lire(); });
   }
   function entrer(avec3d, deCuisine) {   /* deCuisine : elle arrive par la droite ; avec3d : la vraie patate 3D est dans la scène (sinon pas encore chargée : pièce sans elle) */
-    actif = true; trois = !!avec3d; yam.assis = false; yam.avant = null; arrose = false; modifier(false); but = CENTRE; M.s = 0; slot.style.left = slot.style.top = '0px'; slot.style.transformOrigin = '50% 0'; $('slOmbre').innerHTML = ombre('yam'); scene.classList.remove('anime'); zoom('', true); clearTimeout(chauffe); if (trois) chauffe = setTimeout(function () { if (actif && p3() && !yam.assis && !Q.length && M.s === 0) { window.yamP3d.assise(true, true); window.yamP3d.assise(false, true); } }, 900);   /* formes de la pose assise calculées d'avance (0,25 s la première fois), sinon l'image se bloquait quand elle s'assoit */
+    actif = true; trois = !!avec3d; appliquer(garde()); yam.assis = false; yam.avant = null; arrose = false; modifier(false); but = CENTRE; M.s = 0; slot.style.left = slot.style.top = '0px'; slot.style.transformOrigin = '50% 0'; $('slOmbre').innerHTML = ombre('yam'); scene.classList.remove('anime'); zoom('', true); clearTimeout(chauffe); if (trois) chauffe = setTimeout(function () { if (actif && p3() && !yam.assis && !Q.length && M.s === 0) { window.yamP3d.assise(true, true); window.yamP3d.assise(false, true); } }, 900);   /* formes de la pose assise calculées d'avance (0,25 s la première fois), sinon l'image se bloquait quand elle s'assoit */
     scene.getBoundingClientRect(); scene.classList.add('anime');
     if (deCuisine && trois && p3() && !calme()) { M.X = 205; M.Z = CENTRE[1]; M.cap = -Math.PI / 2; Q = [marcher(CENTRE[0], CENTRE[1], 105), face(CENTRE[2])]; dessiner(); lancer(); }
     lire(); clearInterval(tick); tick = setInterval(function () { if (!document.hidden) { lire(); if (!repas) contour(); } }, 60000);
@@ -448,10 +577,11 @@
   }
   function ajuster(k, x) { base = { k: k, x: x }; if (!actif) return; scene.classList.remove('anime'); cadrer(); scene.getBoundingClientRect(); scene.classList.add('anime'); }   /* taille de l'écran changée */
   var pretes = null;
+  function dejaChoisis() { var V = garde(); return Object.keys(MODELES).map(function (q) { var m = MODELES[q][(V[q] || '') - 1]; return m && (V[q] > 1 || q === 'pouf') ? ' ' + IMG + m.i + '.webp' : ''; }).join(''); }   /* objets du couple */
   function precharger() {   /* 25 déc : images du décor prêtes avant d'entrer (les objets arrivaient un par un) ; gardées en mémoire */
-    if (pretes) return pretes.fin; var L = (Object.keys(DESSINS).map(function (k) { return DESSINS[k]; }).join('') + ' assets/salon/lumiere.webp').match(/assets\/salon\/[\w./-]+?\.webp/g);
+    if (pretes) return pretes.fin; var L = (Object.keys(DESSINS).map(function (k) { return DESSINS[k]; }).join('') + ' assets/salon/lumiere.webp' + dejaChoisis()).match(/assets\/salon\/[\w./-]+?\.webp/g);
     pretes = L.filter(function (u, i) { return L.indexOf(u) === i; }).map(function (u) { var i = new Image(); i.src = u; if (i.decode) i.ok = i.decode().catch(function () {}); return i; });
     return pretes.fin = Promise.all(pretes.map(function (i) { return i.ok; }));   /* attendu par l'écran de chargement de la maison */
   }
-  window.yamSalon = { precharger: precharger, monter: monter, entrer: entrer, sortir: sortir, ajuster: ajuster };
+  window.yamSalon = { precharger: precharger, monter: monter, entrer: entrer, sortir: sortir, ajuster: ajuster, pouf: pouf };
 })();

@@ -199,7 +199,7 @@
       '<div class="mz-scene">' + FACADE + '<div class="mz-stage" id="mzStage"></div>' +
         '<div class="mz-actions">' +
         '<button type="button" class="mz-stk" id="mzEntrer" aria-label="Entrer"><img alt="" src="assets/images/game-ui/entrer.png"></button>' +
-        '<button type="button" class="mz-stk mz-soon" id="mzBoutique" aria-label="Boutique (bientôt disponible)"><img alt="" src="assets/images/game-ui/boutique.png">' + SOON + '</button>' +
+        '<button type="button" class="mz-stk" id="mzBoutique" aria-label="Boutique"><svg class="mz-bq" aria-hidden="true" viewBox="0 0 192 192"><defs><linearGradient id="mb3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a7c"/><stop offset="1" stop-color="#e22c58"/></linearGradient><clipPath id="mb4"><path d="M946 636L1026 641L1021 750L942 741Q933 740 934 731z"/><path d="M1026 641L1048 632L1043 733Q1043 738 1038 741L1021 750z"/></clipPath></defs><g transform="translate(-498.600 -341) scale(.6)" stroke-linejoin="round" stroke-linecap="round"><g class="sac"><g fill="#fff" stroke="#fff" stroke-width="25"><path d="M946 636L966 629L1048 632L1026 641z"/><path d="M1026 641L1048 632L1043 733Q1043 738 1038 741L1021 750z"/><path d="M946 636L1026 641L1021 750L942 741Q933 740 934 731z"/><path d="M984 634V617a18.500 18.500 0 0 1 37 0V636" fill="none"/><path d="M967 657V624a18.500 18.500 0 0 1 37 0V659" fill="none"/></g><g stroke="#963463" stroke-width="4"><path d="M984 634V617a18.500 18.500 0 0 1 37 0V636" fill="none" stroke="#963463" stroke-width="13"/><path d="M984 634V617a18.500 18.500 0 0 1 37 0V636" fill="none" stroke="#e58a9c" stroke-width="4.5"/><path d="M946 636L966 629L1048 632L1026 641z" fill="#a81f45"/><path d="M1026 641L1048 632L1043 733Q1043 738 1038 741L1021 750z" fill="#c4244f"/><path d="M946 636L1026 641L1021 750L942 741Q933 740 934 731z" fill="url(#mb3)"/><path d="M967 657V624a18.500 18.500 0 0 1 37 0V659" fill="none" stroke="#963463" stroke-width="13"/><path d="M967 657V624a18.500 18.500 0 0 1 37 0V659" fill="none" stroke="#ffc4c4" stroke-width="4.5"/></g><circle cx="980" cy="699" r="24" fill="#fac446" stroke="#be821e" stroke-width="5"/><circle cx="980" cy="699" r="11.500" fill="none" stroke="#be821e" stroke-width="4"/><g class="sac-b"><g clip-path="url(#mb4)"><path class="sac-r" d="M904 610H944L900 770H860z" fill="#fff" opacity=".7"/></g><path class="sac-e" d="M1050 588Q1055.4 616.6 1084 622Q1055.4 627.4 1050 656Q1044.6 627.4 1016 622Q1044.6 616.6 1050 588z" fill="#fff" stroke="#f2ae1c" stroke-width="5" stroke-linejoin="round"/><path class="sac-e" d="M946 616Q949.8 636.2 970 640Q949.8 643.8 946 664Q942.2 643.8 922 640Q942.2 636.2 946 616z" fill="#fff" stroke="#f2ae1c" stroke-width="5" stroke-linejoin="round"/></g></g></g><text x="96" y="145" text-anchor="middle" font-family="\'Lilita One\',var(--gu-font-display)" font-size="34" letter-spacing="1.200" fill="#711544" stroke="#fff" stroke-width="17" stroke-linejoin="round" paint-order="stroke">Boutique</text></svg></button>' +
         '</div></div>' +
       '<div class="mz-tenue"><div class="mz-tenue-g"><div class="mz-tenue-t">Tenue</div><div class="mz-tenue-icos" id="mzTenueIcos"></div></div><button type="button" class="mz-modif" id="mzModif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5.5a2 2 0 1 1 2 2c-.6 0-1 .5-1 1v.9"/><path d="M11 9.4 3.4 15.3c-.8.6-.4 1.7.6 1.7h16c1 0 1.4-1.1.6-1.7L13 9.4"/></svg>Modifier</button></div>';
     d.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });   /* page Maison non défilable (le menu Tenue gère ses propres listes) */
@@ -226,7 +226,7 @@
     buildPage(); if (window.yamSalon && window.yamSalon.precharger) window.yamSalon.precharger();   /* devant la façade : le salon se prépare */
     var hd = document.getElementById('yamMainHeader'), pg = document.getElementById('mzPage');
     if (hd) pg.style.setProperty('--mz-top', Math.round(hd.getBoundingClientRect().bottom) + 'px');
-    document.documentElement.setAttribute('data-yam-maison', '1');
+    document.documentElement.setAttribute('data-yam-maison', '1'); if (window.yamBoutique) window.yamBoutique.briller();   /* le sac du bouton Boutique, comme celui de l'icône Maison */
     pg.classList.add('active');
     renderPage();
     poser();
@@ -238,6 +238,7 @@
     if (p) p.classList.remove('active');
     window.yamTenue.fermer();
     if (window.yamMaisonLabo) window.yamMaisonLabo.fermer();
+    if (window.yamBoutique) window.yamBoutique.fermer();
     document.documentElement.removeAttribute('data-yam-maison');
     if (window.yamP3dRendre) window.yamP3dRendre();
     var e = document.getElementById('mzTenueIcos'); if (e) e.innerHTML = '';
@@ -257,6 +258,10 @@
     if (t.closest('#mzBack')) { closeMaison(); return; }
     if (t.closest('#mzEntrer')) {   /* Entrer : le salon */
       if (window.yamMaisonLabo) entrerDans(window.yamMaisonLabo);
+      return;
+    }
+    if (t.closest('#mzBoutique')) {   /* la MÊME patate y essaie les habits, puis revient devant la façade */
+      if (window.yamBoutique) { clearTimeout(attente); window.yamBoutique.ouvrir(poser); }
       return;
     }
     if (t.closest('#mzModif')) { window.yamTenue.ouvrir(); return; }

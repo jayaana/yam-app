@@ -69,6 +69,16 @@ var PIECE = [['fenetre', 84, 318], ['horloge', 196, 288], ['lampe', 310, 294], [
 /* vue(image, style) : grande image d'une pièce ou de la façade, toute la largeur (faites depuis la vraie appli) */
 function vue(n, st) { return '<img loading="lazy" src="assets/nouveautes/' + n + '.webp" alt="" style="left:0;width:100%;height:auto;' + (st || 'bottom:0') + '">'; }
 var MAJ = [
+  { m: 'Décembre', d: '30 décembre', g: 1, t: 'La boutique et les quêtes', r: 'Une boutique, des quêtes à deux, de nouveaux meubles et la tenue de chef.',
+    img: pan('rose', vue('tete-boutique', 'top:0;height:100%;object-fit:cover')), mini: pan('rose', vue('tete-boutique-mini', 'top:0;height:100%;object-fit:cover')), porte: pan('rose', vue('tete-boutique-porte', 'top:0;height:100%;object-fit:cover')),
+    intro: 'Gagnez des pièces à deux avec les quêtes, puis dépensez-les à la boutique.',
+    blocs: [
+      ['Où les trouver', 'La boutique est dans la Maison, les quêtes sont sur l\'Accueil. Vos pièces, vos tickets et vos achats sont communs.', ecrans([['ecran-boutique', 'La boutique'], ['ecran-quetes', 'Les quêtes']])],
+      ['Chaque jour, chaque semaine', 'Cinq quêtes par jour ouvrent un cadeau, trois quêtes par semaine ouvrent un coffre. Les défis n\'ont pas de limite de temps et remplissent votre collection.', ''],
+      ['La tenue de chef', 'Une toque, une veste avec son tablier, deux pantalons et des sabots. Toutes les couleurs sont comprises.', haute(290, '', pan('rose', p('chefMarche', 50, 0, 296)))],
+      ['De nouveaux meubles', 'Des canapés, des télés, des tables, des poufs, des tapis et des papiers peints pour le salon et la cuisine. Ce que vous aviez déjà posé reste à vous.', haute(330, '', vitrine('', ['salon/canape5.webp|l2', 'salon/canape8.webp|l2', 'objets/pouf1.webp', 'objets/pouf4.webp', 'objets/miroir-bois.webp', 'objets/cui-lampe-cage.webp', 'objets/tapis5.webp|l2', 'objets/tapis1.webp|l2']))]],
+    plus: ['Un cadeau par jour à la boutique', 'Une bannière peut remplacer le nuage de l\'Accueil', 'La patate s\'assoit aussi sur les poufs du salon', 'Le mode Modifier ne montre que ce que vous avez'],
+    fix: ['Le polo s\'affiche toujours avec le pantalon', 'Assise, les chaussettes de la patate ne rentrent plus dans ses chevilles'] },
   { m: 'Décembre', d: '26 décembre', t: 'De nouveaux vêtements', r: 'Des casquettes animaux, une tenue en jean et un nouveau menu Tenue.',
     img: pan('rose', p('jeanSaut', 50, -6, 215)), mini: pan('rose', p('jeanSaut', 50, -14, 92)), porte: pan('rose', p('jeanSaut', 50, -8, 160)),
     intro: 'La tenue en jean arrive avec un polo, un short, des baskets et un bonnet ourson. Tout est dans le menu Tenue de la Maison.',

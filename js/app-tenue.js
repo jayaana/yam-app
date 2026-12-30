@@ -7,7 +7,7 @@ var api = null;
 window.yamTenue = {
   ouvrir: function () { if (!api) { if (!window.yamP3dCatalogue || !window.yamP3d || !document.getElementById('mzPage')) return; api = monter(); } api.ouvrir(); },
   fermer: function () { if (api) api.fermer(); }, ouvert: function () { return !!api && api.ouvert(); }, actualiser: function () { if (api) api.actualiser(); }, photo: photo, essai: function () { return api && api.essai; } };
-function photo(k, c) { var K = window.yamP3dCatalogue, l = K.ORDRE.filter(function (x) { return (K.CAT[k].pal || {})[x]; }); return '<img alt="" draggable="false" src="assets/tenue/' + k + '_' + Math.max(0, l.indexOf(c)) + (k === 'bon' || k === 'cas' && c === 'sauge' ? 'b' : '') /* photo refaite = nouveau nom (cache durable) */ + '.webp"' + (/^(hau|pol|sho|jea|noe)$/.test(k) ? ' class="cadre"' : '') + '>'; }
+function photo(k, c) { var K = window.yamP3dCatalogue, l = K.ORDRE.filter(function (x) { return (K.CAT[k].pal || {})[x]; }); return '<img alt="" draggable="false" src="assets/tenue/' + k + '_' + Math.max(0, l.indexOf(c)) + (k === 'bon' || k === 'cas' && c === 'sauge' ? 'b' : '') /* photo refaite = nouveau nom (cache durable) */ + '.webp"' + (/^(hau|pol|sho|jea|noe|vst|pch|pcu)$/.test(k) ? ' class="cadre"' : '') + '>'; }
 function monter() {
 var W = window, D = document, K = W.yamP3dCatalogue, pg = D.getElementById('mzPage'), sc = pg.querySelector('.mz-scene'), st = D.getElementById('mzStage');
 function svg(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
@@ -15,13 +15,13 @@ var ENDROIT = '<path d="M5 14.5C5 9.700 8 6.500 12 6.500s7 3.200 7 8"/><path d="
     INF = '<path d="M12 12c-2-2.700-3.600-4-5.400-4a4 4 0 0 0 0 8c1.800 0 3.400-1.300 5.400-4zm0 0c2 2.700 3.600 4 5.400 4a4 4 0 0 0 0-8c-1.800 0-3.400 1.300-5.400 4z"/>', NOTE = '<path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>';
 /* rayons : [nom, familles du catalogue] ; collections : filtre d'un rayon bien rempli */
 var RAY = [['Chapeaux', ['chapeau']], ['Hauts', ['hauts']], ['Bas', ['bas']], ['Chaussures', ['chaussures']], ['Gants', ['gants']], ['Tenues', ['combi']], ['Bébé', ['doudou', 'tetine', 'bavoir']], ['Accessoires', ['casque', 'lunettes', 'poignet']]];
-var COL = { pol: 'Jean', jea: 'Jean', bsk: 'Jean', cas: 'Animaux', our: 'Animaux', dou: 'Animaux', del: 'Animaux', noe: 'Noël', bno: 'Noël', gno: 'Noël', cno: 'Noël' };
+var COL = { pol: 'Jean', jea: 'Jean', bsk: 'Jean', cas: 'Animaux', our: 'Animaux', dou: 'Animaux', del: 'Animaux', noe: 'Noël', bno: 'Noël', gno: 'Noël', cno: 'Noël', tqu: 'Chef', vst: 'Chef', pch: 'Chef', pcu: 'Chef', cch: 'Chef' };
 var su = '';   /* dernière tenue écrite ou lue ici : autre chose reçu = venu de l'autre téléphone */
 var ray = 0, col = 'Tout', hist = [], sel = null;
 function coul(k) { return K.ORDRE.filter(function (c) { return (K.CAT[k].pal || {})[c]; }); }
 var img = photo;
 function clos(k) { return !!(K.permis && !K.permis(k)); }
-function objs(r) { return Object.keys(K.CAT).filter(function (k) { return r[1].indexOf(K.CAT[k].fam) >= 0; }); }
+function objs(r) { var A = W.yamArticles, t = K.lire(); return Object.keys(K.CAT).filter(function (k) { return r[1].indexOf(K.CAT[k].fam) >= 0 && (!A || !!t[k] || A.habit(k)); }); }   /* habit de la boutique : une fois acheté */
 function rayons() { return RAY; }
 function liste(r) {   /* habits d'un rayon : { k, c, nom, col } */
   var t = K.lire(), l = objs(r).map(function (k) { return { k: k, c: t[k] || t[k + 'C'] || K.CAT[k].def, nom: K.CAT[k].nom, col: COL[k] || 'Basiques' }; });
