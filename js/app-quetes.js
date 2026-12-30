@@ -248,7 +248,7 @@ function besoin(n){var e=document.getElementById('homeBesoin'),x=BESOINS[n],b=do
 function taille(){if(!hote)return;var h=document.getElementById('yamMainHeader'),y=h?Math.round(h.getBoundingClientRect().bottom):54,k=innerWidth/393,t=$('t');if(y<=0)y=113;
  hote.style.top=y+'px';t.style.transform='scale('+k+')';t.style.top=-113*k+'px';t.style.height=((innerHeight-y)/k+113)+'px';t.dataset.n=document.documentElement.getAttribute('data-theme')==='dark'?1:0}
 function construire(){hote=document.createElement('div');hote.id='yamQuetes';racine=hote.attachShadow({mode:'open'});racine.innerHTML='<link rel="stylesheet" href="css/quetes.css">'+CORPS;document.body.appendChild(hote);
- hote.addEventListener('touchmove',function(e){if(!e.composedPath().some(function(x){return x.id==='li'||x.id==='f'||x.id==='tx'}))e.preventDefault()},{passive:false});
+ yamGardeDefile(hote,['li','f','tx']);
  $('v').addEventListener('click',function(e){if(e.target===this){ferme();return}var b=e.target.closest('[data-b]');if(!b)return;var k=b.dataset.b,c=typeof ouv==='number'?par(ouv):typeof ouv==='string'&&ouv[0]==='e'?par(+ouv.slice(1)):null;
   if(k==='passe'){fait('quetes_passe',{},function(r){ferme();if(r.gain_pieces)gagne(P+'+'+r.gain_pieces)});return}
   if(k==='non'||!c){ferme();return}

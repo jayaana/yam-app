@@ -662,4 +662,19 @@
     }
   };
 
+  // Écran plein (boutique, quêtes) : seules les listes nommées défilent. Au bout d'une liste, ou si elle tient
+  // entière, le geste est arrêté : sinon iOS fait défiler la page derrière et l'en-tête disparaît.
+  window.yamGardeDefile = function (hote, ids) {
+    var x0 = 0, y0 = 0;
+    hote.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    hote.addEventListener('touchmove', function (e) {
+      if (!e.cancelable) return;
+      var l = e.composedPath().find(function (n) { return ids.indexOf(n.id) >= 0; });
+      if (!l) { e.preventDefault(); return; }
+      var dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+      if (Math.abs(dx) > Math.abs(dy)) return;   // rangée glissée de côté
+      if (dy > 0 ? l.scrollTop <= 0 : dy < 0 && l.scrollTop + l.clientHeight >= l.scrollHeight - 1) e.preventDefault();
+    }, { passive: false });
+  };
+
 })();

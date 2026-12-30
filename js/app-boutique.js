@@ -14,12 +14,14 @@ function charger(){return rpc('boutique_etat').then(function(e){recu(e);return e
 function taille(){if(!hote)return;var h=document.getElementById('yamMainHeader'),y=h?Math.round(h.getBoundingClientRect().bottom):54,k=innerWidth/393,t=racine.getElementById('t');if(y<=0)y=113;
  hote.style.top=y+'px';t.style.transform='scale('+k+')';t.style.top=-113*k+'px';t.style.height=((innerHeight-y)/k+113)+'px';t.dataset.n=document.documentElement.getAttribute('data-theme')==='dark'?1:0}
 function placer(n){if(!ouverte)return;if(!(window.yamP3dPlacer&&window.yamP3dPlacer(hote.firstElementChild)))return n<40&&setTimeout(placer,300,n+1);if(ecran0)ecran0.patate()}
+/* la page derrière reste tout en haut tant que la boutique est ouverte */
+function haut(){if(ouverte&&scrollY)window.scrollTo({top:0,behavior:'instant'})}
 function ouvrir(rendre){
  if(ouverte)return;ouverte=true;rendu=rendre||null;
  if(!hote){hote=document.createElement('div');hote.id='yamBoutique';hote.innerHTML='<div id="btqPatate" slot="patate"></div>';racine=hote.attachShadow({mode:'open'});
   racine.innerHTML='<link rel="stylesheet" href="css/boutique.css">'+CORPS;document.body.appendChild(hote);
-  hote.addEventListener('touchmove',function(e){var c=e.composedPath().some(function(x){return x.id==='gr'||x.id==='vl'});if(!c)e.preventDefault()},{passive:false})}
- briller(1);hote.hidden=false;taille();if(!ecran0)ecran0=construire();ecran0.entrer();placer(0);
+  yamGardeDefile(hote,['gr','vl']);addEventListener('scroll',haut)}
+ briller(1);hote.hidden=false;haut();taille();if(!ecran0)ecran0=construire();ecran0.entrer();placer(0);
  charger().catch(function(){dit('Pas de connexion')});direct()}
 function fermerBoutique(){if(!ouverte)return;ouverte=false;hote.hidden=true;if(window.yamP3d&&window.yamP3d.salon)window.yamP3d.salon(null);if(window.yamP3dEssai)window.yamP3dEssai(null);if(rendu)rendu()}
 /* bannière du compteur de l'accueil, commune au couple : ligne « acc-ban » de patate_meubles, 'acc-ban-<id>' ou 'acc-ban-0' (le nuage) ; gardée sur ce téléphone pour s'afficher tout de suite */
