@@ -662,6 +662,9 @@
     }
   };
 
+  // Boutique, quêtes sur ordinateur ou tablette : colonne centrée (393 de large) réglée sur la hauteur, pas sur la largeur.
+  window.yamEchelleLarge = function (y) { return Math.max(.8, Math.min(innerWidth / 393, (innerHeight - y) / 680, 1.5)); };
+
   // Écran plein (boutique, quêtes) : seules les listes nommées défilent. Au bout d'une liste, ou si elle tient
   // entière, le geste est arrêté : sinon iOS fait défiler la page derrière et l'en-tête disparaît.
   window.yamGardeDefile = function (hote, ids) {

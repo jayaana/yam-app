@@ -113,6 +113,7 @@ html[data-yam-journal][data-theme="dark"]{background:linear-gradient(#191215,rgb
 /* boutique (js/app-boutique.js) : au-dessus de la Maison, sous l'en-tête ; la patate y est prêtée */
 #yamBoutique{position:fixed;left:0;right:0;bottom:0;top:113px;z-index:9001;overflow:hidden;touch-action:pan-y;overscroll-behavior:none}#yamBoutique[hidden]{display:none}
 #yamQuetes{position:fixed;left:0;right:0;bottom:0;top:113px;z-index:9001;overflow:hidden;touch-action:pan-y;overscroll-behavior:none}#yamQuetes[hidden]{display:none}
+@media (min-width:501px){#yamBoutique{background:#ffd6d2}#yamQuetes{background:linear-gradient(#ffd6d2,#ffeaf0 280px)}html[data-theme="dark"] #yamBoutique{background:#3a2d34}html[data-theme="dark"] #yamQuetes{background:linear-gradient(#3a2d34,#372b32 280px)}}
 /* la page des quêtes remplace l'Accueil : plus rien derrière l'en-tête, et sa couleur jusque dans la zone sûre */
 html[data-yam-quetes] :is(#annivBanner,#yamHomeTab,#yamHomeTab *,.bottom-nav){visibility:hidden !important}
 html[data-yam-quetes][data-theme]{background:linear-gradient(#ffc2bb,#ffd6d2 113px) no-repeat #ffd6d2 !important}
