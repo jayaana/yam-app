@@ -110,7 +110,7 @@ function att(c){return !c.fini&&(!!c.attend||c.chacun&&luiFait(c)&&!moiFait(c)&&
 function peut(c){return !c.fini&&!moiFait(c)&&!c.envoye&&!(PARJOUR[c.code]&&c.fait_auj)}
 function recoit(c){return c.attend.type==='photo'?NOM+" t'a envoyé une photo":NOM+" t'a écrit"}
 function sorte(c){return c.chacun?'chacun':q0(c)[5]?'duo':'un'}
-function sorteT(c){var k=sorte(c);return k==='chacun'?'Chacun sa part':k==='duo'?'Ensemble':'Toi ou '+NOM}
+function sorteT(c){var k=sorte(c);return k==='chacun'?'Chacun sa part':k==='duo'?'Ensemble':'L’un ou l’autre'}
 /* où en est la quête : [texte, vrai si c'est à moi d'agir] ; sinon la sorte de quête */
 function etape(c){if(c.fini)return ['Terminé'];if(c.attend)return [recoit(c),1];if(c.envoye)return [NOM+' doit confirmer'];if(c.chacun&&moiFait(c))return ['Au tour de '+NOM];if(PARJOUR[c.code]&&c.fait_auj)return ['Fait, à demain'];
  if(c.chacun&&luiFait(c))return ['À ton tour',1];return [sorteT(c)+(!c.chacun&&c.z>1&&c.m?' · '+c.m+' sur '+c.z:'')]}
@@ -125,8 +125,8 @@ function cadeau(g){if(!S)return '';var l=g==='s'?sem():jour(),e=g==='s'?S.coffre
 
 /* part faite : une coche à la place de la photo */
 var FAIT='<b class="fait">'+ic(I.ok)+'</b>';
-/* deux photos séparées = chacun sa part ; collées = ensemble ; reliées par « ou » = un seul suffit */
-function qui(c){var k=sorte(c),f=function(ok,img,nom){return '<span>'+(ok?FAIT:'<img src="'+img+'" alt="'+nom+'">')+'</span>'},u=k==='chacun';return '<span class="qui '+k+'">'+f(u&&moiFait(c),MOI,'Moi')+(k==='un'?'<i>ou</i>':'')+f(u&&luiFait(c),TOI,NOM)+'</span>'}
+/* deux photos séparées = chacun sa part ; collées = ensemble ; « L’un ou l’autre » = un seul suffit */
+function qui(c){var k=sorte(c),f=function(ok,img,nom){return '<span>'+(ok?FAIT:'<img src="'+img+'" alt="'+nom+'">')+'</span>'},u=k==='chacun';return '<span class="qui '+k+'">'+f(u&&moiFait(c),MOI,'Moi')+f(u&&luiFait(c),TOI,NOM)+'</span>'}
 function mode(c,sans){if(c.fini)return '';var e=etape(c);return '<span class="mo'+(e[1]?' toi':'')+'">'+(sans?'':qui(c))+'<em>'+e[0]+'</em></span>'}
 function lot(c){return c.fini?ic(I.ok)+(c.t?T:c.g):c.t?T+'1':P+c.g}
 function carte(c){var q=q0(c);return '<button class="c'+(c===S.special?' or':'')+(c.fini?' fini'+(frais[c.id]?' neuve':''):etape(c)[1]?' att':'')+'" data-q="'+c.id+'" style="--k:'+q[1]+'"><span class="ti">'+ic(I[q[0]])+'</span><span><strong>'+q[2]+'</strong><small>'+sous(c)+'</small>'+mode(c)+'</span><span class="dr"><span class="px">'+lot(c)+'</span>'+(c.attend&&!c.fini?'<span class="cf">Voir</span>':'')+'</span></button>'}
@@ -188,7 +188,7 @@ function tete(c){var q=q0(c);return '<div class="ti" style="--k:'+q[1]+'">'+ic(I
 function par(id){return toutes().filter(function(c){return c.id===id})[0]}
 function fiche(id){var c=par(id);if(!c)return;var h=tete(c),s=sem().indexOf(c)>=0;
  if(c.attend&&!c.fini)h+='<p>'+recoit(c)+'</p>'+(c.attend.texte?'<div class="mot">'+esc(c.attend.texte)+'</div>':'')+'<div class="bt"'+(c.attend.texte?'':' style="margin-top:16px"')+'>'+(c.attend.type==='photo'?'<button class="se" data-b="voir">Voir</button>':'')+'<button data-b="conf">Confirmer</button></div>';
- else{h+='<p>'+txt(c,3)+'</p><div class="pt">'+(c.chacun?[[MOI,'Moi',c.m],[TOI,NOM,c.o]].map(function(x){var o=x[2]>=c.z;return '<div class="'+(o?'ok':'')+'"><img src="'+x[0]+'" alt=""><span><b>'+x[1]+'</b><em>'+(o?'Fait':c.z>1?x[2]+' sur '+c.z:'À faire')+'</em></span></div>'}).join(''):'<div class="'+(c.fini?'ok':'')+'">'+qui(c)+'<span><b>'+sorteT(c)+'</b><em>'+(c.fini?'Fait':c.z>1&&c.m?c.m+' sur '+c.z:sorte(c)==='duo'?'Tous les deux en même temps':'Un seul suffit')+'</em></span></div>')+'</div><div class="bt">'+(peut(c)?(!s&&c!==S.special&&!c.m&&!c.o?'<button class="se" data-b="chg"'+(S.change?'':' disabled')+'>'+ic(I.tour)+'Changer</button>':'')+'<button data-b="va">Y aller</button>':'<button data-b="non">'+(c.fini?'Fermer':etape(c)[0])+'</button>')+'</div>'}
+ else{h+='<p>'+txt(c,3)+'</p><div class="pt">'+(c.chacun?[[MOI,'Moi',c.m],[TOI,NOM,c.o]].map(function(x){var o=x[2]>=c.z;return '<div class="'+(o?'ok':'')+'"><img src="'+x[0]+'" alt=""><span><b>'+x[1]+'</b><em>'+(o?'Fait':c.z>1?x[2]+' sur '+c.z:'À faire')+'</em></span></div>'}).join(''):'<div class="'+(c.fini?'ok':'')+'">'+qui(c)+'<span><b>'+sorteT(c)+'</b><em>'+(c.fini?'Fait':c.z>1&&c.m?c.m+' sur '+c.z:sorte(c)==='duo'?'Tous les deux en même temps':'À faire')+'</em></span></div>')+'</div><div class="bt">'+(peut(c)?(!s&&c!==S.special&&!c.m&&!c.o?'<button class="se" data-b="chg"'+(S.change?'':' disabled')+'>'+ic(I.tour)+'Changer</button>':'')+'<button data-b="va">Y aller</button>':'<button data-b="non">'+(c.fini?'Fermer':etape(c)[0])+'</button>')+'</div>'}
  voirF(h,id)}
 function ficheV(){voirF('<h2>Votre collection</h2><div class="tr">'+gagnes().map(rondC).join('')+'</div><div class="bt"><button data-b="non">Fermer</button></div>')}
 /* toucher un défi : ses trois objets ; neuf = annonce du niveau suivant */
