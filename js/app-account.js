@@ -3443,6 +3443,7 @@ window.addEventListener('load', function(){
   if(_initProfile) loadMoods();
   _moodFirstLoad = false;
   window._moodsPollIv = setInterval(function(){ if(get()) loadMoods(); }, 30000);
+  document.addEventListener('yam:reprise', function(){ if(get()) loadMoods(); });
   window._moodsRTActive = false;
 
   // Exposer le stop pour yamClearAllPolls (app-core.js)

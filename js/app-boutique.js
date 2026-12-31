@@ -31,8 +31,8 @@ function fermerBoutique(){if(!ouverte)return;ouverte=false;hote.hidden=true;if(w
 /* bannière du compteur de l'accueil, commune au couple : ligne « acc-ban » de patate_meubles, 'acc-ban-<id>' ou 'acc-ban-0' (le nuage) ; gardée sur ce téléphone pour s'afficher tout de suite */
 var ban='',banE=0;
 function couple(){var u=typeof yamGetUser==='function'&&yamGetUser();return u&&u.couple_id||''}
-function poserBan(id){var c=document.querySelector('.gh-cloud');ban=yamBannieres.par[id]?id:'';if(!c)return;var n=c.querySelector(':scope>svg:not(.gh-ban)'),v=c.querySelector('.gh-ban');if((v?v.dataset.id:'')===ban)return;if(v)v.remove();
- n.style.display=ban?'none':'';c.style.top=ban?6+yamBannieres.par[ban].d+'px':'';if(ban){n.insertAdjacentHTML('afterend',yamBannieres.svg(ban));c.querySelector('.gh-ban').dataset.id=ban}}
+function poserBan(id){var c=document.querySelector('.gh-cloud');ban=yamBannieres.par[id]?id:'';if(!c)return;var n=c.querySelector(':scope>svg:not(.gh-ban):not(.gh-or)'),v=c.querySelector('.gh-ban');if((v?v.dataset.id:'')===ban)return;if(v)v.remove();
+ n.style.display=ban?'none':'';c.style.top=ban?6+yamBannieres.par[ban].d+'px':'';if(ban){n.insertAdjacentHTML('afterend',yamBannieres.svg(ban));c.querySelector('.gh-ban').dataset.id=ban}if(window.yamNuageDore)yamNuageDore()}
 function gardeBan(id){poserBan(id);try{localStorage.setItem('yam_ban_'+couple(),ban)}catch(e){}}
 /* nouveautés mises en avant : à changer quand du neuf arrive ; le sac de l'icône Maison brille alors, comme chaque lundi (nouvelles promos), jusqu'à la prochaine visite de la boutique ; et tant qu'il reste à prendre : cadeau du jour, sa moitié du cœur du jour, récompense des 7 cœurs */
 var NOUV=['tenue-chef','canape9','aquarium4','lampe-globes','mur-fleurs','tapis5','ban-ailes','etagere3','tele5','pouf8','horloge-chat','miroir-fleur','ban-sieste'];
@@ -48,6 +48,7 @@ var ecoute=0,relit=0;function direct(){if(ecoute||!window._yamRT)return;try{var 
 /* au démarrage, dès que la session est là : bannière, objets possédés (mode Modifier) */
 var prete='',essais=0;function demarre(){var c=couple();if(!c)return essais++<40&&setTimeout(demarre,500);if(prete!==c){prete=c;try{poserBan(localStorage.getItem('yam_ban_'+c)||'')}catch(e){}lireBan();charger().catch(function(){});setTimeout(batir,2500)}direct()}
 document.addEventListener('yam:rt_ready',function(){essais=0;demarre()});document.addEventListener('visibilitychange',function(){if(!document.hidden&&couple()){essais=0;demarre();lireBan();if(finJour&&Date.now()>finJour)charger().catch(function(){})}});
+document.addEventListener('yam:reprise',function(){lireBan();if(ouverte)charger().catch(function(){})});
 addEventListener('resize',function(){if(ouverte)taille()});new MutationObserver(function(){if(ouverte)taille()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 window.yamBoutique={briller:function(){briller()},ouvrir:ouvrir,fermer:fermerBoutique,charger:charger,ouverte:function(){return ouverte},etat:function(){return etatS}};
 demarre();

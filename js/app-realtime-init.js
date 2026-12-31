@@ -11,6 +11,7 @@ if (window._yamInitRealtime) window._yamInitRealtime();
 window.yamRTWatch = function (key, tables, onChange, pollMs) {
   var iv = null;
   function poll() { try { onChange(null); } catch (e) {} }
+  document.addEventListener('yam:reprise', poll);
   function startPoll() { if (pollMs && !iv) iv = setInterval(poll, pollMs); }
   function stopPoll() { if (iv) { clearInterval(iv); iv = null; } }
   function start() {
@@ -43,6 +44,22 @@ window.yamRTWatch = function (key, tables, onChange, pollMs) {
   document.addEventListener('yam:rt_ready', function () { setTimeout(start, 300); });
   document.addEventListener('yam:session_ready', function () { setTimeout(start, 1200); });
 };
+
+// ── Retour dans l'appli ─────────────────────────────────────────────────────
+// En arrière-plan, iOS coupe le direct : ce qui est arrivé entre-temps n'est jamais renvoyé. Au retour, session renouvelée
+// D'ABORD (sinon les lectures sont refusées), puis « yam:reprise » : chaque module relit ce qu'il affiche. Une 2e fois 4 s après (réseau pas encore revenu).
+(function () {
+  var dernier = 0, t = null;
+  function relire() { if (!document.hidden && yamGetUser()) document.dispatchEvent(new CustomEvent('yam:reprise')); }
+  function reprise() {
+    if (document.hidden || Date.now() - dernier < 1500) return;
+    dernier = Date.now(); clearTimeout(t);
+    yamRefreshIfNeeded().then(relire, relire);
+    t = setTimeout(function () { yamRefreshIfNeeded().then(relire, relire); }, 4000);
+  }
+  document.addEventListener('visibilitychange', reprise);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) reprise(); });
+})();
 
 // ── Notification commune (n°17) ─────────────────────────────────────────────
 // Petite bannière en haut quand l'autre envoie quelque chose (message, humeur, petit mot, bêtise).

@@ -406,6 +406,14 @@
      au relâchement ils reviennent. Variables CSS --dm-swipe (px) et --dm-swipe-o (0..1) sur #dmMessages.
      Glisser une bulle vers la DROITE : répondre à ce message (à côté des bulles, le geste ferme toujours la messagerie). */
   var _dmSwipeInit = false;
+  var _vocal = null, _vocalVoulu = null;   // lecture des vocaux : voir jouer()
+
+  /* retour dans l'appli, conversation ouverte : messages arrivés entre-temps */
+  document.addEventListener('yam:reprise', function(){
+    var p = $('hiddenPage');
+    if(p && p.classList.contains('active')) fetchMsgs();
+  });
+
   function _dmInitSwipeTime(){
     if(_dmSwipeInit) return;
     var box = $('dmMessages');
@@ -1091,6 +1099,46 @@
     try { var n = inp.value.length; inp.setSelectionRange(n, n); } catch(e){}
   }
 
+  /* « Modifié » : un appui montre les anciens textes (colonne versions, écrite par la base : backend-prive/messages-versions-1.sql) */
+  function _labelModifie(msg){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dm-edited-label';
+    b.textContent = 'Modifié';
+    ['touchstart','touchend','mousedown'].forEach(function(t){ b.addEventListener(t, function(e){ e.stopPropagation(); }, { passive: true }); });
+    b.addEventListener('click', function(e){ e.stopPropagation(); _voirVersions(msg); });
+    return b;
+  }
+
+  function _voirVersions(msg){
+    if(document.getElementById('dmVersions') || String(msg.id).indexOf('tmp_') === 0) return;
+    var u = yamGetUser ? yamGetUser() : null;
+    fetch(SB_URL + '/rest/v1/' + TABLE + '?id=eq.' + msg.id + '&couple_id=eq.' + (u ? u.couple_id : '') + '&select=text,versions', { headers: sb2Headers() })
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(function(l){
+      var v = l[0] && Array.isArray(l[0].versions) ? l[0].versions : [];
+      if(!v.length){ if(typeof showToast === 'function') showToast('Ancien texte non gardé', 'info', 2000); return; }
+      if(document.getElementById('dmVersions')) return;
+      var fond = document.createElement('div');
+      fond.id = 'dmVersions';
+      var boite = document.createElement('div');
+      boite.className = 'dm-ver';
+      boite.setAttribute('role', 'dialog');
+      boite.setAttribute('aria-label', 'Modifications');
+      // versions : { t: ancien texte, le: heure à laquelle il a été remplacé } ; affiché du plus récent au plus ancien
+      var h = '<h3>Modifications</h3><div class="dm-ver-l"><p><small>Maintenant</small>' + escHtml(l[0].text || '') + '</p>';
+      for(var i = v.length - 1; i >= 0; i--){
+        var d = new Date(i ? v[i-1].le : msg.created_at);
+        h += '<p class="av"><small>' + escHtml(d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ', ' + _dmHM(d.toISOString())) + '</small>' + escHtml(v[i].t || '') + '</p>';
+      }
+      boite.innerHTML = h + '</div><button type="button" class="dm-ver-f">Fermer</button>';
+      fond.appendChild(boite);
+      fond.addEventListener('click', function(e){ if(e.target === fond || e.target.closest('.dm-ver-f')) fond.remove(); });
+      document.body.appendChild(fond);
+    })
+    .catch(function(){ if(typeof showToast === 'function') showToast('Historique indisponible', 'info', 2000); });
+  }
+
   function confirmEdit(newText){
     var st = _editState;
     _endEditUI();
@@ -1102,9 +1150,7 @@
       txt.textContent = newText;
       var edited = wrap.querySelector('.dm-edited-label');
       if(!edited){
-        edited = document.createElement('span');
-        edited.className = 'dm-edited-label';
-        edited.textContent = '(modifié)';
+        edited = _labelModifie(msg);
         txt.after(edited);
       }
     }
@@ -1289,10 +1335,7 @@
           if(txtEd && !wrapEd.querySelector('.dm-edit-input')){
             txtEd.textContent = msg.text;
             if(!wrapEd.querySelector('.dm-edited-label')){
-              var lblEd = document.createElement('span');
-              lblEd.className = 'dm-edited-label';
-              lblEd.textContent = '(modifié)';
-              txtEd.after(lblEd);
+              txtEd.after(_labelModifie(cached));
             }
           }
         }
@@ -2215,9 +2258,30 @@
           durEl.textContent = Math.floor(rem/60)+':'+('0'+Math.floor(rem%60)).slice(-2);
         }
 
+        // Un seul vocal à la fois : _vocal = pause de celui qui joue, _vocalVoulu = dernier vocal demandé
+        function pauseAudio(){
+          if(aud) aud.pause();
+          playing = false;
+          playBtn.innerHTML = ICON_PLAY;
+        }
+
+        function jouer(){
+          initAudio();
+          if(_vocal && _vocal !== pauseAudio) _vocal();
+          _vocal = pauseAudio;
+          playing = true;
+          playBtn.innerHTML = ICON_PAUSE;
+          waveform.classList.add('active');
+          aud.play().catch(function(){ if(playing) stopAudio(); });   // pause pendant le démarrage : rien à remettre à zéro
+        }
+
+        // Durée réelle, ou celle du message (un vocal enregistré ne donne pas toujours la sienne)
+        function duree(){ return aud && isFinite(aud.duration) && aud.duration > 0 ? aud.duration : totalDurSecs; }
+
         function stopAudio(){
           if(aud){ aud.pause(); aud.currentTime = 0; }
           playing = false;
+          if(_vocal === pauseAudio) _vocal = null;
           playBtn.innerHTML = ICON_PLAY;
           waveform.classList.remove('active');
           updateVisuals(0);
@@ -2229,22 +2293,19 @@
           aud = new Audio(audioData);
           aud.addEventListener('timeupdate', function(){
             if(dragging) return;
-            var pct = aud.duration ? aud.currentTime / aud.duration : 0;
-            updateVisuals(pct);
-            updateDur(aud.currentTime, aud.duration);
+            var d = duree();
+            updateVisuals(d ? Math.min(1, aud.currentTime / d) : 0);
+            updateDur(aud.currentTime, d);
           });
           aud.addEventListener('ended', stopAudio);
         }
 
         // Récupère audio_data depuis Supabase si pas encore en cache
-        function loadAudioThenPlay(){
+        function loadAudioThenPlay(depart){
+          _vocalVoulu = ab;
           // Déjà chargé
           if(audioData){
-            initAudio();
-            playing = true;
-            playBtn.innerHTML = ICON_PAUSE;
-            waveform.classList.add('active');
-            aud.play().catch(function(){ stopAudio(); });
+            jouer();
             return;
           }
           // Résoudre le vrai ID au moment du tap (msgId peut être tmp_ si envoi récent)
@@ -2263,11 +2324,7 @@
           var cached = cache.find(function(m){ return m.id === realId; });
           if(cached && cached.audio_data){
             audioData = 'data:' + (cached.audio_mime || msgMime || 'audio/webm') + ';base64,' + cached.audio_data;
-            initAudio();
-            playing = true;
-            playBtn.innerHTML = ICON_PAUSE;
-            waveform.classList.add('active');
-            aud.play().catch(function(){ stopAudio(); });
+            jouer(); if(depart != null) seekTo(depart);
             return;
           }
           // Fetch depuis Supabase
@@ -2285,13 +2342,13 @@
               playBtn.innerHTML = ICON_PLAY;
               playBtn.disabled = true;
               // Indicateur visuel permanent — vocal expiré (#92)
-              var expiredLabel = audioBubble.querySelector('.dm-audio-expired');
+              var expiredLabel = ab.querySelector('.dm-audio-expired');
               if(!expiredLabel){
                 expiredLabel = document.createElement('div');
                 expiredLabel.className = 'dm-audio-expired';
-                expiredLabel.textContent = '\uD83D\uDD07 Vocal expiré (30j)';
+                expiredLabel.textContent = 'Vocal expiré';
                 expiredLabel.style.cssText = 'font-size:10px;color:var(--muted);margin-top:3px;text-align:center;';
-                audioBubble.appendChild(expiredLabel);
+                ab.appendChild(expiredLabel);
               }
               return;
             }
@@ -2300,11 +2357,8 @@
             var cachedEntry = cache.find(function(m){ return m.id === realId; });
             if(cachedEntry) cachedEntry.audio_data = row.audio_data;
             audioData = 'data:' + (row.audio_mime || msgMime || 'audio/webm') + ';base64,' + row.audio_data;
-            initAudio();
-            playing = true;
-            playBtn.innerHTML = ICON_PAUSE;
-            waveform.classList.add('active');
-            aud.play().catch(function(){ stopAudio(); });
+            if(_vocalVoulu !== ab){ playBtn.innerHTML = ICON_PLAY; return; }   // un autre vocal a été lancé entre-temps
+            jouer(); if(depart != null) seekTo(depart);
           })
           .catch(function(){
             playBtn.disabled = false;
@@ -2314,25 +2368,29 @@
         }
 
         playBtn.addEventListener('click', function(){
-          if(playing){ stopAudio(); return; }
+          if(playing){ pauseAudio(); return; }
           loadAudioThenPlay();
         });
 
         function pctFromEvent(e){
           var rect = waveform.getBoundingClientRect();
-          var clientX = (e.touches || e.changedTouches) ? (e.touches || e.changedTouches)[0].clientX : e.clientX;
+          var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;   // au lâcher, touches est vide
+          var clientX = t.clientX;
           return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
         }
 
         function seekTo(pct){
-          if(!audioData){ loadAudioThenPlay(); return; }
+          if(!audioData){ loadAudioThenPlay(pct); return; }
           initAudio();
           var doSeek = function(){
-            aud.currentTime = pct * aud.duration;
+            var d = duree();
+            if(!d) return;
+            aud.currentTime = pct * d;
             updateVisuals(pct);
-            updateDur(aud.currentTime, aud.duration);
+            updateDur(pct * d, d);
           };
-          if(aud.readyState >= 1 && aud.duration){ doSeek(); }
+          waveform.classList.add('active');
+          if(aud.readyState >= 1){ doSeek(); }
           else { aud.addEventListener('loadedmetadata', doSeek, { once: true }); }
         }
 
@@ -2346,14 +2404,24 @@
           if(!dragging) return;
           var pct = pctFromEvent(e);
           updateVisuals(pct);
-          var dur = aud && aud.duration ? aud.duration : totalDurSecs;
+          var dur = duree();
           updateDur(pct * dur, dur);
         }, { passive: true });
 
         waveform.addEventListener('touchend', function(e){
           if(!dragging) return;
           dragging = false;
+          e._yamReponse = true;   // app-nav.js 12b : ce glissement ne ferme pas la messagerie
+          if(e.cancelable) e.preventDefault();   // pas de clic simulé derrière : la position serait posée deux fois
           seekTo(pctFromEvent(e));
+        }, { passive: false });
+
+        waveform.addEventListener('touchcancel', function(){
+          if(!dragging) return;
+          dragging = false;
+          var d = duree();
+          updateVisuals(aud && d ? aud.currentTime / d : 0);
+          updateDur(aud ? aud.currentTime : 0, d);
         }, { passive: true });
 
         waveform.addEventListener('click', function(e){
@@ -2368,10 +2436,7 @@
       bbl.appendChild(txt);
       // Label modifié
       if(msg.edited && !msg.deleted){
-        var editedLbl = document.createElement('span');
-        editedLbl.className = 'dm-edited-label';
-        editedLbl.textContent = '(modifié)';
-        bbl.appendChild(editedLbl);
+        bbl.appendChild(_labelModifie(msg));
       }
     }
 
@@ -3334,6 +3399,7 @@ function _startLockBadgePolling(){
   }
 
   window._checkUnread = checkUnread;
+  document.addEventListener('yam:reprise', checkUnread);
 
   // Démarrer le poll uniquement si Realtime absent
   var _unreadPollId = null;

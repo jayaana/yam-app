@@ -231,6 +231,7 @@ var ecoute='';function direct(){var id=couple();if(!id||ecoute===id||!window._ya
 var prete='',essais=0;function demarre(){var u=moi(),c=u&&u.couple_id;if(!c)return essais++<40&&setTimeout(demarre,500);if(prete!==u.id){prete=u.id;S=null;accueil();charger().catch(function(){});setTimeout(construire,3000)}direct()}
 document.addEventListener('yam:rt_ready',function(){essais=0;demarre()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&couple()){essais=0;demarre();if(Date.now()-lu>5000)charger().catch(function(){})}});
+document.addEventListener('yam:reprise',function(){if(couple()&&Date.now()-lu>3000)charger().catch(function(){})});
 setInterval(function(){if(document.hidden||!couple())return;if(S&&Date.now()+decal>Date.parse(S.minuit)&&Date.now()-lu>30000||Date.now()-lu>300000)charger().catch(function(){});else if(ouverte)duree()},30000);
 
 /* Accueil : cinq points, pastille (paquet = cadeau à ouvrir, deux personnes = l'autre attend), bulle de la patate */
@@ -245,7 +246,7 @@ function bulle(libre){var b=document.querySelector('.gh-bubble'),t=null;if(libre
 function besoin(n){var e=document.getElementById('homeBesoin'),x=BESOINS[n],b=document.getElementById('homeMaisonBtn');if(!e||e.dataset.n===(n||''))return;e.dataset.n=n||'';e.hidden=!x;if(x){e.style.background=x[2];e.innerHTML='<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">'+x[1]+'</svg>'}if(b)b.setAttribute('aria-label','Maison de la patate'+(x?', '+x[3]:''))}
 
 /* ouverture */
-function taille(){if(!hote)return;var h=document.getElementById('yamMainHeader'),y=h?Math.round(h.getBoundingClientRect().bottom):54,k=innerWidth/393,t=$('t');if(y<=0)y=113;if(innerWidth>500)k=yamEchelleLarge(y);
+function taille(){if(!hote)return;var h=document.getElementById('yamMainHeader'),y=h?Math.round(h.getBoundingClientRect().bottom):54,k=innerWidth/393,t=$('t');if(y<=0)y=113;document.documentElement.style.setProperty('--yq-y',y+'px');if(innerWidth>500)k=yamEchelleLarge(y);
  hote.style.top=y+'px';t.style.transform='scale('+k+')';t.style.left=(innerWidth-393*k)/2+'px';t.style.top=-113*k+'px';t.style.height=((innerHeight-y)/k+113)+'px';t.dataset.n=document.documentElement.getAttribute('data-theme')==='dark'?1:0}
 /* construite cachée peu après le démarrage, pour s'ouvrir d'un coup */
 function construire(){if(hote)return;hote=document.createElement('div');hote.id='yamQuetes';hote.hidden=true;racine=hote.attachShadow({mode:'open'});racine.innerHTML='<link rel="stylesheet" href="css/quetes.css">'+CORPS;

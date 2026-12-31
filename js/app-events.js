@@ -149,171 +149,87 @@
   }
 
   // ═══════════════════════════════════════════════════════════
-  // 2. OVERLAY MENSIVERSAIRE — plein écran, lisible thème clair/sombre
+  // 2. ÉVÉNEMENT DU JOUR — écrit dans le nuage du compteur (ou la bannière choisie), en doré avec effets pour un anniversaire ou le mensiversaire, dans ses couleurs sinon ; la croix rend le compteur
   // ═══════════════════════════════════════════════════════════
-  var _mensivOverlayShownKey = 'yam_mensiv_shown_' + _todayStr();
+  // Icône par type (liste des événements, pastille)
+  var _eventTypeConfig = {
+    anniversary: { icon: '🎂' },
+    birthday:    { icon: '🎉' },
+    trip:        { icon: '✈️' },
+    other:       { icon: '📅' }
+  };
+  var FETE_FERMEE = 'yam_fete_fermee', _confettisDuJour = '';
+  var ETOILE = 'M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600L12 22.500l-2.600-7.900L1.500 12l7.900-2.600z';
 
-  function _injectOverlayStyles() {
-    if (document.getElementById('evtOverlayStyle')) return;
-    var s = document.createElement('style'); s.id = 'evtOverlayStyle';
-    s.textContent = [
-      /* Overlay mensiversaire — dans le flux, sous le header */
-      '#yamMensivOverlay{display:none;width:100%;box-sizing:border-box;',
-      'padding:4px 16px 8px;background:transparent;}',
-      '#yamMensivOverlay.visible{display:block;}',
-      '.mensiv-card{background:var(--s1);border-radius:20px;padding:20px 20px 18px;width:100%;',
-      'text-align:center;position:relative;box-shadow:0 8px 32px rgba(0,0,0,.15);',
-      'border:1px solid var(--border);box-sizing:border-box;margin-bottom:12px;}',
-      '.mensiv-hearts{font-size:52px;margin-bottom:16px;display:block;animation:mensivFloat 3s ease-in-out infinite;}',
-      '@keyframes mensivFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}',
-      '.mensiv-count{font-size:56px;font-weight:800;line-height:1;margin-bottom:4px;',
-      'background:linear-gradient(135deg,#f5c518,#e75a7c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}',
-      '.mensiv-label{font-size:15px;font-weight:500;color:var(--muted);margin-bottom:24px;line-height:1.4;}',
-      '.mensiv-msg{font-size:17px;font-weight:600;color:var(--text);margin-bottom:28px;line-height:1.5;}',
-      '.mensiv-close{background:var(--s2);border:1px solid var(--border);border-radius:14px;',
-      'color:var(--text);font-size:14px;font-weight:600;padding:12px 32px;cursor:pointer;letter-spacing:.3px;',
-      'transition:background .15s;}',
-      '.mensiv-close:active{background:var(--border);}',
-
-      /* Bannière events accueil — dans le flux, entre header et yamHomeTab */
-      '#annivBanner{display:none;align-items:center;justify-content:space-between;gap:10px;',
-      'width:calc(100% - 32px);box-sizing:border-box;padding:12px 16px;margin:0 16px 4px;',
-      'border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.25);}',
-      '#annivBanner.visible{display:flex;}',
-      '#annivBanner .anniv-title{text-align:center;flex:1;}',
-
-      /* Thème anniversaire/couple */
-      '#annivBanner.evt-type-anniversary{background:var(--s1,#fff);border-bottom:2px solid #e75a7c;}',
-      '#annivBanner.evt-type-anniversary .anniv-title{color:var(--text,#1c1c1e);}',
-      '#annivBanner.evt-type-anniversary .anniv-emoji{text-shadow:0 0 12px rgba(231,90,124,.6);}',
-
-      /* Thème fête */
-      '#annivBanner.evt-type-birthday{background:var(--s1,#fff);border-bottom:2px solid #38bdf8;}',
-      '#annivBanner.evt-type-birthday .anniv-title{color:var(--text,#1c1c1e);}',
-
-      /* Thème voyage */
-      '#annivBanner.evt-type-trip{background:var(--s1,#fff);border-bottom:2px solid #34d399;}',
-      '#annivBanner.evt-type-trip .anniv-title{color:var(--text,#1c1c1e);}',
-
-      /* Thème autre */
-      '#annivBanner.evt-type-other{background:var(--s1,#fff);border-bottom:2px solid var(--border,#ddd);}',
-      '#annivBanner.evt-type-other .anniv-title{color:var(--text,#1c1c1e);}',
-
-      /* Éléments bannière */
-      '.anniv-emoji{font-size:22px;flex-shrink:0;}',
-      '.anniv-title{font-size:14px;font-weight:700;letter-spacing:.1px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-      '.anniv-close-x{background:var(--s2,#f2f2f7);border:none;border-radius:50%;width:28px;height:28px;',
-      'color:var(--text,#1c1c1e);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;',
-      'font-weight:700;line-height:1;}',
-      '#annivBanner.evt-type-other .anniv-close-x{background:var(--s2,#f2f2f7);color:var(--text,#1c1c1e);}',
-    ].join('');
-    document.head.appendChild(s);
+  /* couleur -> même clarté, en doré */
+  function _dore(h) {
+    if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+    var n = parseInt(h.slice(1), 16), l = (0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255;
+    var G = [[0, 110, 62, 0], [0.4, 214, 138, 10], [0.7, 250, 190, 40], [0.9, 255, 216, 92], [1, 255, 243, 196]], i = 1;
+    while (i < 4 && l > G[i][0]) i++;
+    var a = G[i - 1], b = G[i], k = (l - a[0]) / (b[0] - a[0]);
+    return 'rgb(' + [1, 2, 3].map(function(c) { return Math.round(a[c] + (b[c] - a[c]) * k); }).join() + ')';
   }
 
-  // ── Afficher l'overlay mensiversaire ──────────────────────
-  function _showMensivOverlay(months) {
-    if (localStorage.getItem(_mensivOverlayShownKey)) return; // une seule fois par jour
-    _injectOverlayStyles();
+  /* copie dorée du nuage ou de la bannière affichée (refaite si la bannière change : js/app-boutique.js, poserBan) */
+  function _nuageDore() {
+    var c = document.querySelector('.gh-cloud.fete'); if (!c) return;
+    var src = c.querySelector(':scope > .gh-ban') || c.querySelector(':scope > svg:not(.gh-or)'), old = c.querySelector('.gh-or');
+    if (old) old.remove();
+    var h = src.outerHTML;
+    if (!src.classList.contains('gh-ban')) h = h.replace('stop-color="#ffffff"', 'stop-color="rgb(255,232,140)"').replace('stop-color="#fdf3f1"', 'stop-color="rgb(255,196,52)"').replace('fill="#f1dcd8"', 'fill="rgb(240,160,24)"');   // nuage blanc : le doré calculé serait trop pâle, son contour reste clair
+    h = h.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi, _dore).replace(/id="([^"]+)"/g, 'id="$1Or"').replace(/url\(#([^)]+)\)/g, 'url(#$1Or)');
+    src.insertAdjacentHTML('afterend', h);
+    var n = src.nextElementSibling; n.setAttribute('class', 'gh-or'); n.removeAttribute('style'); n.removeAttribute('data-id');
+    /* reflet qui balaie la bannière : découpé à sa forme exacte (la copie dorée sert de masque) */
+    var f = c.querySelector('.gh-fete'), b = f && f.querySelector('.gh-reflet'); if (!f) return;
+    if (!b) { b = document.createElement('i'); b.className = 'gh-reflet'; f.insertBefore(b, f.firstChild); }
+    var x = n.cloneNode(true); x.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); x.removeAttribute('class');
+    var u = 'url("data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(x)) + '") 0 0/100% 100% no-repeat';
+    b.style.webkitMask = u; b.style.mask = u;
+  }
+  window.yamNuageDore = _nuageDore;
 
-    var overlay = document.getElementById('yamMensivOverlay');
-    if (!overlay) return;
-    overlay.innerHTML = ''; // vider le contenu précédent
-
-    var isYear = months % 12 === 0;
-    var count = isYear ? months / 12 : months;
-    var unit = isYear ? (count > 1 ? 'ans' : 'an') : 'mois';
-
-    var card = document.createElement('div'); card.className = 'mensiv-card';
-
-    var hearts = document.createElement('span'); hearts.className = 'mensiv-hearts';
-    hearts.textContent = isYear ? '🎂' : '🩷';
-
-    var countEl = document.createElement('div'); countEl.className = 'mensiv-count';
-    countEl.textContent = count + ' ' + unit;
-
-    var lbl = document.createElement('div'); lbl.className = 'mensiv-label';
-    lbl.textContent = 'ensemble';
-
-    var msg = document.createElement('div'); msg.className = 'mensiv-msg';
-    msg.textContent = isYear
-      ? '✨ Bonne ' + (count === 1 ? 'première' : count + 'ème') + ' année d\'amour !'
-      : '💌 Ça fait maintenant ' + count + ' mois qu\'on s\'aime 🩷';
-
-    var closeBtn = document.createElement('button'); closeBtn.className = 'mensiv-close';
-    closeBtn.textContent = 'Célébrons ça 🎉';
-    closeBtn.addEventListener('click', function() {
-      overlay.classList.remove('visible');
-      setTimeout(function() { overlay.style.display = 'none'; overlay.innerHTML = ''; }, 300);
-      localStorage.setItem(_mensivOverlayShownKey, '1');
-    });
-
-    card.appendChild(hearts); card.appendChild(countEl); card.appendChild(lbl);
-    card.appendChild(msg); card.appendChild(closeBtn);
-    overlay.appendChild(card);
-
-    requestAnimationFrame(function() { overlay.classList.add('visible'); });
-    _launchConfettis();
+  function _showEventBanner(text, confettis) {
+    var jour = _todayStr(), c = document.querySelector('.gh-cloud');
+    if (!c) return;
+    try { if (localStorage.getItem(FETE_FERMEE) === jour) { _hideAnnivBanner(); return; } } catch (e) {}
+    var f = c.querySelector('.gh-fete');
+    if (!f) {
+      f = document.createElement('div'); f.className = 'gh-fete';
+      f.innerHTML = [[7, 20, 15], [88, -8, 13], [262, -6, 16], [283, 34, 12]].map(function(e, i) {
+          return '<svg class="gh-et" viewBox="0 0 24 24" aria-hidden="true" style="left:' + e[0] / 2.92 + '%;top:' + e[1] + 'px;width:' + e[2] + 'px;height:' + e[2] + 'px;animation-delay:' + i * 0.55 + 's"><path d="' + ETOILE + '"/></svg>';
+        }).join('') +
+        [[20, 7, 0], [58, 5, 1.7], [97, 6, .8], [133, 5, 2.5], [170, 7, 1.2], [206, 5, .4], [238, 6, 2.1], [270, 5, 1.5]].map(function(e, i) {   // paillettes qui s'envolent du haut
+          return '<i class="gh-pai' + (i % 2 ? ' r' : '') + '" style="left:' + e[0] / 2.92 + '%;width:' + e[1] + 'px;height:' + e[1] + 'px;animation-delay:' + e[2] + 's"></i>';
+        }).join('') +
+        '<span class="gh-fete-t"></span><button type="button" class="gh-fete-x" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>';
+      f.querySelector('.gh-fete-x').addEventListener('click', function() { try { localStorage.setItem(FETE_FERMEE, _todayStr()); } catch (e) {} _hideAnnivBanner(); });
+      c.appendChild(f);
+    }
+    var t = f.querySelector('.gh-fete-t');
+    t.textContent = text; t.classList.toggle('long', text.length > 20);
+    if (confettis) { c.classList.remove('evt'); if (!c.classList.contains('fete')) { c.classList.add('fete'); _nuageDore(); } }
+    else {   // événement ordinaire : le nuage ou la bannière garde ses couleurs, sans effets
+      c.classList.remove('fete'); c.classList.add('evt'); c.querySelectorAll('.gh-or, .gh-reflet').forEach(function(e) { e.remove(); });
+      t.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3.500"/><path d="M3.500 10h17M8 2.800v4M16 2.800v4"/></svg>');
+    }
+    if (confettis && _confettisDuJour !== jour && _isHomeVisible()) { _confettisDuJour = jour; _launchConfettis(); }
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // 3. BANNIÈRE accueil — lisible thème clair et sombre
-  // ═══════════════════════════════════════════════════════════
+  function _hideAnnivBanner() {
+    var c = document.querySelector('.gh-cloud.fete, .gh-cloud.evt'); if (!c) return;
+    c.classList.remove('fete', 'evt');
+    c.querySelectorAll('.gh-fete, .gh-or').forEach(function(e) { e.remove(); });
+  }
+
   function _isHomeVisible() {
     var h = document.getElementById('yamHomeTab');
     return !!(h && getComputedStyle(h).display !== 'none');
   }
 
-  // Config par type : bg retiré, classes CSS gèrent l'apparence
-  var _eventTypeConfig = {
-    anniversary: { cls: 'evt-type-anniversary', icon: '🎂', confetti: true,  pulse: true  },
-    birthday:    { cls: 'evt-type-birthday',    icon: '🎉', confetti: true,  pulse: true  },
-    trip:        { cls: 'evt-type-trip',        icon: '✈️',  confetti: false, pulse: false },
-    other:       { cls: 'evt-type-other',       icon: '📅', confetti: false, pulse: false }
-  };
-
-  var _bannerTypes = ['evt-type-anniversary','evt-type-birthday','evt-type-trip','evt-type-other'];
-
-  var _bannerClosedDay = '';   // bandeau fermé par l'utilisateur : ne revient pas avant demain
-  function _showEventBanner(text, type, icone) {
-    if (!_isHomeVisible()) return;
-    if (_bannerClosedDay === new Date().toDateString()) return;
-    _injectOverlayStyles();
-    var cfg = _eventTypeConfig[type] || _eventTypeConfig.other;
-    document.body.classList.add('anniv-mode');
-
-    var banner = document.getElementById('annivBanner');
-    if (!banner) return;
-
-    // Nettoyer les classes de type précédentes
-    _bannerTypes.forEach(function(c) { banner.classList.remove(c); });
-    banner.classList.add(cfg.cls);
-
-    // Vider et reconstruire le contenu pour contrôler le DOM
-    banner.innerHTML = '';
-
-    var emoji = document.createElement('span'); emoji.className = 'anniv-emoji'; emoji.textContent = icone || cfg.icon;
-    var title = document.createElement('div'); title.className = 'anniv-title'; title.textContent = text;
-    var x = document.createElement('button'); x.className = 'anniv-close-x'; x.textContent = '✕';
-    x.addEventListener('click', function() { _bannerClosedDay = new Date().toDateString(); _hideAnnivBanner(); });
-
-    banner.appendChild(emoji); banner.appendChild(title); banner.appendChild(x);
-    banner.classList.add('visible');
-
-    if (cfg.confetti) _launchConfettis();
-  }
-
-  function _hideAnnivBanner() {
-    document.body.classList.remove('anniv-mode');
-    var banner = document.getElementById('annivBanner');
-    if (banner) {
-      banner.classList.remove('visible');
-      _bannerTypes.forEach(function(c) { banner.classList.remove(c); });
-    }
-  }
-
   document.addEventListener('yam:tab_switched', function() {
-    if (!_isHomeVisible()) _hideAnnivBanner();
-    else setTimeout(_checkTodayEvents, 200);
+    if (_isHomeVisible()) setTimeout(_checkTodayEvents, 200);
   });
 
   // ═══════════════════════════════════════════════════════════
@@ -432,29 +348,21 @@
       todayEvents.push(ev);
     });
 
-    // Afficher d'abord les events non-mensiversaire
-    var nonAnniv = todayEvents.filter(function(ev) { return ev.type !== 'anniversary'; });
-    var toShow = nonAnniv.length ? nonAnniv : todayEvents;
+    if (!todayEvents.length) { _hideAnnivBanner(); return; }
 
-    if (nonAnniv.length) { _showEventBanner(nonAnniv.map(function(ev) { return ev.title; }).join(' · '), nonAnniv[0].type, nonAnniv[0].emoji); return; }   /* plusieurs le même jour : tous annoncés, un seul emoji */
-    toShow.forEach(function(ev) {
+    // Tous annoncés : les événements d'abord, puis l'anniversaire ou le mensiversaire du couple
+    var fete = false, noms = [];
+    todayEvents.sort(function(a, b) { return (a.type === 'anniversary') - (b.type === 'anniversary'); }).forEach(function(ev) {
+      var t = ev.title;
       if (ev.type === 'anniversary') {
-        var months = _monthsSince(ev.date);
-        if (months < 1) return;
-        var isMensiv = (ev.notes === 'Date de début du couple' || ev.title.indexOf('Mensiversaire') !== -1);
-        if (isMensiv) {
-          // Afficher l'overlay plein écran pour le mensiversaire
-          _showMensivOverlay(months);
-          // Et la bannière accueil (texte simple)
-          var label = months % 12 === 0
-            ? (months/12) + ' an' + (months/12 > 1 ? 's' : '') + ' ensemble !'
-            : months + ' mois ensemble !';
-          _showEventBanner(label, 'anniversary', months % 12 === 0 ? '🎂' : '🩷');
-        } else {
-          _showEventBanner(ev.title, 'anniversary', ev.emoji);
-        }
+        var mois = _monthsSince(ev.date);
+        if (mois < 1) return;
+        if (ev.notes === 'Date de début du couple' || t.indexOf('Mensiversaire') !== -1) t = mois % 12 ? mois + ' mois ensemble !' : mois / 12 + (mois > 12 ? ' ans' : ' an') + ' ensemble !';
       }
+      if (ev.type === 'anniversary' || ev.type === 'birthday') fete = true;
+      noms.push(t);
     });
+    if (noms.length) _showEventBanner(noms.join(' · '), fete); else _hideAnnivBanner();
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -545,7 +453,6 @@
   function _injectModal() {
     if (document.getElementById('eventsModal')) return;
     _injectStyles();
-    _injectOverlayStyles();
 
     var modal = document.createElement('div'); modal.id = 'eventsModal';
     var sheet = document.createElement('div'); sheet.id = 'eventsSheet';

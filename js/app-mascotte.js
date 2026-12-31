@@ -147,6 +147,7 @@
   }
 
   document.addEventListener('visibilitychange', function () { sync(); });
+  document.addEventListener('yam:reprise', function () { pull(true); });   /* tenue et jauge changées par l'autre pendant l'absence */
 
   /* ---- page Maison ---- */
   /* 12 déc : page Maison = EXTÉRIEUR. La patate 3D (la même que l'Accueil, js/app-patate3d.js) devant une façade simple,
