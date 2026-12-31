@@ -451,7 +451,7 @@
   }
   function ecouter() {
     var c = cid(); if (rt || !c || !window._yamRT) return; rt = true;
-    var maj = function () { if (ouverte && !occupe) charger(); };
+    var maj = function (m) { if (/^sal-/.test(m && m.new && m.new.place || '')) return; if (ouverte && !occupe) charger(); };   /* sal-* : le salon s'en occupe */
     try {
       var ch = window._yamRT.channel('cuisine_' + c);
       ['patate', 'patate_besoins', 'patate_meubles', 'patate_salissures'].forEach(function (t) {
@@ -1543,5 +1543,5 @@
       etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1, xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
       if (window.yamP3dStade) window.yamP3dStade(); }).catch(function () {});
   })(0);
-  window.yamCuisine = { crayon: crayonSalon, soin: soin, moment: moment, pieces: function () { return etat ? etat.pieces : null; }, ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, niveau: niveau, bebe: function () { return !!etat && niveau() < ENFANT; } };
+  window.yamCuisine = { crayon: crayonSalon, soin: soin, maintenant: maintenant, moment: moment, pieces: function () { return etat ? etat.pieces : null; }, ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, niveau: niveau, bebe: function () { return !!etat && niveau() < ENFANT; } };
 })();

@@ -123,11 +123,11 @@
   /* ---------- commun au couple ---------- */
   function cid() { var u = typeof yamGetUser === 'function' ? yamGetUser() : null; return u ? u.couple_id : null; }
   function lire() {
-    var c = cid(), n = ++lecture, e = ecrit; if (!c || typeof sb2Fetch !== 'function') return;
-    sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&place=in.(' + Object.keys(MODELES).concat('mur', 'poissons', 'plante').map(function (q) { return 'sal-' + q; }).join() + ')&select=place,meuble').then(function (rows) {
+    var c = cid(), n, e = ecrit; if (!c || typeof sb2Fetch !== 'function') return; if (enVol) { manque = true; return; } n = ++lecture;
+    sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&place=in.(' + Object.keys(MODELES).concat('mur', 'poissons', 'plante', 'assis', 'jeu-girl', 'jeu-boy').map(function (q) { return 'sal-' + q; }).join() + ')&select=place,meuble').then(function (rows) {
       if (!actif || n !== lecture || e !== ecrit || !Array.isArray(rows)) return;   /* une écriture d'ici a la priorité */
       var V = {}; rows.forEach(function (r) { if (r.meuble.indexOf(r.place + '-') === 0) V[r.place.slice(4)] = r.meuble.slice(r.place.length + 1); });
-      garder(V); appliquer(V); choix(); contour();
+      garder(V); appliquer(V); choix(); var v1 = arrive; arrive = false; suivre(v1); contour();
     }).catch(function (x) { console.warn('[salon]', x && x.message); });
   }
   /* dernier décor connu, gardé sur ce téléphone : la pièce s'ouvre tout de suite avec les bons objets, sans attendre le serveur */
@@ -144,9 +144,46 @@
   }
   function ecrire(quoi, valeur) {
     var c = cid(), V; ecrit++; if (c) { V = garde(); V[quoi] = String(valeur); garder(V); } if (!c || typeof sb2Upsert !== 'function') return;
-    sb2Upsert('patate_meubles', { couple_id: c, place: 'sal-' + quoi, meuble: 'sal-' + quoi + '-' + valeur, updated_at: new Date().toISOString() })
+    enVol++; sb2Upsert('patate_meubles', { couple_id: c, place: 'sal-' + quoi, meuble: 'sal-' + quoi + '-' + valeur, updated_at: new Date().toISOString() })
       .then(function (ok) { if (!ok) throw new Error('refus'); })
-      .catch(function () { if (window.showToast) window.showToast('Changement non enregistré', 'soon', 2200); });
+      .catch(function () { if (window.showToast) window.showToast('Changement non enregistré', 'soon', 2200); })
+      .then(function () { enVol--; if (!enVol && manque) { manque = false; if (actif) lire(); } });
+  }
+  /* patate commune (31 déc, demande utilisateur). sal-assis = canape, pouf ou debout. sal-jeu-<rôle> = heure du serveur (s), redite toutes les 25 s tant que l'écran des jeux est ouvert, 0 = quitté ;
+     plus rien depuis 70 s = appli coupée, la patate se libère. Chacun n'écrit QUE sa ligne. */
+  var commun = 'debout', autre = '', jeuT = 0, finT = 0, rt = false, rtT = 0, enVol = 0, manque = false, arrive = false, JEU_FIN = 70;
+  function role() { var u = typeof yamGetUser === 'function' ? yamGetUser() : null; return u && u.role === 'boy' ? 'boy' : 'girl'; }
+  function heureS() { return Math.round((window.yamCuisine && window.yamCuisine.maintenant ? window.yamCuisine.maintenant() : Date.now()) / 1000); }
+  function direAssise() { var v = yam.assis ? veut : 'debout'; if (!trois || autre || zone === 'gTele' || v === commun) return; commun = v; ecrire('assis', v); }
+  function direJeu(on) {
+    clearInterval(jeuT); if (!on && !jeuT) return; jeuT = on ? setInterval(battre, 25000) : 0; battre(); if (on && trois && commun !== 'canape') { commun = 'canape'; ecrire('assis', 'canape'); }   /* dès le début : à la fin, elle ne se lève pas chez l'autre */
+  }
+  function battre() {
+    var c = cid(), q = 'sal-jeu-' + role(); if (!c || typeof sb2Upsert !== 'function') return;
+    sb2Upsert('patate_meubles', { couple_id: c, place: q, meuble: q + '-' + (jeuT ? heureS() : 0), updated_at: new Date().toISOString() }).catch(function (x) { console.warn('[salon] jeu', x && x.message); });
+  }
+  function suivre(vite) {   /* met la patate comme elle est pour le couple ; l'autre joue : au canapé, casque et console, on ne peut pas la lever */
+    clearTimeout(finT); if (!actif) return; var V = garde(), r = role() === 'boy' ? 'girl' : 'boy', reste = JEU_FIN - Math.abs(heureS() - (+V['jeu-' + r] || 0)), av = autre, v, bouge;
+    autre = reste > 0 ? r : ''; if (av !== autre) { aDire = !!autre; ditFin = 0; } if (autre) finT = setTimeout(suivre, reste * 1000 + 500);
+    commun = /^(canape|pouf)$/.test(V.assis || '') ? V.assis : 'debout';
+    if (!trois || zone === 'gTele') return; v = autre ? 'canape' : commun; if (v === 'pouf' && !poufN) v = 'debout';
+    bouge = v === 'debout' ? yam.assis : !yam.assis || veut !== v;
+    if (bouge) { yam.assis = v !== 'debout'; if (yam.assis) veut = v; but = CENTRE; if (/^(gCanape|gPouf|gPatate)$/.test(zone)) { zoom('', vite); } else placer(vite); }
+    if (av !== autre && !bouge) poser(); if (bouge || av !== autre) { boutons(); contour(); }
+  }
+  function ecouter() {   /* temps réel : meubles, soins et patate du salon */
+    var c = cid(), moi = 'sal-jeu-' + role(); if (rt || !c || !window._yamRT) return; rt = true;
+    try {
+      window._yamRT.channel('salon_' + c).on('postgres_changes', { event: '*', schema: 'public', table: 'patate_meubles', filter: 'couple_id=eq.' + c }, function (m) {
+        var q = m && m.new && m.new.place || ''; if (!actif || q.indexOf('sal-') || q === moi) return; clearTimeout(rtT); rtT = setTimeout(lire, 120);
+      }).subscribe();
+    } catch (e) { rt = false; }
+  }
+  var aDire = false, ditFin = 0, ditT = 0;
+  function bulleAvec() {   /* « Je joue avec Maman », au-dessus de sa tête : 5 s à l'arrivée ou quand l'autre commence, puis 5 s si on touche la patate (demande utilisateur) */
+    var b = $('sAvec'), k = yam.k, x, la = autre && !zone && !edition && M.s === 1 && !Q.length; if (!b) return;
+    if (la && aDire) { aDire = false; ditFin = Date.now() + 5000; clearTimeout(ditT); ditT = setTimeout(bulleAvec, 5050); } b.hidden = !(la && Date.now() < ditFin); if (b.hidden) return;
+    b.textContent = 'Je joue avec ' + (autre === 'boy' ? 'Papa' : 'Maman'); x = Math.max(112, Math.min(281, yam.p[0])); b.style.left = x + 'px'; b.style.top = yam.p[1] - 172 * k + 'px'; b.style.setProperty('--queue', yam.p[0] - x + 'px');
   }
   /* poissons : deux repas par jour (8 h - 15 h, 15 h - 22 h) ; plante : une fois par jour ; la nuit, rien */
   function tour(quoi) {
@@ -322,7 +359,7 @@
   function attendre() { return !window.yamP3d.pret || window.yamP3d.pret(true); }   /* un geste en cours se termine (vite) avant qu'elle parte */
   var tourneLe = 0;   /* au plus une fois par minute, sinon trop de rotations (demande utilisateur) */
   function regarder(d) {   /* assise : elle se tourne un peu vers nous pendant qu'elle nous regarde, puis revient dans l'axe du canapé */
-    if (Q.length || !yam.assis || zone === 'gTele' || Date.now() - tourneLe < 60000) return; tourneLe = Date.now(); var t = 0, va, vient, f = function (dt) { t += dt; if (t < 0.2) return; if (!va) va = dandiner(-0.18); if (t < d + 0.6) { va(dt); return; } if (!vient) vient = dandiner(CAPS); return vient(dt); }; f.calme = true; Q.push(f); lancer();
+    if (Q.length || !yam.assis || autre || zone === 'gTele' || Date.now() - tourneLe < 60000) return; tourneLe = Date.now(); var t = 0, va, vient, f = function (dt) { t += dt; if (t < 0.2) return; if (!va) va = dandiner(-0.18); if (t < d + 0.6) { va(dt); return; } if (!vient) vient = dandiner(CAPS); return vient(dt); }; f.calme = true; Q.push(f); lancer();
   }
   /* assise, se tourner = se dandiner : deux appuis, une fesse puis l'autre ; elle ne pivote que lorsqu'elle est allégée, penche du côté de l'appui et se tasse en se reposant (d'un bloc : « un piquet cloué au sol ») */
   function dandiner(cap) {
@@ -350,7 +387,7 @@
   function image3(now) {
     raf = 0; if (!actif || !Q.length) return; var dt = Math.min(0.05, Math.max(0.001, (now - (der || now - 16)) / 1000)); der = now;
     if (Q[0](dt)) Q.shift(); dessiner();
-    if (Q.length) raf = requestAnimationFrame(image3); else { der = 0; M.pas = 0; poser(); flaner(); if (COINS.indexOf(but) >= 0 && !yam.assis && !zone && !edition) setTimeout(function () { if (actif && !zone && !Q.length && COINS.indexOf(but) >= 0) faire(but[3]); }, 600); }
+    if (Q.length) raf = requestAnimationFrame(image3); else { der = 0; M.pas = 0; poser(); bulleAvec(); flaner(); if (COINS.indexOf(but) >= 0 && !yam.assis && !zone && !edition) setTimeout(function () { if (actif && !zone && !Q.length && COINS.indexOf(but) >= 0) faire(but[3]); }, 600); }
   }
   function lancer() { der = 0; clearTimeout(balade); if (!raf) raf = requestAnimationFrame(image3); }
   function vider() { Q = Q[0] && Q[0].saut ? [Q[0]] : []; }   /* un saut commencé va toujours au bout */
@@ -385,7 +422,7 @@
   }
   function arrivee() { var a = yam.assis, S = ASSISES[veut], c = a ? S.p : but; return { p: pr(c[0], a ? S.h : 2, c[1]), k: taille(c[1]) }; }   /* où elle sera : la vue s'y place tout de suite, elle y entre en marchant */
   function poser(net) {   /* ce que la patate 3D doit savoir (js/app-patate3d.js, salon) ; casque et console une fois assise */
-    if (net) net3 = net; if (!p3() || !window.yamP3d.salon) return; var j = zone === 'gTele' && M.s === 1 && !Q.length;
+    if (net) net3 = net; if (!p3() || !window.yamP3d.salon) return; var j = (zone === 'gTele' || !!autre) && siege === 'canape' && M.s === 1 && !Q.length;
     vue3 = { cap: M.cap, penche: 0.1, jeux: j, net: net3, mains: null, mar: M.mar, pas: M.pas, sq: M.sq, roule: M.roule, bouge: !!Q.length && !Q[0].calme, signe: regarder }; window.yamP3d.salon(vue3);
   }
 
@@ -405,8 +442,10 @@
     zone = id || ''; net3 = 1; page.classList.toggle('zoome', !!id); page.classList.toggle('jeux', id === 'gTele');
     if (id === 'gTele') { if (yam.avant == null) yam.avant = yam.assis; yam.assis = trois; veut = 'canape'; }
     else { if (yam.avant != null) yam.assis = yam.avant; yam.avant = null; }
-    if ((id === 'gCanape' || id === 'gPouf') && !edition) { yam.assis = trois; veut = id === 'gPouf' ? 'pouf' : 'canape'; }
-    if (id === 'gPatate') { but = yam.assis || M.s ? CENTRE : [M.X, M.Z, 0]; yam.assis = false; } else if (yam.assis || !id && but !== CENTRE && COINS.indexOf(but) < 0) but = CENTRE;   /* on la touche : elle s'arrête où elle est et se tourne vers nous */
+    direJeu(id === 'gTele');
+    if (autre) { if (id !== 'gTele') { yam.assis = trois; veut = 'canape'; but = CENTRE; } }   /* l'autre joue avec elle : elle reste au canapé */
+    else if ((id === 'gCanape' || id === 'gPouf') && !edition) { yam.assis = trois; veut = id === 'gPouf' ? 'pouf' : 'canape'; }
+    if (id === 'gPatate' && !autre) { but = yam.assis || M.s ? CENTRE : [M.X, M.Z, 0]; yam.assis = false; } else if (yam.assis || !id && but !== CENTRE && COINS.indexOf(but) < 0) but = CENTRE;   /* on la touche : elle s'arrête où elle est et se tourne vers nous */
     placer(vite); boutons(); ranger(); cadrer(); contour();
     if (id === 'gTele') { var n = window.yamCuisine && window.yamCuisine.pieces ? window.yamCuisine.pieces() : null; page.querySelector('.jx-p').hidden = n == null; page.querySelector('.jx-p span').textContent = n == null ? '' : n; }
   }
@@ -429,10 +468,10 @@
     if (edition && VUE[zone]) { boutons(); contour(); } else if (zone) zoom(''); else { boutons(); contour(); }
   }
   function finJeux() { yam.avant = null; yam.assis = trois; zoom(''); }   /* le retour montre toute la pièce, elle reste assise au canapé (demande utilisateur) */
-  function boutons() { choix(); teintes(); $('sLever').hidden = edition || !yam.assis || !!(zone && zone !== 'gCanape' && zone !== 'gPouf'); $('sJouer').hidden = edition || !!zone && zone !== 'gEcran' && zone !== 'gCanape'; }
+  function boutons() { choix(); teintes(); $('sLever').hidden = edition || !!autre || !yam.assis || !!(zone && zone !== 'gCanape' && zone !== 'gPouf'); $('sJouer').hidden = edition || !!zone && zone !== 'gEcran' && zone !== 'gCanape'; }
   /* plante : 4 états (0 en forme, 3 soif) ; soif = feuilles tombantes et bulle « goutte » ; de près, bouton « Arroser », ou « Demain » quand c'est fait */
   function feuilles(n) { [].forEach.call($('sFeuil').children, function (e, i) { e.classList.toggle('la', 3 - i === n); }); }
-  function veutJouer() { var t = tourJeu(); return !!t && joue !== t; }   /* elle a envie de jouer : 3 fois par jour (10 h, 14 h, 18 h), 2 heures ou jusqu'à l'ouverture des jeux */
+  function veutJouer() { var t = tourJeu(); return !!t && joue !== t && !autre; }   /* elle a envie de jouer : 3 fois par jour (10 h, 14 h, 18 h), 2 heures ou jusqu'à l'ouverture des jeux */
   function tourJeu() { var m = window.yamCuisine && window.yamCuisine.moment ? window.yamCuisine.moment() : null; return m && [10, 14, 18].indexOf(m.h - m.h % 2) >= 0 ? m.jour + '-' + (m.h - m.h % 2) : ''; }
   function plante() {   /* et poissons : mêmes signes */
     var s = pret('gPlante'), b = $('sSoin'), aq = zone === 'gAqua', p = pret(zone), m = window.yamCuisine && window.yamCuisine.moment ? window.yamCuisine.moment() : null; if (!arrose) feuilles(s ? 3 : 0);
@@ -453,7 +492,7 @@
     var b = m.b; f = m.m ? 2 * m.m : f; met(/^g(Eta|Tapis|Photos)$/.test(g.id) ? g.firstChild : g.querySelector('image'), image(c, [b[0] - f, b[1] - f, b[2] + 2 * f, b[3] + 2 * f]));
   }
   function contour() {   /* fin contour blanc = « touche ici » : l'écran, et l'aquarium ou la plante quand c'est le moment */
-    [].forEach.call(page.querySelectorAll('.sHalo'), function (e) { e.remove(); }); plante();
+    [].forEach.call(page.querySelectorAll('.sHalo'), function (e) { e.remove(); }); plante(); bulleAvec();
     if (edition) {   /* mode Modifier : contour des meubles qu'on peut changer (images contour-*, marge doublée : bord d'ombre, outils-patate/bord-contours.py) */
 if (!zone) Object.keys(GROUPE).forEach(bord);
       return;
@@ -467,7 +506,7 @@ if (!zone) Object.keys(GROUPE).forEach(bord);
   function touche(id, x, y, m) { var b = $(id).getBoundingClientRect(); return x > b.left - m && x < b.right + m && y > b.top - m && y < b.bottom + m; }
   function cible(x, y) {
     var r = scene.getBoundingClientRect(), k = r.width / 393, X = (x - r.left) / k, Y = (y - r.top) / k, a = yam, n = null, s = 1e9;
-    if (!a.assis && Math.abs(X - a.p[0]) < 69 * a.k && Y > a.p[1] - 203 * a.k && Y < a.p[1] + 7 * a.k) return 'gPatate';
+    if ((!a.assis || autre) && Math.abs(X - a.p[0]) < 69 * a.k && Y > a.p[1] - 203 * a.k && Y < a.p[1] + 7 * a.k) return 'gPatate';
     ['gAqua', 'gTele', 'gPhotos', 'gPlante', 'sSoif', 'sFaim', 'sEnvie', 'gCanape'].concat(poufN ? 'gPouf' : [], jouetsLa('zJouetsG'), jouetsLa('zJouetsD')).forEach(function (id) { var b = $(id).getBoundingClientRect(); if (touche(id, x, y, 4) && b.width * b.height < s) { s = b.width * b.height; n = id; } });
     return n === 'sSoif' ? 'gPlante' : n === 'sFaim' ? 'gAqua' : n === 'gTele' || n === 'sEnvie' ? 'gEcran' : JOUETS.zJouetsG.indexOf(n) >= 0 ? 'zJouetsG' : JOUETS.zJouetsD.indexOf(n) >= 0 ? 'zJouetsD' : n;
   }
@@ -477,7 +516,8 @@ if (!zone) Object.keys(GROUPE).forEach(bord);
       (CEDE[q] ? (choisi[q] > 1 ? [GROUPE[q]] : CEDE[q]) : [z === 'gEcran' ? 'gTele' : z]).forEach(function (id) { var b = $(id).getBoundingClientRect(), a = b.width * b.height; if (a < s && touche(id, x, y, z === 'sLampe' ? 8 : 4)) { s = a; n = z; } });
     }); return n;
   }
-  function clic(e) {
+  function clic(e) { toucher(e); if (actif) direAssise(); }   /* assise changée au toucher : la même pour les deux */
+  function toucher(e) {
     if (!actif) return; var t = e.target, x = e.clientX, y = e.clientY, m, c; if (!t.closest) return;
     if ((m = t.closest('.sMod'))) { if (choisi[m.dataset.q] !== +m.dataset.n) { modele(m.dataset.q, +m.dataset.n); ecrire(m.dataset.q, m.dataset.n); choix(); contour(); } return; }
     if (t.closest('#sPeindre')) { peint = !peint; return teintes(); }
@@ -496,7 +536,7 @@ if (!zone) Object.keys(GROUPE).forEach(bord);
       if (!zone && sansPouf && siegeEu() && touche('sPlusP', x, y, 6)) { choisi.pouf = siegeEu(); siegeOte(false); ecrire('pouf', choisi.pouf); return zoom('gPouf'); }   /* ouvre ses modèles */
       c = aChanger(x, y); if (c === zone) c = ''; if (zone || c) zoom(c); return;   /* déjà rapproché : un autre objet touché prend la place, le même ou le vide ramène à la pièce */
     }
-    if (!zone) { if ((c = cible(x, y))) zoom(c); return; }
+    if (!zone) { if ((c = cible(x, y)) === 'gPatate' && autre) { aDire = true; bulleAvec(); } else if (c) zoom(c); return; }
     if (zone === 'gTele') return finJeux();
     if (zone === 'gEcran' && touche('gTele', x, y, 4)) return jeux();
     /* en vue : seuls les jouets, et l'aquarium ou la plante si c'est le moment, agissent ; TOUT le reste ramène à la pièce */
@@ -562,21 +602,23 @@ if (!zone) Object.keys(GROUPE).forEach(bord);
     page = pg; scene = $('mzlScene'); vue = $('mzlView'); slot = $('mzlSlotS');
     scene.insertAdjacentHTML('afterbegin', decor()); ['sSoif', 'sFaim', 'sEnvie'].forEach(function (i) { $('cBulles').appendChild($(i)); });   /* bulles au-dessus de l'obscurité */ slot.insertAdjacentHTML('afterend', svg('slDevant', 4, ['jCubes', 'jOurs', 'jAnneaux', 'jTrain', 'jBallon'].map(ombre).join('') + DESSINS.jouets + '<g id="gGauche"></g><g id="gDroite"></g>'));
     var eta = document.createElementNS(NS, 'g'), gp = $('gPlante'), pl = [].filter.call(gp.children, function (e) { return e.tagName === 'path' && /^#/.test(e.getAttribute('fill') || ''); }); eta.id = 'gEta'; gp.insertBefore(eta, pl[0]); pl.forEach(function (e) { eta.appendChild(e); });   /* étagère d'origine, dessinée : regroupée pour pouvoir la changer */
+    scene.insertAdjacentHTML('beforeend', '<div id="sAvec" class="cui-bulle" hidden></div>');
     page.classList.add('sans-pouf'); ['gEta', 'gTapis', 'gPhotos'].forEach(origine);
     page.insertAdjacentHTML('beforeend', jeuxHtml() + boutonsHtml());
     page.addEventListener('pointerdown', function (e) { bx = e.clientX; by = e.clientY; });
     page.addEventListener('click', clic);
     page.querySelector('.jx-l').addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });   /* la page bloque le défilement : la liste des jeux, elle, défile */
-    document.addEventListener('visibilitychange', function () { if (actif && !document.hidden) lire(); });
+    document.addEventListener('visibilitychange', function () { if (!actif) return; if (document.hidden) direJeu(false); else { if (zone === 'gTele') direJeu(true); lire(); } });   /* appli quittée : la patate est libérée */
   }
   function entrer(avec3d, deCuisine) {   /* deCuisine : elle arrive par la droite ; avec3d : la vraie patate 3D est dans la scène (sinon pas encore chargée : pièce sans elle) */
     actif = true; trois = !!avec3d; appliquer(garde()); yam.assis = false; yam.avant = null; arrose = false; modifier(false); but = CENTRE; M.s = 0; slot.style.left = slot.style.top = '0px'; slot.style.transformOrigin = '50% 0'; $('slOmbre').innerHTML = ombre('yam'); scene.classList.remove('anime'); zoom('', true); clearTimeout(chauffe); if (trois) chauffe = setTimeout(function () { if (actif && p3() && !yam.assis && !Q.length && M.s === 0) { window.yamP3d.assise(true, true); window.yamP3d.assise(false, true); } }, 900);   /* formes de la pose assise calculées d'avance (0,25 s la première fois), sinon l'image se bloquait quand elle s'assoit */
     scene.getBoundingClientRect(); scene.classList.add('anime');
-    if (deCuisine && trois && p3() && !calme()) { M.X = 205; M.Z = CENTRE[1]; M.cap = -Math.PI / 2; Q = [marcher(CENTRE[0], CENTRE[1], 105), face(CENTRE[2])]; dessiner(); lancer(); }
+    autre = ''; arrive = true; suivre(true); ecouter();
+    if (deCuisine && !yam.assis && trois && p3() && !calme()) { M.X = 205; M.Z = CENTRE[1]; M.cap = -Math.PI / 2; Q = [marcher(CENTRE[0], CENTRE[1], 105), face(CENTRE[2])]; dessiner(); lancer(); }
     lire(); clearInterval(tick); tick = setInterval(function () { if (!document.hidden) { lire(); if (!repas) contour(); } }, 60000);
   }
   function sortir() {
-    if (!actif) return; modifier(false); actif = false; Q = []; vue3 = null; cancelAnimationFrame(raf); raf = 0; clearTimeout(balade); clearTimeout(chauffe); clearInterval(tick); zone = ''; page.classList.remove('zoome', 'jeux'); ranger();
+    if (!actif) return; modifier(false); actif = false; direJeu(false); clearTimeout(finT); autre = ''; $('sAvec').hidden = true; Q = []; vue3 = null; cancelAnimationFrame(raf); raf = 0; clearTimeout(balade); clearTimeout(chauffe); clearInterval(tick); zone = ''; page.classList.remove('zoome', 'jeux'); ranger();
     if (p3()) { if (window.yamP3d.salon) window.yamP3d.salon(null); window.yamP3d.assise(false, true); }
   }
   function ajuster(k, x) { base = { k: k, x: x }; if (!actif) return; scene.classList.remove('anime'); cadrer(); scene.getBoundingClientRect(); scene.classList.add('anime'); }   /* taille de l'écran changée */
