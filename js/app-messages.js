@@ -1055,6 +1055,17 @@
     if(inp) inp.focus();
   };
 
+  // Ce qu'on cite, commun au texte et au vocal : le bandeau se ferme
+  function _apercuCite(m){
+    return m.message_type === 'audio' ? 'Vocal' : m.message_type === 'photo' ? 'Photo' : m.message_type === 'video' ? 'Vidéo' : (m.text || '');
+  }
+  function _prendreReponse(){
+    var m = _replyMsg; if(!m) return {};
+    _replyMsg = null;
+    var bar = $('dmReplyBar'); if(bar) bar.classList.remove('show');
+    return { reply_to_id: /^tmp/.test(m.id) ? null : m.id, reply_to_text: _apercuCite(m) || null, reply_to_sender: m.sender_role || m.sender || null };
+  }
+
   function startReply(msg){
     if(_editState){ _endEditUI(); var _ri = $('dmInput'); if(_ri){ _ri.value = ''; _dmAutoGrow(_ri); updateSendBtn(); } }
     _replyMsg = msg;
@@ -1062,7 +1073,7 @@
     var txt  = $('dmReplyBarText');
     if(!bar || !txt) return;
     var who  = (typeof v2GetDisplayName==="function"?v2GetDisplayName(msg.sender_role):(msg.sender_role==="girl"?"Elle":"Lui"));
-    var preview = msg.message_type === 'audio' ? '🎤 Vocal' : (msg.message_type === 'photo' ? '📷 Photo' : (msg.message_type === 'video' ? '🎥 Vidéo' : (msg.text || '')));
+    var preview = _apercuCite(msg);
     if(preview.length > 40) preview = preview.slice(0,40) + '…';
     txt.textContent = who + ' : ' + preview;
     bar.classList.add('show');
@@ -1204,8 +1215,10 @@
   var _msgLoadingOld = false; // verrou anti-doublon
 
   // Charge les messages plus anciens (bouton "Voir plus")
-  function loadOlderMsgs(){
+  // depuis (facultatif) : charge d'un coup jusqu'à cette date, puis appelle fini()
+  function loadOlderMsgs(depuis, fini){
     if(_msgLoadingOld || _msgOlderDone) return;
+    var _max = depuis ? 1000 : _msgPageSize;   // 1000 = plafond du serveur
     var s = yamGetUser ? yamGetUser() : null;
     var coupleId = s && s.couple_id ? s.couple_id : null;
     if(!coupleId) return;
@@ -1215,27 +1228,56 @@
     var oldest = cache[0];
     var anchor = oldest ? ('&created_at=lt.' + encodeURIComponent(oldest.created_at)) : '';
     var _SEL = 'id,couple_id,sender_role,sender_id,text,message_type,seen,seen_at,is_ephemeral,created_at,reply_to_id,reply_to_text,reply_to_sender,deleted,reactions,audio_duration,audio_mime,photo_url,video_url,poster_url,video_duration,edited';
+    if(depuis) anchor += '&created_at=gte.' + encodeURIComponent(depuis);
     fetch(SB_URL + '/rest/v1/' + TABLE + '?couple_id=eq.' + coupleId + anchor
-        + '&order=created_at.desc&limit=' + _msgPageSize + '&select=' + _SEL, {
+        + '&order=created_at.desc&limit=' + _max + '&select=' + _SEL, {
       headers: sb2Headers()
     })
     .then(function(r){ return r.json(); })
     .then(function(rows){
       _msgLoadingOld = false;
-      if(!Array.isArray(rows) || !rows.length){ _msgOlderDone = true; _hideLoadMoreBtn(); return; }
+      if(!Array.isArray(rows)) return;
+      if(!rows.length){ if(!depuis){ _msgOlderDone = true; _hideLoadMoreBtn(); } return; }
       // rows est en desc, on remet en asc
       rows.reverse();
       // Prépend dans cache + DOM
       var el = document.getElementById('dmMessages');
       var prevScroll = el ? el.scrollHeight : 0;
-      rows.forEach(function(msg){ cache.unshift(msg); });
+      cache = rows.concat(cache);
       // Re-rendre tout (simple et fiable)
       renderAll();
       // Restaurer position scroll pour ne pas sauter
       if(el) el.scrollTop = el.scrollHeight - prevScroll;
-      if(rows.length < _msgPageSize){ _msgOlderDone = true; _hideLoadMoreBtn(); }
+      if(!depuis && rows.length < _msgPageSize) _msgOlderDone = true;
+      else _showLoadMoreBtn();   // renderAll a vidé la liste, bouton compris
+      if(typeof fini === 'function') fini();
     })
     .catch(function(){ _msgLoadingOld = false; });
+  }
+
+  // Appui sur la citation d'une réponse : va au message d'origine et le fait ressortir
+  function _montrerMsg(id, doux){
+    var el = $('dmMessages'), w = el && el.querySelector('[data-id="' + id + '"]');
+    if(!w) return false;
+    var b = w.querySelector('.dm-bubble, .dm-photo-inner, .dm-video-inner') || w;
+    var y = el.scrollTop + b.getBoundingClientRect().top - el.getBoundingClientRect().top - Math.max(20, (el.clientHeight - b.offsetHeight) / 2);
+    el.scrollTo({ top: Math.max(0, y), behavior: doux ? 'smooth' : 'auto' });
+    b.classList.remove('dm-cible'); void b.offsetWidth; b.classList.add('dm-cible');
+    setTimeout(function(){ b.classList.remove('dm-cible'); }, 1900);
+    return true;
+  }
+  function _allerAuMsg(id){
+    if(_montrerMsg(id, true)) return;
+    var perdu = function(){ if(typeof showToast === 'function') showToast('Message introuvable', 'info'); };
+    var s = yamGetUser ? yamGetUser() : null;
+    if(!s || !s.couple_id || cache.some(function(m){ return m.id === id; })){ perdu(); return; }
+    fetch(SB_URL + '/rest/v1/' + TABLE + '?couple_id=eq.' + s.couple_id + '&id=eq.' + encodeURIComponent(id) + '&select=created_at', { headers: sb2Headers() })
+    .then(function(r){ return r.json(); })
+    .then(function(rows){
+      if(!Array.isArray(rows) || !rows[0]){ perdu(); return; }
+      loadOlderMsgs(rows[0].created_at, function(){ setTimeout(function(){ if(!_montrerMsg(id)) perdu(); }, 120); });
+    })
+    .catch(perdu);
   }
 
   function _hideLoadMoreBtn(){
@@ -1250,8 +1292,8 @@
     if(!btn){
       btn = document.createElement('div');
       btn.id = 'dmLoadMoreBtn';
-      btn.textContent = '⬆ Voir les messages précédents';
-      btn.addEventListener('click', loadOlderMsgs);
+      btn.textContent = 'Voir les messages précédents';
+      btn.addEventListener('click', function(){ loadOlderMsgs(); });
       el.insertBefore(btn, el.firstChild);
     }
     btn.style.display = 'block';
@@ -1792,10 +1834,16 @@
     }
     var b = bub.getBoundingClientRect(), r = row.getBoundingClientRect();
     if(!b.width || !r.width) return;
-    var pad = 3, x = r.left - b.left - pad, y = r.top - b.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + b.width + '" height="' + b.height + '">' +
-      '<rect width="100%" height="100%" fill="#fff"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
-      '" rx="' + (h / 2) + '" fill="#000"/></svg>';
+    /* Encoche ouverte jusqu'au bord de la bulle, côté pastille (dessinée à droite, retournée pour l'autre côté) : une découpe en gélule fermée laissait une pointe dans le coin.
+       L, T : début et haut de l'encoche ; c : arrondi du creux ; k : arrondi du nouveau coin de la bulle */
+    var pad = 3, W = b.width, H = b.height, moi = wrap.classList.contains('mine');
+    var L = moi ? r.left - b.left - pad : b.right - r.right - pad, T = r.top - b.top - pad, c = (r.height + pad * 2) / 2, k = Math.min(10, T);
+    /* Une seule forme, celle qu'on GARDE : un cache noir posé sur un fond blanc laissait un fil très fin au bord (pixels partiels qui ne s'annulent pas) */
+    var d = 'M-5-5H' + (W + 5) + 'V' + (T - k) + 'H' + W + 'A' + k + ' ' + k + ' 0 0 1 ' + (W - k) + ' ' + T +
+      (L > k ? 'H' + (L + c) + 'A' + c + ' ' + c + ' 0 0 0 ' + L + ' ' + (T + c) + 'V' + (H + c) + 'H-5Z'
+             : 'H' + k + 'A' + k + ' ' + k + ' 0 0 1 0 ' + (T - k) + 'H-5Z');   // pastille aussi large que la bulle : tout le bas
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
+      '<path d="' + d + '" fill="#fff"' + (moi ? '' : ' transform="translate(' + W + ' 0) scale(-1 1)"') + '/></svg>';
     var url = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
     bub.style.webkitMaskImage = bub.style.maskImage = url;
     bub.style.webkitMaskSize = bub.style.maskSize = b.width + 'px ' + b.height + 'px';
@@ -2188,6 +2236,11 @@
         rp.dataset.replyId = msg.reply_to_id;
         var rpOrig = cache.find(function(m){ return m.id === msg.reply_to_id; });
         if(rpOrig && rpOrig.deleted) rp.textContent = 'Message supprimé';
+        rp.setAttribute('role', 'button');
+        rp.addEventListener('click', function(e){
+          e.stopPropagation();
+          if(!document.querySelector('.dm-ctx-overlay-blur')) _allerAuMsg(msg.reply_to_id);   // pas au relâcher d'un appui long
+        });
       }
       bbl.appendChild(rp);
     }
@@ -2529,26 +2582,19 @@
       return;
     }
 
-    // Capture reply avant de le cancel
-    var replyId   = _replyMsg ? _replyMsg.id   : null;
-    var replyText = _replyMsg ? (_replyMsg.message_type === 'audio' ? '🎤 Vocal' : (_replyMsg.message_type === 'photo' ? '📷 Photo' : (_replyMsg.message_type === 'video' ? '🎥 Vidéo' : (_replyMsg.text || '')))) : null;
-    var replySender = _replyMsg ? (_replyMsg.sender_role || _replyMsg.sender) : null;
+    var rep = _prendreReponse();   // avant dmCancelReply, qui l'efface
     window.dmCancelReply();
 
     // Optimistic
     var tmpId  = 'tmp_' + Date.now();
-    var tmpMsg = { id: tmpId, sender_role: identity, text: text, seen: false, created_at: new Date().toISOString(),
-                   reply_to_id: replyId, reply_to_text: replyText, reply_to_sender: replySender };
+    var tmpMsg = { id: tmpId, sender_role: identity, text: text, seen: false, created_at: new Date().toISOString() };
+    Object.assign(tmpMsg, rep);
     cache.push(tmpMsg);
     appendBubble(tmpMsg, cache.length - 1, cache);
     scrollBottom(true);
 
     var body = { couple_id: coupleId, sender_role: identity, sender_id: yamGetUser ? yamGetUser().id : null, text: text };
-    if(replyId){
-      body.reply_to_id     = replyId;
-      body.reply_to_text   = replyText   || null;
-      body.reply_to_sender = replySender || null;
-    }
+    Object.assign(body, rep);
 
     fetch(SB_URL + '/rest/v1/' + TABLE, {
       method: 'POST',
@@ -2917,6 +2963,7 @@
         if(typeof showToast === 'function') showToast('Vocal trop lourd (10 Mo max)', 'error', 3000);
         return;
       }
+      var rep = _prendreReponse();
       reader.onloadend = function(){
         var b64 = reader.result.split(',')[1];
         var audioMime = blob.type || 'audio/webm';
@@ -2927,6 +2974,7 @@
           audio_mime: audioMime, audio_duration: duration,
           text: '', seen: false, created_at: new Date().toISOString()
         };
+        Object.assign(tmpMsg, rep);
         cache.push(tmpMsg);
         appendBubble(tmpMsg, cache.length-1, cache);
         scrollBottom(true);
@@ -2934,11 +2982,11 @@
         fetch(SB_URL + '/rest/v1/' + TABLE, {
           method: 'POST',
           headers: sb2Headers({'Prefer':'return=representation'}),
-          body: JSON.stringify({
+          body: JSON.stringify(Object.assign({
             couple_id: coupleId, sender_role: identity, sender_id: yamGetUser ? yamGetUser().id : null, text: '',
             message_type: 'audio', audio_data: b64,
             audio_mime: audioMime, audio_duration: Math.round(duration)
-          })
+          }, rep))
         })
         .then(function(r){ return r.json(); })
         .then(function(rows){

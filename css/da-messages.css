@@ -230,6 +230,13 @@ html body #hiddenPage .dm-audio-play svg { width: 10px; height: 10px; }
 /* Épaisseur de la bulle vocale conservée (56 px, comme la maquette) : seul le bouton lecture est réduit */
 html body #hiddenPage .dm-audio-bubble { padding: 14px 14px 14px 12px; gap: 10px; min-width: 236px; }
 html body #hiddenPage .dm-audio-waveform { height: 28px; }
+/* Vocal envoyé en réponse : la bulle d'un vocal n'a pas de marge, la citation reprend celles d'une bulle de texte (sinon rognée par les coins) */
+html body #hiddenPage .dm-bubble:has(.dm-audio-bubble) > .dm-reply-preview { margin: 9px 14px 0; }
+html body #hiddenPage .dm-reply-preview + .dm-audio-bubble { padding-top: 9px; }
+/* Citation touchable : mène au message d'origine, qui ressort un instant */
+html body #hiddenPage .dm-reply-preview[role="button"] { cursor: pointer; position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+html body #hiddenPage .dm-cible { animation: dmCible 1.7s ease-out .15s both; }
+@keyframes dmCible { 0%, 100% { transform: none; box-shadow: 0 0 0 0 rgba(255,120,150,0); } 18%, 60% { transform: scale(1.04); box-shadow: 0 0 0 4px rgba(255,120,150,.6); } }
 
 /* ── Heure des messages : plus dans les bulles ; on glisse vers la gauche pour la voir (style Instagram) ── */
 html body #hiddenPage .dm-bubble-meta, html body #hiddenPage .dm-photo-time { display: none; }
