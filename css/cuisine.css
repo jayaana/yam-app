@@ -6,7 +6,7 @@
 #cuiPage.active{display:block}
 /* salon : la barre du haut seule, mêmes couleurs */
 #cuiSalon{position:absolute;left:0;right:0;top:0;height:0;z-index:5;--creme:#fff7ee;--brun:#6e3728;--rond:#fae6da;--corail:#f08269;--vert:#4f7c45;color:var(--brun);font-family:'Fredoka',system-ui,sans-serif}
-#cuiSalon[hidden]{display:none}
+#cuiSalon[hidden]{display:none}#cuiSalon .cui-eclats{bottom:auto;height:100vh;height:100dvh}
 html[data-theme="dark"] #cuiSalon,.cui-sombre #cuiSalon{--creme:#554045;--brun:#fff;--rond:#6d5458;--vert:#a8d29a}
 html[data-theme="dark"] #cuiSalon :is(.cui-niv,.cui-solde,.cui-rond),.cui-sombre #cuiSalon :is(.cui-niv,.cui-solde,.cui-rond){box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #cuiSalon button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -332,7 +332,7 @@ html[data-theme] .mzl-page.cui-sombre,.mzl-page.cui-sombre{--mzl-wall:#2b2125;--
 .cui-eclats i.cui-xp{left:0;top:0;width:110px;height:110px;margin:-55px 0 0 -55px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:19px;color:#6e3728;isolation:isolate;filter:drop-shadow(0 0 10px rgba(255,214,92,.95))}
 .cui-eclats i.cui-xp::before{content:"";position:absolute;inset:-8px;z-index:-1;background:#ffd65c;clip-path:polygon(50% 0,64% 30%,98% 35%,76% 60%,82% 95%,50% 80%,18% 95%,24% 60%,2% 35%,36% 30%)}
 .cui-niv span{transition:width .35s ease,height .35s ease}
-#cuiPage .cui-niv.remplit span{display:block;width:104px;height:12px;border-radius:6px;box-shadow:0 0 8px 2px rgba(255,214,92,.9)}
+:is(#cuiPage,#cuiSalon) .cui-niv.remplit span{display:block;width:104px;height:12px;border-radius:6px;box-shadow:0 0 8px 2px rgba(255,214,92,.9)}
 .cui-niv.remplit span i{transition:width 1.4s cubic-bezier(.3,.7,.3,1) .1s}
 
 /* faim : orange d'origine (rassasié), orange doré (un repas rapporte de l'XP), rouge (très faim) ; seul le remplissage pulse, doucement */

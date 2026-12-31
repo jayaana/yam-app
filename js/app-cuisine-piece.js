@@ -220,7 +220,7 @@
   var PF0 = PF.slice(), sg = 1, S0 = JSON.parse(JSON.stringify(SIEGES));
   function cotes(r, g) {
     ['haute', 'gauche'].forEach(function (n) { var S = SIEGES[n], o = S0[n], m = function (q) { return [r * q[0], q[1]]; }; S.a = m(o.a); S.b = m(o.b); S.cap = r * o.cap; S.par = o.par.map(m); });
-    sg = g; PF[0] = g * PF0[0]; TIRE = g * 50; remettre();
+    sg = g; PF[0] = g * PF0[0]; TIRE = g * 50; if (poufN > 9) poserPouf(poufN); remettre();
   }
   function placerPouf() { var a = pr(PF0[0], 0, PF0[1]), b = pr(P.X, 0, P.Z), k = PK * ech(P.Z) / ech(PF[1]); $('kPouf').setAttribute('transform', 'translate(' + b[0].toFixed(2) + ' ' + b[1].toFixed(2) + ') scale(' + k.toFixed(4) + ') translate(' + -a[0] + ' ' + -a[1] + ')'); }
   function svg(id, z, t) { return '<svg id="' + id + '" width="1193" height="1200" viewBox="-400 -200 1193 1200" style="position:absolute;left:-400px;top:-200px;pointer-events:none;z-index:' + z + '">' + t + '</svg>'; }
@@ -239,7 +239,10 @@
   /* modèles de poufs (outils-patate/decoupe-poufs.py) : largeur, hauteur de l'image, place de la patate sur l'assise : corps près du bord avant du coussin, jambes qui pendent devant (pieds posés sur le bord : « on dirait qu'elle vole ») ; 0 = pouf d'origine */
   var POUFS = [null, [296, 283], [294, 282], [296, 283], [300, 287], [282, 288, 28.3], [284, 288, 28.3], [284, 224, 42.9, 1], [328, 325, 31.2, 1], [328, 324, 31.2, 1]], poufN = 0;   /* 7 tabouret, 8 et 9 fauteuils ; largeur, hauteur de l'image, hauteur d'assise (27 sinon), 1 = pas d'ombre de jambes. Même place au sol et même distance quand elle le tire pour TOUS : on en change même pendant une animation sans la décaler */
   function principale(g) { return [].filter.call($(g).children, function (e) { return e.tagName === 'image'; })[0]; }   /* l'image du meuble, jamais celle de son contour */
+  /* 10 et plus : robot, sapin, cadeaux à la place du pouf (31 déc, sa demande : les deux places de devant prennent tout). Calculé dans le repère du pouf, pour tomber à la même place que de l'autre côté */
+  function auSolPouf(n) { var L = window.yamObjets && window.yamObjets.cuisine.objet[n - 10], b = L && L.slice(1, 5); return b && [L[0], 34.6 + (sg * (63 - 34.6) - b[2] / 2) / PK, 627.64 + (b[1] - 627.64) / PK, b[2] / PK, b[3] / PK]; }
   function poserPouf(n) {
+    var q = n > 9 && auSolPouf(n); if (q) { var e = principale('kPouf'); e.setAttribute('href', 'assets/cuisine-da/' + q[0] + '.webp'); ['x', 'y', 'width', 'height'].forEach(function (k, j) { e.setAttribute(k, q[j + 1]); }); DA.kPouf = q; poufN = n; opAv = '-'; dessiner(); return; }
     var o = POUFS[n], a = DA0.kPouf, i = principale('kPouf'), b = o ? [34.66 - o[0] * 0.21725, 651.2 - o[1] * 0.4345, o[0] * 0.4345, o[1] * 0.4345] : a.slice(1);
     i.setAttribute('href', o ? 'assets/objets/pouf' + n + '.webp' : 'assets/cuisine-da/pouf.webp'); ['x', 'y', 'width', 'height'].forEach(function (k, j) { i.setAttribute(k, b[j]); });
     DA.kPouf = o ? ['../objets/pouf' + n].concat(b) : a; poufN = o ? n : 0; SIEGES.pouf.h = o && o[2] || 27; if (enJeu === 'pouf' && M.s === 1) M.h = SIEGES.pouf.h; opAv = '-'; dessiner();
@@ -367,7 +370,7 @@
     '<g id="kPoteau"><path d="M2 20Q3 9 23 3V137Q5 131 3 124Z" fill="url(#kBoisG)"/><path d="M22 3Q42 8 43 20V120Q42 130 23 137Z" fill="url(#kBoisD)"/><path d="M5 17Q9 6 22 3Q37 6 41 16Q30 13 22 24Q14 15 5 17Z" fill="#edc69f"/></g>';
   function meubles() {
     var L = {}; coin().concat(habille(pouf()), '<g id="kPorte">' + PORTE + '</g>').forEach(function (g) { L[/<g id="(\w+)"/.exec(g)[1]] = g; });
-    return OB.map(function (e, i) { var b = DA[e[0]] || DA.kHaute; return couche('c' + e[0], 2 + i, Math.floor(b[2] - 75), Math.ceil(b[2] + b[4] + 40), L[e[0]]); }).join('');
+    return OB.map(function (e, i) { var b = DA[e[0]] || DA.kHaute; return couche('c' + e[0], 2 + i, e[0] === 'kPouf' ? 400 : Math.floor(b[2] - 75), Math.ceil(b[2] + b[4] + 40), L[e[0]]); }).join('');
   }
   var fond = piece() + [fenetre(), tasses(), bocaux(), tableau(), lampe(), tapis()].map(habille).join(''), devant = '<g id="kVides"></g><g id="kVol"></g>', OBJ = window.yamObjets ? window.yamObjets.cuisine.objet[0] : ['vase', 330, 640, 1, 1, ''],
     couches = couche('cFour', 1, 210, 450, habille(four())) + meubles() + '<svg id="kNuit" width="1193" height="1200" viewBox="-400 -200 1193 1200" style="left:-400px;top:-200px;z-index:9"></svg><div class="kFeu"></div>' +
@@ -403,7 +406,7 @@
   var PI = { fenetre: ['fenetre', ['kFenetre']], lampe: ['lampe', ['kLampe']], cadre: ['cadre', ['kTableau']], tasses: ['tasses', ['kTasses']], bocaux: ['bocaux', ['kBocaux']], biscuits: ['biscuits', ['kBiscuits']], vase: ['vase', ['kVase']], plan: ['plan', ['kFour']], pouf: ['pouf', ['kPouf']],
     table: ['repas', ['kTable', 'kGauche', 'kDroite']] /* les deux chaises vont toujours avec la table */, bebe: ['repas', ['kHaute', 'kTablette', 'kPorte']], tapis: [null, ['kTapis']],
     desG: [null, ['kDesG']], desD: [null, ['kDesD']] /* posés sur une étagère de la boutique ; celle d'origine a les siens dans son image */, objet: [null, ['kObjet']] /* au sol, devant : robot, sapin, cadeaux ; aucun au départ */ };
-  var ote = { objet: true };
+  var ote = { objet: true, desG: true, desD: true };   /* une étagère de la boutique arrive VIDE : bocaux et tasses sont des articles à part (31 déc, sa remarque) */
   /* modèles au choix, par pièce : [groupe, [images et places]] ; un objet sans ligne ici n'a qu'un modèle. Mêmes suspensions au salon */
   var MODS = { lampe: ['kLampe', [['lampe', 161.66, 104.87, 73.18, 120.07], ['lampe-2', 148.5, 104.87, 96.00, 99.41], ['lampe-3', 154.5, 104.87, 84.00, 106.48], ['lampe-4', 152.5, 104.87, 88.00, 106.86], ['lampe-5', 148.5, 104.87, 96.00, 94.43], ['lampe-6', 148.5, 104.87, 96.00, 93.68], ['lampe-7', 148.5, 104.87, 96.00, 93.68]]] };
   /* n : numéro (0 = origine) ; lettre LMOD = ligne « cui2-x » enregistrée pour le couple. Objets de la boutique, à la suite : js/app-objets.js */
@@ -412,11 +415,13 @@
   ['desG', 'desD', 'objet'].forEach(function (n) { DA[MODS[n][0]] = MODS[n][1][0]; });
   function modele(n, i) {
     var a = MODS[n][1][i], g = MODS[n][0], e; if (!a) return; mod[n] = i;
-    if (n === 'table' || n === 'bebe' || n === 'pouf') return K[n](i);   /* plusieurs dessins, ou une assise : partie 1 */
+    if (n === 'table' || n === 'bebe') return K[n](i);   /* plusieurs dessins, ou une assise : partie 1 */
+    if (n === 'pouf') { K.pouf(i); var q = DA.kPouf; ombre(g, i > 9 ? '<ellipse cx="' + (q[1] + q[3] / 2).toFixed(1) + '" cy="' + (q[2] + q[4] - 4).toFixed(1) + '" rx="' + (q[3] * 0.4).toFixed(1) + '" ry="12" fill="#5b2c1e" opacity=".22" filter="url(#kFlou)"/>' : ''); if (i > 9 && !edite && (K.etat()[0] === 'pouf' || K.etat()[1] === 'pouf')) K.demander(null); return; }
     DA[g] = a; e = principale(g); e.setAttribute('href', 'assets/cuisine-da/' + a[0] + '.webp'); ['x', 'y', 'width', 'height'].forEach(function (k, j) { e.setAttribute(k, a[j + 1]); }); ombre(g, a[5]);
     if (n === 'fenetre') { var u = $(g).querySelector(':scope > .kFenN'); u.setAttribute('href', 'assets/cuisine-da/' + (i ? a[0].replace(/-jour$/, '-nuit') : 'fenetre-nuit') + '.webp'); ['x', 'y', 'width', 'height'].forEach(function (k, j) { u.setAttribute(k, a[j + 1]); }); }
     if (n === 'lampe') $(g).querySelector('path').setAttribute('d', $(g).querySelector('path').getAttribute('d').replace(/L([\d.]+),[\d.]+(v16)?$/, function (t, x) { return 'L' + x + ',' + (/objets/.test(a[0]) ? '107' : FIL); }));   /* lampes de la boutique : le fil s'arrête à leur sommet, sinon on le voit au travers */
     if (n === 'plan') { var lu = $(g).querySelector(':scope > .fContour'); if (lu) lu.remove(); /* lueur « four prêt » : à refaire à sa forme */ placer('biscuits', 0, 0); placer('vase', 0, 0); four.bati(); }
+    if (n === 'objet') placerObjet();
     if (n === 'tasses' || n === 'bocaux') montrer();
     if (surPlan(n)) placer(n, 0, 0);   /* un objet large reste sur le plan */
   }
@@ -453,7 +458,7 @@
       var L = V.p.split('-'), n2 = {}, ok = L.length === 5; Object.keys(pris).forEach(function (r, i) { n2[r] = (L[i] || '').split('').map(function (c) { return pris[r].filter(function (n) { return (n ? LET[n] : '0') === c; })[0]; }); if (n2[r].length !== pris[r].length || n2[r].indexOf(undefined) >= 0 || n2[r][0] === n2[r][1]) ok = false; });
       if (ok) { pris = n2; toutPlacer(); reposer(); }
     }
-    if (V.o) { var av = Object.keys(ote).sort().join(), o2 = {}; if (ote.objet) o2.objet = true; Object.keys(PI).forEach(function (n) { if (LET[n] && V.o.indexOf(LET[n]) >= 0) o2[n] = true; }); if (Object.keys(o2).sort().join() !== av) { ote = o2; montrer(); reposer(); } }
+    if (V.o || V.i || V.j) { var av = Object.keys(ote).sort().join(), o2 = {}; if (ote.objet) o2.objet = true; Object.keys(PI).forEach(function (n) { if (LET[n] && (V.o || '').indexOf(LET[n]) >= 0 || /^des/.test(n) && !V[LMOD[n]]) o2[n] = true; }); if (Object.keys(o2).sort().join() !== av) { ote = o2; montrer(); reposer(); } }
     if (V.m) K.peindre(+V.m);
     Object.keys(MODS).forEach(function (n) { var i = +V[LMOD[n]] - 1; if (MODS[n][1][i] && i !== mod[n]) modele(n, i); });
     if (V.s && !(+V.s) !== !!ote.objet) { if (+V.s) delete ote.objet; else ote.objet = true; montrer(); }   /* « 0 » : rien au sol */
@@ -468,14 +473,15 @@
     }
   };
   function surPlan(n) { return n === 'biscuits' || n === 'vase'; }
-  function la(n) { return !ote[n] && possible(n); }
+  function la(n) { return !ote[n] && possible(n) && (!/^des/.test(n) || euDe(n) === mod[n]); }
   function montrer() { Object.keys(PI).forEach(function (n) { PI[n][1].forEach(function (g) { $(g).classList.toggle('kOte', surPlan(n) ? !!ote[n] : !la(n)); }); }); eclairer(); }
   function euDe(n) {   /* modèle à poser : celui en place, sinon le premier qu'ils ont ; -1 = aucun, donc pas de « + » */
-    var A = window.yamArticles, L = MODS[n] && !/^des/.test(n) ? MODS[n][1] : null; if (!A || !L || !L[mod[n]] || A.libre(L[mod[n]][0])) return mod[n] || 0;
+    var A = window.yamArticles, L = MODS[n] ? MODS[n][1] : null; if (/^des/.test(n) && A && !A.connu()) return -1;   /* achats pas encore lus : étagère vide */
+     if (!A || !L || !L[mod[n]] || A.libre(L[mod[n]][0])) return mod[n] || 0;
     return L.findIndex(function (a) { return A.libre(a[0]); });
   }
-  document.addEventListener('yam-articles', function () { if (edite && !glisse) { halos(); pastilles(); } });
-  function mettre(n, oui) { if (oui && MODS[n] && euDe(n) >= 0 && euDe(n) !== mod[n]) { modele(n, euDe(n)); if (n !== 'objet') E.dire(LMOD[n], mod[n] + 1); } if (oui) delete ote[n]; else ote[n] = true; if (n === 'objet') E.dire('s', oui ? mod.objet + 1 : '0'); else direOtes(); montrer(); if (oui) PI[n][1].forEach(function (g) { pop(principale(g)); }); reposer(); }
+  document.addEventListener('yam-articles', function () { if (!page) return; montrer(); if (edite && !glisse) { halos(); pastilles(); } });
+  function mettre(n, oui) { if (oui && MODS[n] && euDe(n) >= 0 && euDe(n) !== mod[n]) { modele(n, euDe(n)); if (n !== 'objet') E.dire(LMOD[n], mod[n] + 1); } else if (oui && /^des/.test(n)) E.dire(LMOD[n], mod[n] + 1);   /* cette ligne dit aussi qu'il y a quelque chose sur l'étagère */ if (oui) delete ote[n]; else ote[n] = true; if (n === 'objet') E.dire('s', oui ? mod.objet + 1 : '0'); else direOtes(); montrer(); if (oui) PI[n][1].forEach(function (g) { pop(principale(g)); }); reposer(); }
   function pop(e) { if (!e) return; e.classList.remove('kPop'); e.getBoundingClientRect(); e.classList.add('kPop'); }
   function ou(n) { return pris[OB[n].r].indexOf(n); }
   function miroir() { return ou('plan') === 1; }   /* plan à droite : plan et coin repas sont retournés, la perspective reste juste */
@@ -494,7 +500,8 @@
     if (saute) images(n).forEach(pop);
   }
   function images(n) { return OB[n].g.map(function (g) { return [].filter.call($(g).children, function (e) { return e.tagName === 'image'; })[0]; }).filter(Boolean); }
-  function toutPlacer() { Object.keys(OB).forEach(function (n) { placer(n, 0, 0); }); $('kObjet').setAttribute('transform', ou('pouf') ? 'translate(-267 0)' : '');   /* au sol : toujours du côté libre, à l'opposé du pouf */ var c = (miroir() ? -1 : 1) + ',' + (ou('pouf') ? -1 : 1); if (c !== cote) { cote = c; K.cotes(miroir() ? -1 : 1, ou('pouf') ? -1 : 1); } eclairer(); }
+  function placerObjet() { $('kObjet').setAttribute('transform', ou('pouf') ? 'translate(' + (mod.objet > 2 ? -323.8 : -267) + ' 0)' : ''); }   /* au sol : toujours du côté libre, à l'opposé du pouf ; un second pouf est au même endroit que le premier en face */
+  function toutPlacer() { Object.keys(OB).forEach(function (n) { placer(n, 0, 0); }); placerObjet(); var c = (miroir() ? -1 : 1) + ',' + (ou('pouf') ? -1 : 1); if (c !== cote) { cote = c; K.cotes(miroir() ? -1 : 1, ou('pouf') ? -1 : 1); if (mod.pouf > 9) modele('pouf', mod.pouf); } eclairer(); }
   var cote = '1,1';   /* elle ne revient au milieu que si la table, le plan ou le pouf changent de côté */
   /* nuit : la pièce est sombre, la lampe éclaire là où elle est posée ; lampe et fenêtre redessinées au-dessus du voile */
   function nuitHtml() {   /* obscurité avec un cône découpé sous la lampe : assets/cuisine-da/lumiere.webp (outils-patate/lumieres.py) */
@@ -552,7 +559,7 @@
   function tailleDe(n) { var x = 1e9, y = 1e9, X1 = -1e9, Y1 = -1e9; PI[n][1].forEach(function (g) { var d = DA[g]; if (!d) return; x = Math.min(x, d[1]); y = Math.min(y, d[2]); X1 = Math.max(X1, d[1] + d[3]); Y1 = Math.max(Y1, d[2] + d[4]); }); return [x, y, X1 - x, Y1 - y]; }
   function vignette(n) { return '<svg viewBox="' + tailleDe(n).join(' ') + '" aria-hidden="true">' + PI[n][1].slice(n === 'table' ? 1 : 0).concat(n === 'table' ? 'kTable' : []).map(function (g) { var d = DA[g]; return d ? img('assets/cuisine-da/' + d[0] + '.webp', d.slice(1)) : ''; }).join('') + '</svg>'; }
   function liste() {
-    var l = Object.keys(ote).filter(function (n) { return possible(n) && n !== 'objet'; }); $('kAide').hidden = !edite || !!choisi || !!l.length; $('kListe').hidden = !edite || !!choisi || !l.length;
+    var l = Object.keys(ote).filter(function (n) { if (!possible(n) || n === 'objet') return false; if (/^des/.test(n)) { var i = euDe(n); if (i < 0) return false; if (i !== mod[n]) modele(n, i); } return true; }); $('kAide').hidden = !edite || !!choisi || !!l.length; $('kListe').hidden = !edite || !!choisi || !l.length;
     $('kListe').innerHTML = l.map(function (n) { return '<button type="button" class="kMis" data-n="' + n + '" aria-label="Remettre">' + vignette(n) + '</button>'; }).join('');
   }
   /* même système qu'au salon : toucher un objet = il se rapproche, ses modèles en pastilles à droite (yamPastilles, js/app-salon.js), la croix à côté pour le retirer ; toucher un autre objet = on passe à lui ; le vide ou la loupe = toute la pièce */
@@ -606,7 +613,7 @@
     if ((k = e.target.closest('.sMod'))) { if (+k.dataset.n !== mod[choisi] + 1) { modele(choisi, +k.dataset.n - 1); E.dire(LMOD[choisi], k.dataset.n); halos(); pastilles(); pop(principale(MODS[choisi][0])); } return; }
     if (e.target.closest('#kX')) { var n = choisi, c = cadre([PI[n][1][0]]); mettre(n, false); etoiles([c[0] + c[2] / 2, c[1] + c[3] / 2], 6); return choisir(''); }
     if (choisi) { var w = vise(x, y); return choisir(w === choisi ? '' : w); }   /* un autre objet touché : on passe à lui ; le même ou le vide : toute la pièce */
-    var p = [].filter.call($('kVides').children, function (g) { return dans(g, x, y, 2); })[0]; if (p) { mettre(p.dataset.n, true); return p.dataset.n === 'objet' ? choisir('objet') : halos(); }   /* au sol : ouvre ses modèles */
+    var p = [].filter.call($('kVides').children, function (g) { return dans(g, x, y, 2); })[0]; if (p) { mettre(p.dataset.n, true); return /^(objet|pouf)$/.test(p.dataset.n) ? choisir(p.dataset.n) : halos(); }   /* au sol : ouvre ses modèles */
     var v = vise(x, y); if (v) choisir(v);
   }
 
@@ -751,7 +758,7 @@
   X.fermer = function () { clearInterval(tic); clearInterval(veille); F.mange = false; if (T && !T.don) enlever(); };
   X.edite = function (o) { edite = o; choisi = ''; zc = null; page.classList.remove('k2modif'); $('kLoupe').style.left = $('kLoupe').style.top = ''; pastilles(); glisse = null; F.zoom = false; $('kAide').hidden = $('kListe').hidden = !o; four.etat(); finDemo(); halos(); if (o) setTimeout(function () { if (edite && !glisse && !choisi) montrerGeste(); }, 700); K.cadrer(); };
   X.assis = function (s) { if (F.mange) { F.mange = false; if (s === siege()) setTimeout(mangerPlat, 350); } };
-  X.siege = siege; X.siegeLa = function (s) { return la({ pouf: 'pouf', haute: 'bebe', gauche: 'table' }[s]); };
+  X.siege = siege; X.siegeLa = function (s) { return !(s === 'pouf' && mod.pouf > 9) && la({ pouf: 'pouf', haute: 'bebe', gauche: 'table' }[s]); };
   window.yamCuisinePiece.bas = function (bas) {   /* la barre du bas vient d'être redessinée */
     if (!page) return; var n = bas.querySelector('.cui-nourrir'); if (n) { n.disabled = E.occupe(); if (!K.ouvert()) n.classList.remove('repu'); } barre();
   };
@@ -772,8 +779,21 @@
     if (K.ouvert()) return false;
     var pl = $('kPlat'); if (pl && dans(pl, x, y, 6)) { demanderRepas(); return true; }
     if (avecFour() && dans(principale('kFour'), x, y, 0) && !e.target.closest('.cui-bas')) { four.zoomer(true); return true; }
+    if (la('objet') && mod.objet > 2 && dans(principale('kObjet'), x, y, 3)) { second(); return true; }
     return false;
   };
+  /* second pouf touché : les deux places s'échangent (rien ne bouge à l'écran), puis elle va s'y asseoir comme sur le premier */
+  var attend = 0;
+  function second() {
+    var n = 0; clearInterval(attend); if (K.etat()[0] || K.etat()[1] || K.etat()[2]) { K.demander(null); X.dire(null); }
+    attend = setInterval(function () {
+      var e = K.etat(), M = K.M; if (edite || K.ouvert() || F.occupe || F.zoom || ++n > 80 || !la('objet') || mod.objet < 3) return clearInterval(attend);
+      if (e[0] || e[1] || e[2] || Math.hypot(M.X - K.CENTRE[0], M.Z - K.CENTRE[1]) > 2) return; clearInterval(attend);
+      var a = mod.pouf, b = mod.objet - 3, vide = !!ote.pouf; pris.pouf.reverse(); delete ote.pouf; if (vide) ote.objet = true;
+      modele('pouf', b); modele('objet', a > 9 ? a - 10 : a + 3); toutPlacer(); montrer();
+      direPlaces(); direOtes(); E.dire('u', b + 1); E.dire('s', vide ? '0' : mod.objet + 1); K.demander('pouf'); X.dire('pouf');
+    }, 100);
+  }
   K.F = F; K.curieux = curieux; K.plat = function () { return T; };
 })();
 })();

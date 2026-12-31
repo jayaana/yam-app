@@ -154,6 +154,7 @@
     return quoi === 'poissons' ? m.jour + '-' + (m.h < 15 ? 1 : 2) : m.jour;
   }
   function pret(z) { var q = { gAqua: 'poissons', gPlante: 'plante' }[z], t = q && tour(q); return !!t && soins[q] !== t; }
+  function gagner(q, attente, id) { if (window.yamCuisine && window.yamCuisine.soin) window.yamCuisine.soin(q, attente, $(id)); }
   function fini(q) { soins[q] = tour(q) || soins[q]; ecrire(q, soins[q]); contour(); }
 
   /* ---------- modèles ---------- */
@@ -217,7 +218,7 @@
   /* pastilles des modèles (mode Modifier), les mêmes au salon et à la cuisine : une colonne à droite, sous le crayon, qui défile de haut en bas ; prévue pour beaucoup de modèles. L : adresses des images ; on : modèle choisi */
   window.yamPastilles = function (el, page, nom, L, on) {   /* tapis rond toujours en tête : même ordre dans les deux pièces, alors que le n° 1 est le tapis d'origine de chacune */
     if (!nom) { el.innerHTML = ''; el.dataset.q = ''; el.classList.remove('long'); return; }
-    var A = window.yamArticles, vus = L.map(function (u, i) { return !A || i + 1 === on || /cui-(tasses|bocaux)/.test(u) && /^des/.test(nom) || A.libre(u) ? 1 : 0; }).join('');   /* gratuits et achetés seulement ; les bocaux et tasses d'une étagère viennent avec elle */
+    var A = window.yamArticles, vus = L.map(function (u, i) { return !A || i + 1 === on || A.libre(u) ? 1 : 0; }).join('');   /* gratuits et achetés seulement */
     if (el.dataset.q !== nom || el._vus !== vus) {
       el.dataset.q = nom; el.innerHTML = L.map(function (u, i) { return '<button type="button" class="sMod" data-q="' + nom + '" data-n="' + (i + 1) + '" aria-label="Modèle ' + (i + 1) + '"' + (/\/tapis-rond\./.test(u) ? ' style="order:-1"' : '') + '><img alt="" src="' + u + '"></button>'; }).join('');
       el._vus = vus; [].forEach.call(el.children, function (b, i) { if (vus[i] === '0') b.style.display = 'none'; }); el.scrollTop = 0; colonne(el, page);
@@ -536,7 +537,7 @@ if (!zone) Object.keys(GROUPE).forEach(bord);
       var a = f.animate([{ transform: T(m.e, m.f, s1) }, { transform: T(dx, dy, s1), offset: 0.3 }, { transform: T(dx, dy + 1.5, s1), offset: 0.5 }, { transform: T(dx, dy, s1), offset: 0.68 }, { transform: T(dx, dy, s2), offset: 0.7 }, { transform: T(0, 0, s2) }], { duration: 2600, easing: 'ease-in-out' }); a.id = 'mange';
       a.onfinish = function () { f.getAnimations().forEach(function (o) { if (o !== a) o.currentTime = 0; }); };
     });
-    if (repas > 3) { fini('poissons'); setTimeout(function () { if (zone !== 'gAqua') return; coeurs('gAqua'); ranger(); contour(); }, 1700); }
+    if (repas > 3) { fini('poissons'); gagner('poissons', 1700, 'gAqua'); setTimeout(function () { if (zone !== 'gAqua') return; coeurs('gAqua'); ranger(); contour(); }, 1700); }
   }
   function arroser() {
     arrose = true; contour(); var A = $('sArro'), P = $('sFeuil'), b = P.getBBox(), h = 'translate(-12px,-84px)', i, c;
@@ -547,7 +548,7 @@ if (!zone) Object.keys(GROUPE).forEach(bord);
       c.animate([{ transform: 'translateY(-14px)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translateY(' + b.height * 0.75 + 'px)', opacity: 0 }], { duration: 650, delay: 950 + i * 80, easing: 'ease-in' }).onfinish = partir(c);
     }
     [[2, 1150], [1, 1650], [0, 2150]].forEach(function (a) { setTimeout(feuilles, a[1], a[0]); });   /* les feuilles se redressent */
-    fini('plante'); setTimeout(function () { arrose = false; contour(); if (zone === 'gPlante') coeurs('gPlante'); }, 2900);
+    fini('plante'); gagner('plante', 2900, 'gPlante'); setTimeout(function () { arrose = false; contour(); if (zone === 'gPlante') coeurs('gPlante'); }, 2900);
   }
   var GESTES = { jBallon: [1300, 'none', 'translateY(-46px)', 'none', 'translateY(-24px)', 'none', 'translateY(-9px)', 'none'], jTrain: [1600, 'none', 'translate(-24px,13px)', 'translate(-24px,13px)', 'none'], jOurs: [1100, 'none', 'rotate(-11deg)', 'rotate(10deg)', 'rotate(-7deg)', 'rotate(5deg)', 'none'],
     jAnneaux: [750, 'none', 'scale(1.1,.86)', 'translateY(-16px) scale(.95,1.07)', 'scale(1.06,.93)', 'none'], jCubes: [750, 'none', 'scale(1.08,.88)', 'translateY(-14px) rotate(5deg)', 'scale(1.05,.94)', 'none'] };

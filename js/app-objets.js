@@ -44,6 +44,8 @@
     k /= 0.88; return L.map(function (o) { var l = o[1] * k, h = o[2] * k; return piece(O + o[0], [x - l / 2, 239.5 + 8.5 * k - h, l, h], function (i, b) { return bande(b[0] + 2, 244.5, b[2], 4.5, 0.3); }); });
   }
   var TASSES = ['cui-tasses', 74.6, 38.6], BOCAUX = ['cui-bocaux', 96, 42.5];
+  /* poufs de la cuisine : largeur, hauteur, x, y (mêmes calculs que poserPouf, js/app-cuisine-piece.js) ; 0 = origine */
+  var POUFS = [[128.6, 122.61, -29.64, 528.58]].concat([[296, 283], [294, 282], [296, 283], [300, 287], [282, 288], [284, 288], [284, 224], [328, 325], [328, 324]].map(function (o) { return [o[0] * 0.4345, o[1] * 0.4345, 34.66 - o[0] * 0.21725, 651.2 - o[1] * 0.4345]; }));
   var CUISINE = {
     lampe: lampes(196.5, 104.87, 1).map(function (l) { return [l.i].concat(l.b); }),
     fenetre: [['campagne', 252 / 242], ['moderne', 250 / 238], ['contemporain', 224 / 252]].map(function (f) { var h = 123.82, l = h * f[1]; return [O + 'cui-fenetre-' + f[0] + '-jour'].concat(rgb([58.24 - l / 2, 81.33, l, h])); }),
@@ -55,12 +57,14 @@
     vase: [['farine', 27.4, 45], ['miel', 27.5, 38], ['ustensiles', 26.3, 50], ['mixeur', 32.2, 55], ['corbeille', 50, 36.4], ['pommes', 47.4, 45], ['planche', 54, 12.6], ['tasses', 59, 30.6], ['bocaux', 62, 27.3]].map(function (o) { return piece(O + 'cui-' + o[0], [119 - o[1] / 2, 310 - o[2], o[1], o[2]], function (i, b) { return bande(b[0] + 2, 306.5, b[2], 5, 0.28); }); }),
     plan: [['campagne', 160, 588 / 429], ['contemporain', 176, 579 / 318], ['four', 172, 582 / 360]].map(function (p) { return piece(O + 'cui-plan-' + p[0], bas(63.6, 401, p[1], p[2]), function (i, b) { return tache(b, 0.46); }); }),
     tapis: [['tapis-rond', 116.32, 521.68, 160.38, 101.54], ['tapis-tresse', 97.95, 524.6, 197.31, 87.31], ['tapis1', 93.58, 525.85, 206.15, 92.31], ['tapis2', 93.44, 524.58, 206.15, 95.38], ['tapis3', 93.45, 524.68, 206.15, 95], ['tapis4', 93.45, 524.68, 206.15, 95], ['tapis5', 114.2, 520.86, 164.62, 103.46], ['tapis6', 87.38, 530.89, 218.46, 81.54]].map(function (t) { return piece(O + t[0], t.slice(1), function (i, b) { return copie(i, b, 0, 2, 'kOmT'); }); }),
-    objet: [['robot', 90], ['sapin', 134], ['cadeaux', 72]].map(function (s) { var o = sol(s[0], 330, s[0] === 'cadeaux' ? 655 : 640, s[1]); return [o.i].concat(o.b, tache(o.b, 0.4)); }),
+    objet: [['robot', 90], ['sapin', 134], ['cadeaux', 72]].map(function (s) { var o = sol(s[0], 330, s[0] === 'cadeaux' ? 655 : 640, s[1]); return [o.i].concat(o.b, tache(o.b, 0.4)); }).concat(POUFS.map(function (p, n) {   /* 4 à 13 : un second pouf, en face du premier (même taille, même place en miroir) */
+        var w = p[0] * 0.88, h = p[1] * 0.88, b = rgb([358.4 + (p[2] - 34.6) * 0.88, 627.64 + (p[3] - 627.64) * 0.88, w, h]); return [n ? O + 'pouf' + n : 'pouf'].concat(b, '<ellipse cx="358.4" cy="631" rx="57" ry="13" fill="#5b2c1e" opacity=".22" filter="url(#kFlou)"/>'); })),
     table: ['cui-table-campagne', 'cui-table-contemporain', 'cui-ilot', 'cui-table-moderne-creme'].map(function (i) { return [O + i]; }),   /* pastille ; places : TABLES, BEBES et POUFS de js/app-cuisine-piece.js */
     bebe: ['bebe1', 'bebe2', 'bebe3'].map(function (i) { return [O + i]; }),
-    pouf: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return [O + 'pouf' + n]; })
+    pouf: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return [O + 'pouf' + n]; }).concat(['robot', 'sapin', 'cadeaux'].map(function (n) { return [SOL[n][0]]; }))   /* 11 à 13 : à la place du pouf */
   };
   /* objets posés à plusieurs tailles : largeur pour laquelle leur contour a été fait */
-  var REF = { 'cui-tasses': 74.6, 'cui-bocaux': 96, 'etagere1-face': 102.1, 'etagere2-face': 102.1, 'etagere3-face': 101.89, 'etagere4-face': 102.1 };
+  var REF = { 'cui-tasses': 74.6, 'cui-bocaux': 96, 'etagere1-face': 102.1, 'etagere2-face': 102.1, 'etagere3-face': 101.89, 'etagere4-face': 102.1, 'cui-robot-aspirateur': 90, 'cui-sapin': 134, 'cui-cadeaux': 72 };
+  POUFS.forEach(function (p, n) { REF[n ? 'pouf' + n : 'pouf'] = p[0]; });
   window.yamObjets = { salon: SALON, cuisine: CUISINE, ref: REF };
 })();

@@ -343,8 +343,9 @@
     q('.cui-sol').innerHTML = sol; placerTaches();
     q('.cui-coins').innerHTML = coins;
   }
+  function lieu(b) { return salon && (b ? salon.contains(b) : !ouverte && !!veille) ? salon : el; }   /* où jouer un gain : le salon ou la cuisine */
   function eclats(b) {   /* petit « pouf » : un anneau et des étoiles qui partent du point nettoyé */
-    var r = b.getBoundingClientRect(), p = el.getBoundingClientRect(), c = q('.cui-eclats');
+    var c = lieu(b).querySelector('.cui-eclats'), r = b.getBoundingClientRect(), p = c.getBoundingClientRect();
     var x = r.left + r.width / 2 - p.left, y = r.top + r.height / 2 - p.top, i;
     function bout(cl, images, duree) {
       var e = document.createElement('i'); e.className = cl; e.style.left = x + 'px'; e.style.top = y + 'px'; c.appendChild(e);
@@ -639,7 +640,7 @@
   }
   /* le « i » des niveaux : les façons de gagner de l'XP (celles du serveur, puis celles prévues) */
   var aide = false;
-  var XP = [['Visiter la cuisine', '+5'], ['La nourrir quand elle a faim', '+1 à 3'], ['Combler son envie', '+2']];
+  var XP = [['Visiter la cuisine', '+5'], ['La nourrir quand elle a faim', '+1 à 3'], ['Combler son envie', '+2'], ['Arroser la plante', '+3'], ['Nourrir les poissons', '+2']];
   var XP_BIENTOT = [['Laver, jouer, soigner', '+1 à 6'], ['Quêtes du jour', '+5 à 20'], ['Quêtes de la semaine', '+30 à 80'],
     ['Chapitres de l’histoire', '+50'], ['Fêtes et anniversaires', '+20 à 50']];
   function facons(liste) { return '<ul>' + liste.map(function (x) { return '<li><span>' + x[0] + '</span><b>' + x[1] + ' XP</b></li>'; }).join('') + '</ul>'; }
@@ -660,13 +661,15 @@
     Promise.all([
       lignes('patate_soins', '&pieces=gt.0&select=pieces,created_at&order=created_at.desc&limit=30'),
       lignes('couple_actions', '&type=eq.menage&select=ref,created_at&order=created_at.desc&limit=30'),
+      lignes('couple_actions', '&type=eq.soin&select=ref,created_at&order=created_at.desc&limit=30'),
       lignes('patate_visites', '&select=jour&order=jour.desc&limit=14')
     ]).then(function (l) {
       var g = {};
       function ajouter(nom, j, n, rang) { var k = j + nom; if (!g[k]) g[k] = { nom: nom, j: j, n: 0, rang: rang }; g[k].n += n; if (rang > g[k].rang) g[k].rang = rang; }
       l[0].forEach(function (x) { var t = Date.parse(x.created_at); ajouter('Repas', jourDe(t), x.pieces, t % 86400000 + 1); });
       l[1].forEach(function (x) { var t = Date.parse(x.created_at); ajouter('Ménage', jourDe(t), x.ref === 'toile' ? 2 : 1, t % 86400000 + 1); });
-      l[2].forEach(function (x) { var k = x.jour + 'Passage du jour'; if (!g[k]) g[k] = { nom: 'Passage du jour', j: x.jour, n: x.jour <= '2026-12-19' ? 20 : 10, rang: 0 }; });
+      l[2].forEach(function (x) { var t = Date.parse(x.created_at), pl = /^plante/.test(x.ref); ajouter(pl ? 'Plante' : 'Poissons', jourDe(t), pl ? 5 : 3, t % 86400000 + 1); });
+      l[3].forEach(function (x) { var k = x.jour + 'Passage du jour'; if (!g[k]) g[k] = { nom: 'Passage du jour', j: x.jour, n: x.jour <= '2026-12-19' ? 20 : 10, rang: 0 }; });
       (lire('cadeaux') || []).forEach(function (x) { ajouter('Niv. ' + x.n, jourDe(x.t), x.p, x.t % 86400000 + 1); });
       gains = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.j === b.j ? b.rang - a.rang : (a.j < b.j ? 1 : -1); }).slice(0, 6);
       rendrePaliers();
@@ -1256,10 +1259,10 @@
   var xpAnim = null, xpVue = null, remplitT = 0, xpJoue = false, gagneT = 0;
   var GAGNE_DUREE = 60000;   /* la bulle « niveau gagné » s'éteint seule, même sans toucher */
   function gainXp(n, depuis) {
-    var nv = q('.cui-niv'), c = q('.cui-eclats'), i;
+    var ici = lieu(), nv = ici.querySelector('.cui-niv'), c = ici.querySelector('.cui-eclats'), i;
     if (!c.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) { xpAnim = null; montrerNiveau(nv); return; }
     xpAnim = depuis; xpJoue = true; clearTimeout(remplitT); montrerNiveau(nv);   /* l'XP passe devant « niveau gagné » le temps de l'animation */
-    var p = el.getBoundingClientRect(), r = nv.getBoundingClientRect();
+    var p = c.getBoundingClientRect(), r = nv.getBoundingClientRect();
     var tx = r.left + r.width / 2 - p.left, ty = r.top + r.height / 2 - p.top, sx = p.width / 2, sy = p.height * 0.48;
     function pos(x, y, e, a) { return 'translate(' + x + 'px,' + y + 'px) scale(' + e + ') rotate(' + a + 'deg)'; }
     function vol(cl, texte, retard, taille, fini) {
@@ -1279,11 +1282,11 @@
   /* gain : pièces qui jaillissent puis filent dans la bulle, le compte monte à chaque arrivée.
      deja : le montant affiché compte déjà le gain */
   function gain(n, ou, deja, depart) {
-    var cible = q(ou || '.cui-solde'), xp = ou === '.cui-niv', c = q('.cui-eclats'), txt = xp ? null : cible.querySelector('b');
+    var ici = lieu(), cible = ici.querySelector(ou || '.cui-solde'), xp = ou === '.cui-niv', c = ici.querySelector('.cui-eclats'), txt = xp ? null : cible.querySelector('b');
     var fin = txt ? (+txt.textContent || 0) + (deja ? 0 : n) : 0, k = Math.min(Math.max(n, 1), 12), arrives = 0, i;
     if (!c.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) { if (txt) txt.textContent = fin; return; }
     if (txt) txt.textContent = fin - n;
-    var p = el.getBoundingClientRect(), r = (cible.querySelector('svg') || cible).getBoundingClientRect();
+    var p = c.getBoundingClientRect(), r = (cible.querySelector('svg') || cible).getBoundingClientRect();
     var tx = r.left + r.width / 2 - p.left, ty = r.top + r.height / 2 - p.top, sx = depart ? depart[0] : p.width / 2, sy = depart ? depart[1] : p.height * 0.5;
     function pos(x, y, e) { return 'translate(' + x + 'px,' + y + 'px) scale(' + e + ')'; }
     for (i = 0; i < k; i++) {
@@ -1309,11 +1312,25 @@
           '<div class="cui-niv" hidden><b></b><span><i></i></span></div>' +
           '<div class="cui-solde" aria-label="Pièces">' + I.piece + '<b></b></div>' +
           '<button type="button" class="cui-rond cui-crayon" aria-label="Modifier la pièce">' + I.crayon + '</button>' +
-        '</div>';   /* le niveau n'ouvre rien ici : les paliers du salon montreront les objets de décoration */
+        '</div><div class="cui-eclats" aria-hidden="true"></div>';   /* le niveau n'ouvre rien ici : les paliers du salon montreront les objets de décoration */
     }
     if (salon.parentNode !== hote) hote.appendChild(salon);
     salon.hidden = false;
     rendreSalon();
+  }
+  /* plante arrosée, poissons nourris (js/app-salon.js) : le serveur compte le soin une seule fois pour le couple ; les pièces partent de l'objet, puis l'XP */
+  function soin(quoi, attente, objet) {
+    var fin = Date.now() + attente;
+    rpc('patate_soin', { p_quoi: quoi }).then(function (r) {
+      if (!r || !r.ok) return;
+      setTimeout(function () {
+        if (!veille || !salon || !etat) return;   /* parti du salon : tout est relu à l'écran suivant */
+        var c = salon.querySelector('.cui-eclats').getBoundingClientRect(), b = objet.getBoundingClientRect(), depuis = r.xp - r.gagne_xp;
+        etat.pieces = r.pieces; etat.xp = r.xp; etat.niveau = r.niveau; etat.xpDebut = r.xp_debut; etat.xpSuite = r.xp_suite; xpAnim = Math.max(depuis, r.xp_debut);
+        rendreSalon(); gain(r.gagne, null, true, [b.left + b.width / 2 - c.left, b.top + b.height / 2 - c.top]);
+        setTimeout(function () { if (veille) gainXp(r.gagne_xp, xpAnim); else xpAnim = null; }, 1700);
+      }, Math.max(0, fin - Date.now()));
+    }).catch(function (e) { console.warn('[salon] soin', e && e.message); });
   }
   function crayonSalon(on) {
     var c = salon && salon.querySelector('.cui-crayon'); if (!c) return;
@@ -1503,7 +1520,7 @@
     if (!el) construire(o.hote);
     g = null;
     ouverte = true; plat = null; menu = false; edition = false; choisi = null; ou = null; occupe = false;
-    el.classList.add('active'); paliers(false); passage(''); aVisiter = true; xpVue = xpAnim = null; xpJoue = false; clearTimeout(remplitT); clearTimeout(gagneT); gagneT = 0; q('.cui-niv').classList.remove('remplit');
+    el.classList.add('active'); paliers(false); passage(''); aVisiter = true; xpVue = xpAnim = null; xpJoue = false; clearTimeout(remplitT); clearTimeout(gagneT); gagneT = 0; q('.cui-niv').classList.remove('remplit'); if (salon) salon.querySelector('.cui-niv').classList.remove('remplit');
     var s = piece() ? piece().slot() : q('.cui-slot'), avec3d;
     avec3d = !!(o.placer3d && o.placer3d(s));
     if (piece()) { piece().ouvrir(avec3d); piece().lire(lire('piece') || {}); }
@@ -1526,5 +1543,5 @@
       etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1, xpDebut: d.xp_debut || 0, xpSuite: d.xp_suite, favoris: d.favoris, envie: d.envie };
       if (window.yamP3dStade) window.yamP3dStade(); }).catch(function () {});
   })(0);
-  window.yamCuisine = { crayon: crayonSalon, moment: moment, pieces: function () { return etat ? etat.pieces : null; }, ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, niveau: niveau, bebe: function () { return !!etat && niveau() < ENFANT; } };
+  window.yamCuisine = { crayon: crayonSalon, soin: soin, moment: moment, pieces: function () { return etat ? etat.pieces : null; }, ouvrir: ouvrir, fermer: fermer, veiller: veiller, enfant: ENFANT, niveau: niveau, bebe: function () { return !!etat && niveau() < ENFANT; } };
 })();
