@@ -33,7 +33,7 @@ var CORPS='<div id="t"><div id="e"><div class="ent"><button id="ret" aria-label=
 var ROSE='#c9446b',BLEU='#3a6f96',EAU='#16807b',VERT='#3f7a35',BRUN='#7a5232',NUIT='#34477a',CUI='#c25218',ROUGE='#bf3a3a';
 var Q={
 F02:['hum','#e58a17','Humeur du jour','À toi de dire ton humeur','Chacun donne la sienne','humeur'],
-F03:['sol','#c98500','Bonjour','À toi de dire bonjour','Un message chacun avant 10 h','messages'],
+F03:['sol','#c98500','Bonjour','À toi de dire bonjour','Un message chacun avant midi','messages'],
 F04:['lun',NUIT,'Bonne nuit','À toi de dire bonne nuit','Un message chacun après 21 h','messages'],
 F05:['mic',VERT,'Dix secondes de voix',"À toi d'envoyer un vocal",'Un vocal de 10 secondes chacun','messages'],
 F07:['pho',ROSE,'Couleur du jour','À toi : une photo avec du {s}','Une photo avec du {s}, chacun','messages'],
@@ -68,7 +68,7 @@ L06:['pho',ROSE,'Souvenir complet','','Avec photo, texte et date','souvenirs'],
 L09:['pag',BRUN,'Une page chacun',"À toi d'écrire ta page",'Dans votre journal','page'],
 L10:['pho',ROSE,'Trio du jour','','Un souvenir, un mot, une photo','souvenirs'],
 L13:['rep',CUI,'Même recette','À toi : la photo de ton plat','Le même plat, une photo chacun','messages'],
-W01:['sol','#c98500','Bonjour','','Un message avant 10 h, 4 jours','messages'],
+W01:['sol','#c98500','Bonjour','','Un message avant midi, 4 jours','messages'],
 W02:['hum','#e58a17','Vos humeurs','','La donner 3 jours chacun','humeur'],
 W07:['lun',BLEU,'Bonne nuit','','Un message le soir, 4 jours','messages'],
 W08:['coe',ROSE,"Ce que j'aime chez toi",'','Un petit mot par jour, 3 jours','mot'],
