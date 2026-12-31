@@ -27,7 +27,7 @@
   ['Galets', 'Vagues', 'Arcs', 'Feuilles', 'Festonné', 'Bordé'].forEach(function (x, i) { a('tapis' + (i + 1), x, 50, 'tapis', 'Partout', O + 'tapis' + (i + 1)); });
   ['campagne', 'moderne', 'contemporain'].forEach(function (x) { a('fenetre-' + x, 'Fenêtre', 50, 'murs', 'Cuisine', O + 'cui-fenetre-' + x + '-jour'); });
   (window.yamPapiers ? window.yamPapiers.plus : []).forEach(function (m) { a('mur-' + m.id, m.nom, 50, 'murs', 'Partout', '', { mur: m.id, uni: m.uni }); });
-  [['ruban', 'Ruban'], ['parchemin', 'Parchemin'], ['coeurs', 'Cœurs'], ['pancarte', 'Pancarte'], ['ailes', 'Ailes'], ['fleurs', 'Fleurs'], ['pattes', 'Pattes'], ['chien', 'Chien'], ['sieste', 'Chat couché'], ['fleuri', 'Chat fleuri']].forEach(function (x) { a('ban-' + x[0], x[1], 50, 'ban', '', '', { ban: x[0] }); });
+  [['coeurs', 'Cœurs'], ['ruban', 'Ruban'], ['parchemin', 'Parchemin'], ['pancarte', 'Pancarte'], ['ailes', 'Ailes'], ['fleurs', 'Fleurs'], ['pattes', 'Pattes'], ['chien', 'Chien'], ['sieste', 'Chat couché'], ['fleuri', 'Chat fleuri']].forEach(function (x) { a('ban-' + x[0], x[1], 50, 'ban', '', '', { ban: x[0], libre: x[0] === 'coeurs' }); });
   /* tenues complètes : un seul article, toutes les couleurs ; pack : habit (CAT de app-patate3d.js) -> couleur, '*' = la couleur choisie ; plus : habits compris mais pas portés d'office ; kc : l'habit qui donne la liste des couleurs. Côté serveur : genre « tenue » (jamais de ticket) */
   a('tenue-chef', 'Chef', 200, 'tenue', 'Cuisine', '', { ten: 1, long: 'Tenue de chef', photo: 'tenue/tenue-chef', kc: 'vst', pack: { tqu: '*', vst: '*', pch: 'marine', cch: '*' }, plus: ['pcu'] });
   /* habit seul : k = l'habit (CAT), c = sa couleur montrée, toutes comprises ; avec = la tenue qui le contient déjà (l'avoir suffit) */
@@ -53,5 +53,5 @@
     /* image d'un modèle -> peut-on le poser ? gratuit, ou acheté */
     libre: function (i) { return this.eu(deImage(i)); },
     habit: function (k) { return !HAB[k] || !!(garde() && HAB[k].some(function (i) { return eus[i]; })); },   /* habit vendu : montré dans le menu Tenue une fois acheté */
-    eu: function (id) { return !id || !garde() || !!eus[id]; } };
+    eu: function (id) { return !id || !garde() || !!eus[id] || id === 'ban-coeurs'; } };
 })();

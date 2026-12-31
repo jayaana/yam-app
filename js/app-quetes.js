@@ -27,58 +27,59 @@ mai:[["Une maison miniature","M4 11l8-7 8 7M6 10v7.500h12V10M10.500 17.500v-4h3v
 lun:[["Une veilleuse lune","M16 12.500A6.800 6.800 0 0 1 9.500 3a6.800 6.800 0 1 0 6.500 9.500zM12 16v4.500M7 20.500h10"],["Un bonnet de nuit","M4.500 16C5 8.500 9 4 14 4c3.500 0 5.500 3 5.500 7.500M15.500 16c0-3 0-5-.5-7 2 0 3.500 1 4.500 2.500M3.500 16h13v4h-13zM19.500 11.500a2 2 0 1 0 .01 0z"],["Un télescope","M4 12l12-6.500 2.500 4.500-12.500 5.500zM16 5.500l2-1 3 5.300-2.500.2M11 13.500L8 21M12 13l4 8"]],
 sol:[["Un réveil soleil","M12 8a5 5 0 1 0 .01 0zM12 10.500V13l2 1M12 2.500v2M5 6l1.400 1.400M19 6l-1.400 1.400M2.500 13H4M20 13h1.500M8.500 21l.8-1.700M15.500 21l-.8-1.700"],["Une cafetière","M8 11L6.500 20.500h11L16 11zM8 11L7 5h10l-1 6M12 5V3M17 6.500h3V13M7 6.500l-2.500-1"],["Un tournesol géant","M17 9a2.600 2.600 0 0 1-2.500 4.330 2.600 2.600 0 0 1-5 0 2.600 2.600 0 0 1-2.500-4.330 2.600 2.600 0 0 1 2.500-4.330 2.600 2.600 0 0 1 5 0 2.600 2.600 0 0 1 2.500 4.330zM12 7a2 2 0 1 0 .01 0zM12 15.500V21.500M12 20c1.200-2.500 3-3.300 5.500-3.300-.5 2.200-2.500 3.300-5.500 3.300"]]};
 
-var CORPS='<div id="t"><div id="e"><div class="ent"><button id="ret" aria-label="Retour"></button><div class="solde" id="so"></div></div><div id="par"></div><div id="pa"><div id="on"></div><div id="du"></div><div id="li"></div></div></div><div id="v"><div id="f" role="dialog" aria-modal="true"></div></div><div id="g"></div></div>';
+var CORPS='<div id="t"><div id="e"><div class="ent"><button id="ret" aria-label="Retour"></button><div class="solde" id="so"></div></div><div id="par"></div><div id="pa"><div id="on"></div><div id="du"></div><div id="li"></div></div></div><div id="v"><div id="f" role="dialog" aria-modal="true"></div></div><div id="g"></div><div id="fx"></div></div>';
 
-/* code : [icône, couleur, nom, consigne quand l'autre a fini, règle, endroit] ; {s} = sujet tiré par le serveur */
+/* code : [icône, couleur, nom, règle, endroit, 1 = à deux en même temps] ; {s} = sujet tiré par le serveur, {n} = l'autre.
+   Trois sortes de quêtes, toujours dites sur la carte : chacun sa part (chacun, dit par le serveur), ensemble, ou l'un des deux suffit. */
 var ROSE='#c9446b',BLEU='#3a6f96',EAU='#16807b',VERT='#3f7a35',BRUN='#7a5232',NUIT='#34477a',CUI='#c25218',ROUGE='#bf3a3a';
 var Q={
-F02:['hum','#e58a17','Humeur du jour','À toi de dire ton humeur','Chacun donne la sienne','humeur'],
-F03:['sol','#c98500','Bonjour','À toi de dire bonjour','Un message chacun avant midi','messages'],
-F04:['lun',NUIT,'Bonne nuit','À toi de dire bonne nuit','Un message chacun après 21 h','messages'],
-F05:['mic',VERT,'Dix secondes de voix',"À toi d'envoyer un vocal",'Un vocal de 10 secondes chacun','messages'],
-F07:['pho',ROSE,'Couleur du jour','À toi : une photo avec du {s}','Une photo avec du {s}, chacun','messages'],
-F08:['mot',BLEU,'Tout de suite','À toi de répondre vite','Répondre à un message en 10 min','messages'],
-F09:['coe',ROUGE,'Une réaction','À toi de réagir','Réagir à un message de l’autre','messages'],
-F10:['mot',ROSE,'Petit mot',"À toi d'écrire ton mot",'Un petit mot chacun','mot'],
-F11:['mot',ROSE,'Mot pour mot','','Répondre à un petit mot dans l’heure','mot'],
-F12:['mot',ROSE,'Un merci',"À toi d'écrire ton merci",'Remercier pour une chose précise','mot'],
-F15:['mus',EAU,'Une chanson pour toi','À toi de proposer un morceau','Un morceau avec une note, chacun','chanson'],
-F16:['pag',BRUN,'Mot dans le journal','À toi de commenter une page','Commenter une page de l’autre','page'],
-F17:['rep',CUI,'Repas','','Donner à manger à la patate','maison'],
-F20:['far',ROUGE,'Petite bêtise','À toi de faire une bêtise','Une bêtise chacun','betise'],
-F24:['mot',VERT,'Bonne chance','À toi de souhaiter bonne chance','Pour une chose précise de sa journée','mot'],
-M01:['jeu',BLEU,'Partie à deux','','Une partie {s}','jeu'],
-M02:['qui',BLEU,'Tu me connais','','Une partie de Quiz','quiz'],
-M03:['mus',EAU,'Une chanson à deux','','Écouter un morceau ensemble','musique'],
-M04:['pho',ROSE,'Un souvenir','','En ajouter un','souvenirs'],
-M08:['jeu',BLEU,'Autre jeu','','Un jeu à deux différent d’hier','jeux'],
-M10:['lis',VERT,'À faire à deux','','Ajouter une activité','activites'],
-M11:['pag',BRUN,'Une phrase chacun',"À toi d'ajouter une phrase",'Dans votre histoire','histoire'],
-M12:['cal','#b9701a','Jour J en vue','','Ajouter une date au calendrier','events'],
-M21:['des',BLEU,'Dessin du jour','À toi : {s}','Chacun dessine {s}','messages'],
-M22:['des',BRUN,'Poème à deux','','Trois lignes dans votre histoire','histoire'],
-M23:['mus',EAU,'Playlist à deux','À toi de proposer un morceau','Un morceau chacun, avec une note','chanson'],
-M28:['mus',NUIT,'À la même heure','','Un morceau ensemble après 21 h','musique'],
-L01:['jeu',BLEU,'Partie complète','','Memory, Skyjo ou Ocho à deux','jeux'],
-L02:['jeu',NUIT,'Ensemble ou rien','','The Mind ou Hanabi à deux','memory'],
-L03:['pag',BRUN,'Un chapitre','','Lire le même livre ensemble','livres'],
-L04:['vid',ROUGE,'Une vidéo','','En regarder une ensemble','video'],
-L05:['jeu',BLEU,'Deux jeux','','Deux jeux à deux différents','jeux'],
-L06:['pho',ROSE,'Souvenir complet','','Avec photo, texte et date','souvenirs'],
-L09:['pag',BRUN,'Une page chacun',"À toi d'écrire ta page",'Dans votre journal','page'],
-L10:['pho',ROSE,'Trio du jour','','Un souvenir, un mot, une photo','souvenirs'],
-L13:['rep',CUI,'Même recette','À toi : la photo de ton plat','Le même plat, une photo chacun','messages'],
-W01:['sol','#c98500','Bonjour','','Un message avant midi, 4 jours','messages'],
-W02:['hum','#e58a17','Vos humeurs','','La donner 3 jours chacun','humeur'],
-W07:['lun',BLEU,'Bonne nuit','','Un message le soir, 4 jours','messages'],
-W08:['coe',ROSE,"Ce que j'aime chez toi",'','Un petit mot par jour, 3 jours','mot'],
-W10:['jeu',BLEU,'Trois jeux à deux','','Trois jeux différents','jeux'],
-W11:['pho',ROSE,'Trois souvenirs','','À ajouter ensemble','souvenirs'],
-W12:['pag',BRUN,'Pages et réponses','','Une page et un commentaire chacun','page'],
-W17:['mus',EAU,'Playlist de la semaine','','Trois morceaux chacun','chanson'],
-W19:['rep',CUI,'Cuisine du monde','','Un plat {s}','messages'],
-W30:['pag',BRUN,'Lire deux fois','','Deux lectures ensemble','livres'],
-S11:['coe','#d99a00','Saint-Valentin',"À toi d'écrire ton mot",'Un petit mot chacun','mot']};
+F02:['hum','#e58a17','Humeur du jour','Choisir ton humeur','humeur'],
+F03:['sol','#c98500','Bonjour','Envoyer un message avant midi','messages'],
+F04:['lun',NUIT,'Bonne nuit','Envoyer un message après 21 h','messages'],
+F05:['mic',VERT,'Dix secondes de voix','Envoyer un vocal d’au moins 10 secondes','messages'],
+F07:['pho',ROSE,'Couleur du jour','Envoyer une photo avec du {s}','messages'],
+F08:['mot',BLEU,"Réponse éclair",'Citer un message de {n} et y répondre en moins de 10 min','messages'],
+F09:['coe',ROUGE,'Une réaction','Réagir à un message de {n}','messages'],
+F10:['mot',ROSE,'Petit mot','Écrire un petit mot à {n}','mot'],
+F11:['mot',ROSE,'Mot pour mot','Répondre à un petit mot dans l’heure','mot'],
+F12:['mot',ROSE,'Un merci','Remercier {n} dans un petit mot','mot'],
+F15:['mus',EAU,'Une chanson pour toi','Proposer un morceau avec une note','chanson'],
+F16:['pag',BRUN,'Mot dans le journal','Commenter une page de {n}','page'],
+F17:['rep',CUI,'Repas','Donner à manger à la patate','maison'],
+F20:['far',ROUGE,'Petite bêtise','Faire une bêtise à {n}','betise'],
+F24:['mot',VERT,'Bonne chance','Souhaiter bonne chance à {n}','mot'],
+M01:['jeu',BLEU,'Partie à deux','Jouer une partie {s}','jeu',1],
+M02:['qui',BLEU,'Tu me connais','Finir une partie de Quiz','quiz'],
+M03:['mus',EAU,'Une chanson à deux','Écouter le même morceau','musique',1],
+M04:['pho',ROSE,'Un souvenir','Ajouter un souvenir','souvenirs'],
+M08:['jeu',BLEU,'Autre jeu','Jouer à un autre jeu qu’hier','jeux',1],
+M10:['lis',VERT,'À faire à deux','Ajouter une activité à faire','activites'],
+M11:['pag',BRUN,"Un moment chacun",'Ajouter un moment à Notre histoire','histoire'],
+M12:['cal','#b9701a','Jour J en vue','Ajouter une date dans Events','events'],
+M21:['des',BLEU,'Dessin du jour','Dessiner {s} et envoyer la photo','messages'],
+M22:['des',BRUN,"Notre histoire",'Ajouter un moment à Notre histoire','histoire'],
+M23:['mus',EAU,'Playlist à deux','Proposer un morceau avec une note','chanson'],
+M28:['mus',NUIT,'À la même heure','Écouter le même morceau après 21 h','musique',1],
+L01:['jeu',BLEU,'Partie complète','Finir un Memory, un Skyjo ou un Ocho','jeux',1],
+L02:['jeu',NUIT,'Ensemble ou rien','Finir The Mind ou Hanabi','memory',1],
+L03:['pag',BRUN,'Un chapitre','Lire le même livre','livres',1],
+L04:['vid',ROUGE,'Une vidéo','Regarder la même vidéo','video',1],
+L05:['jeu',BLEU,'Deux jeux','Jouer à deux jeux différents','jeux',1],
+L06:['pho',ROSE,'Souvenir complet','Ajouter un souvenir avec photo, texte et date','souvenirs'],
+L09:['pag',BRUN,'Une page chacun','Écrire une page de journal','page'],
+L10:['pho',ROSE,'Trio du jour','Ajouter un souvenir, un petit mot et une photo','souvenirs'],
+L13:['rep',CUI,'Même recette','Cuisiner le même plat et envoyer la photo','messages'],
+W01:['sol','#c98500','Bonjour','Un message avant midi, 4 jours','messages'],
+W02:['hum','#e58a17','Vos humeurs','Choisir ton humeur, 3 jours','humeur'],
+W07:['lun',BLEU,'Bonne nuit','Un message après 21 h, 4 jours','messages'],
+W08:['coe',ROSE,"Ce que j'aime chez toi",'Un petit mot par jour, 3 jours','mot'],
+W10:['jeu',BLEU,'Trois jeux à deux','Jouer à trois jeux différents','jeux',1],
+W11:['pho',ROSE,'Trois souvenirs','Ajouter trois souvenirs','souvenirs'],
+W12:['pag',BRUN,'Pages et réponses','Écrire une page et en commenter une de {n}','page'],
+W17:['mus',EAU,'Playlist de la semaine','Proposer trois morceaux','chanson'],
+W19:['rep',CUI,'Cuisine du monde','Cuisiner un plat {s} et envoyer la photo','messages'],
+W30:['pag',BRUN,'Lire deux fois','Lire le même livre, deux jours différents','livres',1],
+S11:['coe','#d99a00','Saint-Valentin','Écrire un petit mot à {n}','mot']};
 /* l'ordre compte : le serveur tire le numéro (quetes-1-catalogue.sql, colonne sujets ; jeux : quetes_nb) */
 var SUJ={F07:['rouge','bleu','vert','jaune','rose','orange','blanc','noir'],M01:['de Memory','de Skyjo','d’Ocho','de Hanabi','de The Mind','d’Echo'],
 M21:['un chat à chapeau','une maison sur la lune','un gâteau géant','un poisson à moustache','une licorne en bottes','un robot amoureux','un escargot de course','un cactus en vacances','un monstre gentil','un pingouin qui danse','une fusée en fromage','un dragon qui dort'],
@@ -102,13 +103,18 @@ function vu(){try{return Object.assign({duo:[],fin:null,cad:''},JSON.parse(local
 function garde(v){v.duo=v.duo.slice(-60);if(v.fin)v.fin=v.fin.slice(-60);try{localStorage.setItem(cleVu(),JSON.stringify(v))}catch(e){}}
 
 /* cartes */
-function q0(c){return Q[c.code]||['cal',BLEU,'Quête','','','']}
-function txt(c,n){var s=SUJ[c.code];return q0(c)[n].replace('{s}',s?s[c.sujet]||s[0]:'')}
+function q0(c){return Q[c.code]||['cal',BLEU,'Quête','','']}
+function txt(c,n){var s=SUJ[c.code];return q0(c)[n].replace('{s}',s?s[c.sujet]||s[0]:'').replace('{n}',function(){return NOM})}
 function moiFait(c){return c.m>=c.z}function luiFait(c){return c.o>=c.z}
 function att(c){return !c.fini&&(!!c.attend||c.chacun&&luiFait(c)&&!moiFait(c)&&!c.envoye)}
 function peut(c){return !c.fini&&!moiFait(c)&&!c.envoye&&!(PARJOUR[c.code]&&c.fait_auj)}
 function recoit(c){return c.attend.type==='photo'?NOM+" t'a envoyé une photo":NOM+" t'a écrit"}
-function sous(c,sem){if(c.fini)return 'Terminé';if(c.attend)return recoit(c);if(c.envoye)return NOM+' doit confirmer';if(!sem&&att(c))return txt(c,3);if(c.chacun&&moiFait(c))return 'Au tour de '+NOM;if(sem&&PARJOUR[c.code]&&c.fait_auj)return 'Fait, à demain';return txt(c,4)+(!sem&&c.z>1&&c.m?' · '+c.m+' sur '+c.z:'')}
+function sorte(c){return c.chacun?'chacun':q0(c)[5]?'duo':'un'}
+function sorteT(c){var k=sorte(c);return k==='chacun'?'Chacun sa part':k==='duo'?'Ensemble':'Toi ou '+NOM}
+/* où en est la quête : [texte, vrai si c'est à moi d'agir] ; sinon la sorte de quête */
+function etape(c){if(c.fini)return ['Terminé'];if(c.attend)return [recoit(c),1];if(c.envoye)return [NOM+' doit confirmer'];if(c.chacun&&moiFait(c))return ['Au tour de '+NOM];if(PARJOUR[c.code]&&c.fait_auj)return ['Fait, à demain'];
+ if(c.chacun&&luiFait(c))return ['À ton tour',1];return [sorteT(c)+(!c.chacun&&c.z>1&&c.m?' · '+c.m+' sur '+c.z:'')]}
+function sous(c){return c.fini?'Terminé':txt(c,3)}
 function jour(){return S?S.quetes:[]}function sem(){return S?S.semaine:[]}
 function toutes(){return S?(S.special?[S.special]:[]).concat(S.quetes,S.semaine):[]}
 function nb(){return jour().filter(function(c){return c.fini}).length}
@@ -119,18 +125,21 @@ function cadeau(g){if(!S)return '';var l=g==='s'?sem():jour(),e=g==='s'?S.coffre
 
 /* part faite : une coche à la place de la photo */
 var FAIT='<b class="fait">'+ic(I.ok)+'</b>';
-function qui(c){return '<span class="qui"><span>'+(moiFait(c)?FAIT:'<img src="'+MOI+'" alt="Moi">')+'</span><span>'+(luiFait(c)?FAIT:'<img src="'+TOI+'" alt="'+NOM+'">')+'</span></span>'}
+/* deux photos séparées = chacun sa part ; collées = ensemble ; reliées par « ou » = un seul suffit */
+function qui(c){var k=sorte(c),f=function(ok,img,nom){return '<span>'+(ok?FAIT:'<img src="'+img+'" alt="'+nom+'">')+'</span>'},u=k==='chacun';return '<span class="qui '+k+'">'+f(u&&moiFait(c),MOI,'Moi')+(k==='un'?'<i>ou</i>':'')+f(u&&luiFait(c),TOI,NOM)+'</span>'}
+function mode(c,sans){if(c.fini)return '';var e=etape(c);return '<span class="mo'+(e[1]?' toi':'')+'">'+(sans?'':qui(c))+'<em>'+e[0]+'</em></span>'}
 function lot(c){return c.fini?ic(I.ok)+(c.t?T:c.g):c.t?T+'1':P+c.g}
-function carte(c){var q=q0(c);return '<button class="c'+(c===S.special?' or':'')+(c.fini?' fini':'')+'" data-q="'+c.id+'" style="--k:'+q[1]+'"><span class="ti">'+ic(I[q[0]])+'</span><span><strong>'+q[2]+'</strong><small>'+sous(c)+'</small></span><span class="dr"><span class="px">'+lot(c)+'</span>'+(c.attend&&!c.fini?'<span class="cf">Voir</span>':qui(c))+'</span></button>'}
+function carte(c){var q=q0(c);return '<button class="c'+(c===S.special?' or':'')+(c.fini?' fini'+(frais[c.id]?' neuve':''):etape(c)[1]?' att':'')+'" data-q="'+c.id+'" style="--k:'+q[1]+'"><span class="ti">'+ic(I[q[0]])+'</span><span><strong>'+q[2]+'</strong><small>'+sous(c)+'</small>'+mode(c)+'</span><span class="dr"><span class="px">'+lot(c)+'</span>'+(c.attend&&!c.fini?'<span class="cf">Voir</span>':'')+'</span></button>'}
 function pips(n,z,a){var s='';for(var i=0;i<z;i++)s+='<s class="'+(i<n?'ok':a&&i===n?'att':'')+'">'+(i<n?ic(I.ok):'')+'</s>';return '<u>'+s+'</u>'}
 function part(img,nom,n,z,a){return '<div>'+(n>=z?FAIT+'<em>'+nom+'</em>':'<img src="'+img+'" alt="'+nom+'">'+pips(n,z,a))+'</div>'}
-function carteS(c){var q=q0(c);return '<button class="c h'+(c.fini?' fini':'')+'" data-q="'+c.id+'" style="--k:'+q[1]+'"><span class="ti">'+ic(I[q[0]])+'</span><span><strong>'+q[2]+'</strong><small>'+sous(c,1)+'</small></span><span class="dr"><span class="px">'+lot(c)+'</span>'+(c.attend&&!c.fini?'<span class="cf">Voir</span>':peut(c)?'<span class="cf" data-go="'+c.id+'">Y aller</span>':'')+'</span><span class="av">'+(c.fini?'':part(MOI,'Moi',c.m,c.z,c.envoye)+part(TOI,NOM,c.o,c.z,c.attend))+'</span></button>'}
+function carteS(c){var q=q0(c);return '<button class="c h'+(c.fini?' fini'+(frais[c.id]?' neuve':''):etape(c)[1]?' att':'')+'" data-q="'+c.id+'" style="--k:'+q[1]+'"><span class="ti">'+ic(I[q[0]])+'</span><span><strong>'+q[2]+'</strong><small>'+sous(c)+'</small>'+mode(c,c.chacun)+'</span><span class="dr"><span class="px">'+lot(c)+'</span>'+(c.attend&&!c.fini?'<span class="cf">Voir</span>':peut(c)?'<span class="cf" data-go="'+c.id+'">Y aller</span>':'')+'</span><span class="av">'+(c.fini||!c.chacun&&c.z<2?'':c.chacun?part(MOI,'Moi',c.m,c.z,c.envoye)+part(TOI,NOM,c.o,c.z,c.attend):'<div>'+pips(c.m,c.z)+'</div>')+'</span></button>'}
 
 /* défis : D = [clé, couleur, nom, compte, paliers, récompenses prises, ordre, unité, pas] ; niveaux sans fin, le compteur ne repart jamais ; mêmes règles que quetes_defi */
 function cad(d,n){return ic('<path d="'+CD[d[0]][n][1]+'"/>')}
 function but(d,i){return i<4?d[4][i]:d[4][3]+(i-3)*d[8]}
 function rec(d,i){var o=d[6],n=i>>2,k=o[i%4];return k==='p'?(o.slice(0,i%4).indexOf('p')<0?(n?50:20):(n?100:50)):(k==='o'&&n>2)||(k==='t'&&n)?100:k}
 function dr(d){return d[3]>=but(d,d[5])}
+function prets(){return S?D.filter(dr).length:0}
 function gagnes(){var l=[];D.forEach(function(d){[0,1,2].forEach(function(n){l.push({d:d,n:n,ok:d[5]>n*4+3})})});return l}
 function rondC(x){return '<span class="'+(x.ok?'':'gris')+'" style="--k:'+x.d[1]+'">'+cad(x.d,x.n)+'</span>'}
 function carteD(d){var c=d[5],i=D.indexOf(d),n=c>>2,g=rec(d,c),e='',bu=but(d,c),v=Math.min(d[3],bu);
@@ -141,7 +150,7 @@ function carteD(d){var c=d[5],i=D.indexOf(d),n=c>>2,g=rec(d,c),e='',bu=but(d,c),
 function partie(){if(!S||S.partie===undefined)return '';return '<button class="pj'+(S.partie?' fini':'')+'" data-jeux="1"><span>'+ic(I.jeu)+'Première partie à deux</span><b>'+(S.partie?ic(I.ok):P+5)+'</b></button>'}
 function liste(){
  if(!S)return '<p class="vide">Chargement</p>';
- if(on===0){/* l'autre attend, à faire, au tour de l'autre, terminées */var rg=function(c){return c.fini?3:att(c)?0:moiFait(c)||c.envoye?2:1};return (S.special?carte(S.special):'')+jour().map(function(c,i){return [c,i]}).sort(function(a,b){return rg(a[0])-rg(b[0])||a[1]-b[1]}).map(function(x){return carte(x[0])}).join('')+partie()}
+ if(on===0){/* l'autre attend, à faire, au tour de l'autre, terminées */var rg=function(c){if(frais[c.id])return c.id in rang?rang[c.id]:1;return rang[c.id]=c.fini?3:att(c)?0:moiFait(c)||c.envoye?2:1};return (S.special?carte(S.special):'')+jour().map(function(c,i){return [c,i]}).sort(function(a,b){return rg(a[0])-rg(b[0])||a[1]-b[1]}).map(function(x){return carte(x[0])}).join('')+partie()}
  if(on===1)return sem().map(carteS).join('');
  var k=function(d){return dr(d)?2:d[3]/but(d,d[5])};return D.slice().sort(function(a,b){return k(b)-k(a)}).map(carteD).join('')}
 
@@ -153,25 +162,38 @@ function bande(){var p=$('par'),n,c,h;
  p.className=s?'sem':'';p.innerHTML='<i class="fil" style="width:'+(s?(n>2?300:n>1?96:0):Math.min(300,Math.max(0,n*62.4-20)))+'px"></i>'+a.concat(b).map(function(x,i){return '<b class="'+(x.fini?'ok':'')+(!s&&x.fini&&i===neuf?' neuf':'')+'">'+ic(I[x.fini?'ok':q0(x)[0]])+'</b>'}).join('')+'<button id="cad" class="'+c+'" aria-label="'+(c==='pris'?'Cadeau ouvert':s?'Coffre surprise':'Cadeau surprise')+'">'+IMG(s?'coffre':'cadeau',c==='pris')+(c==='pris'?'<span>'+ic(I.ok)+'</span>':s||S&&S.cadeau_lot!==undefined?'':'<span>'+P+15+'</span>')+'</button>'}
 function heure(){if(!S)return '';var r=Math.max(0,Date.parse(S.minuit)-(Date.now()+decal)),h=Math.floor(r/36e5),m=Math.floor(r%36e5/6e4);return h?'Encore '+h+' h '+('0'+m).slice(-2):'Encore '+Math.max(1,m)+' min'}
 function duree(){$('du').innerHTML=ic(I.hor)+(on?"Jusqu'à dimanche":heure())}
-function tout(){if(!ouverte||!racine)return;gens();var y=$('li').scrollTop;
- $('so').innerHTML='<span>'+P+(S?S.pieces:'')+'</span><span>'+T+(S?S.tickets:'')+'</span>';$('ret').innerHTML=ic(I.ret);bande();neuf=-1;
- var pt=[on&&jour().some(att),on!==1&&(sem().some(function(c){return c.attend})||cadeau('s')==='pret'),on<2&&S&&D.some(dr)];
- $('on').innerHTML=[["Aujourd'hui",'sol'],['Semaine','cal'],['Défis','cou']].map(function(x,i){return '<button data-o="'+i+'" class="'+(i===on?'on':'')+'">'+ic(I[x[1]])+x[0]+(pt[i]?'<i></i>':'')+'</button>'}).join('');
- $('du').style.display=on===2||!S?'none':'';duree();$('li').className=on===2?'lib':'';$('li').innerHTML=liste();$('li').scrollTop=y}
+/* solde affiché : pendant que des pièces volent (vol), il monte à leur arrivée ; sinon c'est celui du serveur */
+var vol=0,aff={p:0,t:0},calme=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)');
+function solde(){if(!vol&&S)aff={p:S.pieces,t:S.tickets};$('so').innerHTML='<span>'+P+'<b>'+(S?aff.p:'')+'</b></span><span>'+T+'<b>'+(S?aff.t:'')+'</b></span>'}
+function anime(e,k,o){if(!e||!e.animate||calme&&calme.matches)return;if(typeof o==='number')o={duration:o};o.easing=o.easing||'cubic-bezier(.2,.8,.3,1)';return e.animate(k,o)}
+/* liste : rien n'est refait si rien n'a changé ; une carte qui change de place y glisse, une carte qui change d'état rebondit */
+var html='',htmlOn=-1;function cles(){var o={};[].forEach.call($('li').querySelectorAll('.c'),function(c){o[c.dataset.q?'q'+c.dataset.q:'d'+c.dataset.d]={e:c,y:c.offsetTop,k:c.className}});return o}
+function pose(y){var h=liste(),l=$('li');if(h===html&&htmlOn===on)return;var a=htmlOn===on?cles():null;l.innerHTML=html=h;htmlOn=on;l.scrollTop=y;if(!a||l.classList.contains('entre'))return;
+ var b=cles();for(var c in b){var x=a[c];if(!x)continue;var d=x.y-b[c].y,n=x.k!==b[c].k;if(d||n)anime(b[c].e,[{transform:'translateY('+d+'px)'+(n?' scale(.94)':'')},{transform:'none'}],{duration:480,easing:'cubic-bezier(.3,1.35,.5,1)'})}}
+/* entrée d'un onglet : les cartes arrivent l'une après l'autre, les barres se remplissent */
+var finE=0;function entree(de){var l=$('li');l.classList.remove('entre');void l.offsetWidth;l.classList.add('entre');[].forEach.call(l.children,function(c,i){c.style.setProperty('--i',Math.min(i,8))});clearTimeout(finE);finE=setTimeout(function(){l.classList.remove('entre')},1100);
+ if(de!==undefined&&de!==on){var c=$('on').querySelector('.cur');anime(c,[{transform:'translateX('+(de-on)*100+'%)'},{transform:'none'}],{duration:340,easing:'cubic-bezier(.3,1.3,.5,1)'})}}
+/* quête finie pas encore vue : elle se coche à sa place, paie, puis glisse en bas de la liste */
+var frais={},rang={},finF=0;function neufs(){if(!S)return [];var v=vu();return toutes().filter(function(c){return c.fini&&(!v.fin||v.fin.indexOf(c.id)<0)})}
+function tout(){if(!ouverte||!racine)return;neufs().forEach(function(c){frais[c.id]=1});gens();var y=$('li').scrollTop;
+ solde();$('ret').innerHTML=ic(I.ret);bande();neuf=-1;
+ var pt=[on&&jour().some(att),on!==1&&(sem().some(function(c){return c.attend})||cadeau('s')==='pret'),prets()];
+ $('on').innerHTML='<b class="cur" style="left:calc(4px + '+on+' * (100% - 8px) / 3)"></b>'+[["Aujourd'hui",'sol'],['Semaine','cal'],['Défis','cou']].map(function(x,i){return '<button data-o="'+i+'" class="'+(i===on?'on':'')+'">'+ic(I[x[1]])+x[0]+(pt[i]?i===2?'<i class="nb">'+pt[i]+'</i>':'<i></i>':'')+'</button>'}).join('');
+ $('du').style.display=on===2||!S?'none':'';duree();$('li').classList.toggle('lib',on===2);pose(y)}
 
 /* fiches */
 function voirF(h,o){ouv=o||'x';$('f').innerHTML=h;$('f').scrollTop=0;$('v').className='vis'}
-function ferme(){$('v').className='';ouv=null;faire=null}
+var gain=null;function ferme(){if(gain){var x=gain;gain=null;vole(ou($('f').querySelector('.lot')),x.p,x.t)}$('v').className='';ouv=null;faire=null}
 function tete(c){var q=q0(c);return '<div class="ti" style="--k:'+q[1]+'">'+ic(I[q[0]])+'</div><h2>'+q[2]+'</h2>'}
 function par(id){return toutes().filter(function(c){return c.id===id})[0]}
 function fiche(id){var c=par(id);if(!c)return;var h=tete(c),s=sem().indexOf(c)>=0;
  if(c.attend&&!c.fini)h+='<p>'+recoit(c)+'</p>'+(c.attend.texte?'<div class="mot">'+esc(c.attend.texte)+'</div>':'')+'<div class="bt"'+(c.attend.texte?'':' style="margin-top:16px"')+'>'+(c.attend.type==='photo'?'<button class="se" data-b="voir">Voir</button>':'')+'<button data-b="conf">Confirmer</button></div>';
- else{h+='<p>'+txt(c,4)+'</p><div class="pt">'+[[MOI,'Moi',c.m],[TOI,NOM,c.o]].map(function(x){var o=x[2]>=c.z;return '<div class="'+(o?'ok':'')+'"><img src="'+x[0]+'" alt=""><span><b>'+x[1]+'</b><em>'+(o?'Fait':c.z>1?x[2]+' sur '+c.z:'À faire')+'</em></span></div>'}).join('')+'</div><div class="bt">'+(peut(c)?(!s&&c!==S.special&&!c.m&&!c.o?'<button class="se" data-b="chg"'+(S.change?'':' disabled')+'>'+ic(I.tour)+'Changer</button>':'')+'<button data-b="va">Y aller</button>':'<button data-b="non">'+(c.fini?'Fermer':sous(c,s))+'</button>')+'</div>'}
+ else{h+='<p>'+txt(c,3)+'</p><div class="pt">'+(c.chacun?[[MOI,'Moi',c.m],[TOI,NOM,c.o]].map(function(x){var o=x[2]>=c.z;return '<div class="'+(o?'ok':'')+'"><img src="'+x[0]+'" alt=""><span><b>'+x[1]+'</b><em>'+(o?'Fait':c.z>1?x[2]+' sur '+c.z:'À faire')+'</em></span></div>'}).join(''):'<div class="'+(c.fini?'ok':'')+'">'+qui(c)+'<span><b>'+sorteT(c)+'</b><em>'+(c.fini?'Fait':c.z>1&&c.m?c.m+' sur '+c.z:sorte(c)==='duo'?'Tous les deux en même temps':'Un seul suffit')+'</em></span></div>')+'</div><div class="bt">'+(peut(c)?(!s&&c!==S.special&&!c.m&&!c.o?'<button class="se" data-b="chg"'+(S.change?'':' disabled')+'>'+ic(I.tour)+'Changer</button>':'')+'<button data-b="va">Y aller</button>':'<button data-b="non">'+(c.fini?'Fermer':etape(c)[0])+'</button>')+'</div>'}
  voirF(h,id)}
 function ficheV(){voirF('<h2>Votre collection</h2><div class="tr">'+gagnes().map(rondC).join('')+'</div><div class="bt"><button data-b="non">Fermer</button></div>')}
 /* toucher un défi : ses trois objets ; neuf = annonce du niveau suivant */
 function ficheD(i,nv){var d=D[i],n=d[5]>>2,nom=n<3?CD[d[0]][n][0]:'';
- voirF('<div class="ti" style="--k:'+d[1]+'">'+(nv?cad(d,Math.min(n-1,2)):ic(I[d[0]]))+'</div><h2>'+(nv?'Niveau '+(n+1):d[2])+'</h2>'+(nv?'<p>'+(n<3?'Prochain cadeau : '+nom.charAt(0).toLowerCase()+nom.slice(1):'Encore des pièces à gagner')+'</p>':'')+'<div class="n3" style="--k:'+d[1]+'">'+[0,1,2].map(function(x){var k=x*4+3,ok=d[5]>k;return '<div class="'+(ok?'ok':x===n?'ici':'gris')+'"><small>Niveau '+(x+1)+'</small><span>'+cad(d,x)+'</span><em>'+CD[d[0]][x][0].replace(/^(Une?|Des) /,'').replace(/^./,function(c){return c.toUpperCase()})+'</em><b>'+(ok?ic(I.ok)+'Gagné':but(d,k)+' '+d[7])+'</b></div>'}).join('')+'</div><div class="bt"><button data-b="non">'+(nv?'Continuer':'Fermer')+'</button></div>')}
+ voirF((nv?'<div class="lot gagne obj" style="--k:'+d[1]+'"><span>'+cad(d,Math.min(n-1,2))+'</span></div>':'<div class="ti" style="--k:'+d[1]+'">'+ic(I[d[0]])+'</div>')+'<h2>'+(nv?n<4?CD[d[0]][n-1][0]:'Niveau '+(n+1):d[2])+'</h2>'+(nv?'<p>Niveau '+(n+1)+' débloqué</p>':'')+'<div class="n3" style="--k:'+d[1]+'">'+[0,1,2].map(function(x){var k=x*4+3,ok=d[5]>k;return '<div class="'+(ok?'ok':x===n?'ici':'gris')+'"><small>Niveau '+(x+1)+'</small><span>'+cad(d,x)+'</span><em>'+CD[d[0]][x][0].replace(/^(Une?|Des) /,'').replace(/^./,function(c){return c.toUpperCase()})+'</em><b>'+(ok?ic(I.ok)+'Gagné':but(d,k)+' '+d[7])+'</b></div>'}).join('')+'</div><div class="bt"><button data-b="non">'+(nv?'Continuer':'Fermer')+'</button></div>')}
 function ficheP(){var p=S&&S.passe;if(!p)return;voirF('<h2>La semaine passée</h2>'+(p.detail||[]).map(function(x){return '<p class="lg"><span>'+q0(x)[2]+'</span><b>'+P+x.n+'</b></p>'}).join('')+'<div class="bt"><button data-b="passe">Récupérer '+p.total+' pièces</button></div>')}
 /* petits mots : écrits ici, enregistrés dans les Petits mots de l'onglet Nous */
 function ecrire(c){voirF(tete(c)+'<textarea id="tx" rows="3" maxlength="300" placeholder="Écris à '+NOM+'"></textarea><div class="bt"><button data-b="env">Envoyer</button></div>','e'+c.id);$('tx').focus()}
@@ -197,27 +219,47 @@ var LIEUX={
  quiz:function(){onglet('jeux');apres(450,function(){window.openQuiz()})},
  video:function(){onglet('jeux');apres(450,function(){window.openCowatchModal()})},
  souvenirs:function(){nous('souvenirsSection')},activites:function(){nous('activitesSection')},histoire:function(){nous('timelineSection')},livres:function(){nous('Books')}};
-function aller(c){var l=q0(c)[5];if(l==='mot'){ecrire(c);return}ferme();fermer();if(LIEUX[l])LIEUX[l](c)}
+function aller(c){var l=q0(c)[4];if(l==='mot'){ecrire(c);return}ferme();fermer();if(LIEUX[l])LIEUX[l](c)}
 
 /* gains */
-function gagne(h){var g=$('g');g.innerHTML='<span>'+h+'</span>';g.className='';void g.offsetWidth;g.className='vis'}
-function fait(nom,corps,suite){if(occupe)return;occupe=true;rpc(nom,corps).then(function(e){occupe=false;recu(e);if(suite)suite(e)},function(){occupe=false;dit('Pas de connexion')})}
+function gagne(h,o){var g=$('g');g.innerHTML='<span>'+h+'</span>';o=o||{x:196,y:220};g.style.top=Math.max(150,o.y-62)+'px';g.style.left=Math.max(-130,Math.min(130,o.x-196))+'px';g.className='';void g.offsetWidth;g.className='vis'}
+/* centre d'un élément dans le repère de l'écran (393 de large) */
+function ou(e){var t=$('t').getBoundingClientRect(),r=e&&e.getBoundingClientRect(),k=t.width/393;return r&&r.width&&k?{x:(r.left+r.width/2-t.left)/k,y:(r.top+r.height/2-t.top)/k}:{x:196,y:330}}
+function grain(h,k,o){var e=document.createElement('i');e.innerHTML=h;$('fx').appendChild(e);anime(e,k,o);setTimeout(function(){e.remove()},o.duration+(o.delay||0)+60)}
+/* éclat de confettis */
+var CF=['#ffc21f','#ff84a7','#d4306f','#25b8ad','#fff'];function eclat(o,n,fort){if(calme&&calme.matches)return;var f=fort||1;for(var i=0;i<n;i++){var a=Math.PI*2*i/n+Math.random()*.5,d=(45+Math.random()*60)*f,x=o.x+Math.cos(a)*d,y=o.y+Math.sin(a)*d-20*f,g=Math.random()*540-270,t=function(X,Y,G,z){return 'translate('+X+'px,'+Y+'px) rotate('+G+'deg) scale('+z+')'};
+ grain('<s style="background:'+CF[i%5]+(i%3?'':';border-radius:50%')+'"></s>',[{transform:t(o.x,o.y,0,.3),opacity:1},{transform:t(x,y,g,1),opacity:1,offset:.45,easing:'ease-in'},{transform:t(x+(x-o.x)*.25,y+70*f,g*1.8,.7),opacity:0}],{duration:850+Math.random()*350,fill:'both'})}}
+/* les pièces et tickets jaillissent de o, volent jusqu'au compteur, qui monte à chaque arrivée ; vol a été augmenté avant la réponse du serveur */
+function vole(o,p,t){if(!ouverte||calme&&calme.matches||!p&&!t){vol=Math.max(0,vol-1);solde();return}
+ var n=p?Math.min(10,4+Math.round(p/10)):0,tot=n+(t||0),so=$('so').children,c=[ou(so[0].querySelector('svg')),ou(so[1].querySelector('svg'))],pas=0;eclat(o,14);
+ for(var i=0;i<tot;i++)(function(i){var tk=i>=n,b=c[tk?1:0],a=Math.random()*6.3,d=22+Math.random()*38,x=o.x+Math.cos(a)*d,y=o.y+Math.sin(a)*d,de=i*55,tr=function(X,Y,z){return 'translate('+X+'px,'+Y+'px) scale('+z+')'};
+  grain(tk?T:P,[{transform:tr(o.x,o.y,.3),opacity:0},{transform:tr(x,y,1.15),opacity:1,offset:.3,easing:'ease-in-out'},{transform:tr((x+b.x)/2+(i%2?34:-34),(y+b.y)/2,1),opacity:1,offset:.68,easing:'ease-in'},{transform:tr(b.x,b.y,.75),opacity:1}],{duration:820,delay:de,fill:'both',easing:'linear'});
+  setTimeout(function(){if(tk)aff.t++;else{var v=Math.round(p*(i+1)/n);aff.p+=v-pas;pas=v}var e=$('so').children[tk?1:0];if(!e)return;e.querySelector('b').textContent=tk?aff.t:aff.p;anime(e,[{transform:'scale(1.22)'},{transform:'none'}],200)},820+de)})(i);
+ setTimeout(function(){vol=Math.max(0,vol-1);solde()},900+tot*55)}
+function fait(nom,corps,suite,rate){if(occupe)return false;occupe=true;rpc(nom,corps).then(function(e){occupe=false;recu(e);if(suite)suite(e)},function(){occupe=false;dit('Pas de connexion');if(rate)rate()});return true}
 /* un seul cadeau par couple : pour l'autre, l'animation rejoue une fois sans rien regagner */
 /* coffre de la semaine : un lot tiré par le serveur {p: pièces, t: ticket, a: article} (quetes-6-coffre.sql) */
 function vigA(a){if(!a)return IMG('coffre',1);if(a.photo)return '<img src="assets/'+a.photo+'.webp" alt="">';if(a.ban)return window.yamBannieres.vignette(a.ban);if(a.mur)return window.yamPapiers.vignette(window.yamPapiers.liste.filter(function(p){return p.id===a.mur})[0]);return '<img src="assets/'+a.img+'.webp" alt="">'}
-function lotC(x,qui,j){if(!x)return;var a=x.a&&window.yamArticles&&window.yamArticles.par[x.a],n=x.a?(a?(a.ban?'Bannière ':a.mur?'Papier peint ':'')+(a.long||a.nom):'Un cadeau'):x.t?'1 ticket':x.p+' pièces';voirF('<div class="lot'+(a&&a.ban?' long':'')+'">'+(x.a?vigA(a):x.t?T:P)+'</div><h2>'+n+'</h2>'+(qui||x.a?'<p>'+(qui?(j?'Cadeau':'Coffre')+' ouvert par '+qui:(a&&a.ban?'À mettre depuis la boutique':a&&a.ten?'À porter depuis la Maison':'À poser depuis la Maison'))+'</p>':'')+'<div class="bt"><button data-b="non">Super</button></div>','lot')}
+function lotC(x,qui,j){if(!x)return;var a=x.a&&window.yamArticles&&window.yamArticles.par[x.a],n=x.a?(a?(a.ban?'Bannière ':a.mur?'Papier peint ':'')+(a.long||a.nom):'Un cadeau'):x.t?'1 ticket':x.p+' pièces';voirF('<div class="lot gagne'+(a&&a.ban?' long':'')+'">'+(x.a?vigA(a):x.t?T:P)+'</div><h2>'+n+'</h2>'+(qui||x.a?'<p>'+(qui?(j?'Cadeau':'Coffre')+' ouvert par '+qui:(a&&a.ban?'À mettre depuis la boutique':a&&a.ten?'À porter depuis la Maison':'À poser depuis la Maison'))+'</p>':'')+'<div class="bt"><button data-b="non">Super</button></div>','lot');setTimeout(function(){if(ouv==='lot')eclat(ou($('f').querySelector('.lot')),26,1.5)},260)}
 /* pas encore gagné, ou déjà ouvert : la fiche dit comment l'avoir et ce qu'il contient */
 function ficheCadeau(g){if(!S)return;var s=g==='s',l=s?sem():jour(),n=l.filter(function(c){return c.fini}).length,z=l.length,pris=cadeau(g)==='pris',h='',i;if(!z)return;
  for(i=0;i<z;i++)h+='<i class="'+(i<n?'ok':'')+'">'+(i<n?ic(I.ok):'')+'</i>';
  voirF('<div class="lot">'+IMG(s?'coffre':'cadeau',pris)+'</div><h2>'+(pris?(s?'Coffre ouvert':'Cadeau ouvert'):n+' quête'+(n>1?'s':'')+' sur '+z)+'</h2>'+(pris?'<p>Le prochain arrive '+(s?'lundi':'demain')+'</p>':'<div class="rds">'+h+'</div><p>Finissez les '+z+' quêtes '+(s?'de la semaine':'du jour')+' à deux</p><p class="gn">'+(!s?(S.cadeau_lot===undefined?P+'15 pièces':'Des pièces ou un ticket'):S.coffre_lot===undefined?P+'30 pièces':'Des pièces, un ticket, un objet ou une tenue')+'</p>')+'<div class="bt"><button data-b="non">Fermer</button></div>','cad')}
 function ouvreCadeau(g){if(cadeau(g)!=='pret')return ficheCadeau(g);var n=15,jourC=g==='s'?S.lundi:S.jour,deLui=function(){var v=vu();v['cad'+g]=jourC;garde(v);if(g==='s')lotC(S.coffre_lot,NOM);else if(S.cadeau_lot)lotC(S.cadeau_lot,NOM,1);else gagne(P+'+'+n+' par '+NOM);tout()};
  if((g==='s'?S.coffre:S.cadeau)==='autre'){deLui();return}
- fait('quetes_cadeau',{p_genre:g},function(e){if(e.ok&&(g==='s'||e.cadeau_lot)){lotC({p:e.gain_pieces,t:e.gain_tickets,a:e.gain_article});if(e.gain_article&&window.yamBoutique)window.yamBoutique.charger().catch(function(){})}else if(e.ok)gagne(P+'+'+e.gain_pieces);else if((g==='s'?S.coffre:S.cadeau)==='autre')deLui()})}
-function recupere(i){var d=D[i],k=d[5],g=rec(d,k);fait('quetes_defi',{p_defi:d[0]},function(e){if(!e.ok)return;gagne(e.gain_tickets?T+'+1':e.gain_objet?cad(d,k>>2)+CD[d[0]][k>>2][0]:P+'+'+e.gain_pieces);if((k+1)%4===0)setTimeout(function(){if(ouverte&&!ouv)ficheD(i,1)},1300)})}
+ if(occupe)return;
+ /* le cadeau s'agite, puis s'ouvre sur le lot */
+ var t0=Date.now(),lache=function(){vol=Math.max(0,vol-1);if(ouv==='ouvre')ferme();solde()};vol++;voirF('<div class="lot secoue">'+IMG(g==='s'?'coffre':'cadeau',0)+'</div>','ouvre');
+ fait('quetes_cadeau',{p_genre:g},function(e){if(!e.ok){lache();if((g==='s'?S.coffre:S.cadeau)==='autre')deLui();return}
+  setTimeout(function(){if(!ouverte){vol=Math.max(0,vol-1);return}gain={p:e.gain_pieces||0,t:e.gain_tickets||0};lotC({p:e.gain_pieces,t:e.gain_tickets,a:e.gain_article})},Math.max(0,900-(Date.now()-t0)));
+  if(e.gain_article&&window.yamBoutique)window.yamBoutique.charger().catch(function(){})},lache)}
+function recupere(i,el){if(occupe)return;var d=D[i],k=d[5],o=ou(el&&el.querySelector('.gr')),rate=function(){vol=Math.max(0,vol-1);solde()};vol++;anime(el,[{transform:'none'},{transform:'scale(.95)'},{transform:'scale(1.02)'},{transform:'none'}],260);
+ fait('quetes_defi',{p_defi:d[0]},function(e){if(!e.ok){rate();return}if(e.gain_objet){rate();eclat(o,14);ficheD(i,1);setTimeout(function(){eclat(ou($('f').querySelector('.lot')),26,1.5)},260);return}
+  gagne(e.gain_tickets?T+'+1':P+'+'+e.gain_pieces,o);vole(o,e.gain_pieces,e.gain_tickets)},rate)}
 /* quêtes finies depuis la dernière visite de la page : animation, une fois */
-function finies(){if(!ouverte||!S)return;var v=vu(),l=toutes().filter(function(c){return c.fini}),n=l.filter(function(c){return !v.fin||v.fin.indexOf(c.id)<0});if(!n.length)return;
+function finies(){if(!ouverte||!S)return;var v=vu(),n=neufs();if(!n.length)return;n.forEach(function(c){frais[c.id]=1});clearTimeout(finF);finF=setTimeout(function(){frais={};tout()},1500);
  v.fin=(v.fin||[]).concat(n.map(function(c){return c.id}));garde(v);var p=0,t=0;n.forEach(function(c){if(c.t)t++;else p+=c.g});if(on===0&&n.some(function(c){return jour().indexOf(c)>=0}))neuf=nb()-1;
- tout();gagne((p?P+'+'+p:'')+(t?T+'+'+t:''))}
+ if(p||t){if(!vol)aff={p:S.pieces,t:S.tickets};vol++;aff.p-=p;aff.t-=t}tout();var e=$('li').querySelector('[data-q="'+n[0].id+'"]'),o=ou(e&&e.querySelector('.px'));if(o.y>760||o.y<270)o={x:196,y:330};gagne((p?P+'+'+p:'')+(t?T+'+'+t:''),o);vole(o,p,t)}
 function luDuo(){if(!S)return;var v=vu(),n=0;toutes().filter(att).forEach(function(c){var k=cleDuo(c);if(v.duo.indexOf(k)<0){v.duo.push(k);n++}});if(n)garde(v)}
 
 /* serveur */
@@ -239,7 +281,7 @@ function pretA(){return S&&(pleins(jour())&&!S.cadeau||pleins(sem())&&!S.coffre)
 function attendA(){var v=vu();return S?toutes().filter(function(c){return att(c)&&v.duo.indexOf(cleDuo(c))<0})[0]:null}
 function accueil(){var b=document.getElementById('homeQuetes');if(!b)return;var p=document.getElementById('homeQuetesPts'),t=document.getElementById('homeQuetesNt'),n=nb(),h='';
  for(var i=0;i<jour().length;i++)h+='<i class="'+(i<n?'ok':'')+'"></i>';p.innerHTML=h;p.hidden=!S||pleins(jour());
- var g=pretA(),a=g?null:attendA();t.hidden=!g&&!a;t.innerHTML=g?PAQ:DUO;b.setAttribute('aria-label',S?'Quêtes, '+n+' sur '+jour().length+(g?', cadeau à ouvrir':a?', à toi':''):'Quêtes')}
+ var g=pretA()||prets()>0,a=g?null:attendA();t.hidden=!g&&!a;t.innerHTML=g?PAQ:DUO;b.setAttribute('aria-label',S?'Quêtes, '+n+' sur '+jour().length+(g?(pretA()?', cadeau à ouvrir':', récompense à récupérer'):a?', à toi':''):'Quêtes')}
 function bulle(libre){var b=document.querySelector('.gh-bubble'),t=null;if(libre&&S){gens();var u=moi()||{},nom=u.partner_pseudo||'Ta moitié',a;
   if(pretA())t='Tout est fini ! Votre cadeau vous attend.';else if((a=attendA()))t=a.attend?(a.attend.type==='photo'?nom+" t'a envoyé une photo. Viens voir !":nom+" t'a écrit. Viens voir !"):nom+' a fait sa part : '+q0(a)[2].toLowerCase()+'. À toi !'}
  if(b)b.classList.toggle('hq',!!t);return t}
@@ -255,16 +297,16 @@ function construire(){if(hote)return;hote=document.createElement('div');hote.id=
  document.body.appendChild(hote);
  yamGardeDefile(hote,['li','f','tx']);
  $('v').addEventListener('click',function(e){if(e.target===this){ferme();return}var b=e.target.closest('[data-b]');if(!b)return;var k=b.dataset.b,c=typeof ouv==='number'?par(ouv):typeof ouv==='string'&&ouv[0]==='e'?par(+ouv.slice(1)):null;
-  if(k==='passe'){fait('quetes_passe',{},function(r){ferme();if(r.gain_pieces)gagne(P+'+'+r.gain_pieces)});return}
+  if(k==='passe'){var o=ou(b),rate=function(){vol=Math.max(0,vol-1);solde()};if(occupe)return;vol++;fait('quetes_passe',{},function(r){ferme();if(r.gain_pieces){gagne(P+'+'+r.gain_pieces);vole(o,r.gain_pieces,0)}else rate()},rate);return}
   if(k==='non'||!c){ferme();return}
   if(k==='env')envoyer(c);else if(k==='va')aller(c);else if(k==='voir'){ferme();fermer();onglet('messages')}
   else if(k==='conf'){ouv='x';fait('quetes_confirmer',{p_id:c.id},ferme)}
   else if(k==='chg'){ouv='x';fait('quetes_changer',{p_id:c.id},function(r){ferme();if(!r.ok)dit(r.raison==='deja'?'Déjà changé aujourd’hui':'Quête déjà commencée')})}});
  $('e').addEventListener('click',function(e){var go=e.target.closest('[data-go]');if(go){var w=par(+go.dataset.go);if(w)aller(w);return}if(e.target.closest('[data-jeux]')){if(!S.partie){fermer();LIEUX.jeux()}return}
-  var b=e.target.closest('button');if(!b){if(e.target.closest('.pc')){ficheV();return}var z=e.target.closest('.c.d');if(!z)return;if(dr(D[+z.dataset.d]))recupere(+z.dataset.d);else ficheD(+z.dataset.d);return}
+  var b=e.target.closest('button');if(!b){if(e.target.closest('.pc')){ficheV();return}var z=e.target.closest('.c.d');if(!z)return;if(dr(D[+z.dataset.d]))recupere(+z.dataset.d,z);else ficheD(+z.dataset.d);return}
   if(b.id==='ret'){fermer();return}if(b.id==='cad'){ouvreCadeau(on===1?'s':'j');return}
-  if(b.dataset.o){on=+b.dataset.o;$('li').scrollTop=0;tout()}else if(b.dataset.r)recupere(+b.dataset.r);else if(b.dataset.v)ficheV();else if(b.dataset.q)fiche(+b.dataset.q)})}
-function ouvrir(o,id){if(!hote)construire();ouverte=true;on=o||0;document.documentElement.setAttribute('data-yam-quetes','1');window.scrollTo(0,0);hote.hidden=false;taille();$('li').scrollTop=0;tout();
+  if(b.dataset.o){var de=on;on=+b.dataset.o;if(de===on)return;$('li').scrollTop=0;tout();entree(de)}else if(b.dataset.r)recupere(+b.dataset.r,b.closest('.c'));else if(b.dataset.v)ficheV();else if(b.dataset.q)fiche(+b.dataset.q)})}
+function ouvrir(o,id){if(!hote)construire();ouverte=true;on=o||0;document.documentElement.setAttribute('data-yam-quetes','1');window.scrollTo(0,0);hote.hidden=false;taille();$('li').scrollTop=0;tout();entree();
  var suite=function(){if(!ouverte||!S)return;luDuo();finies();accueil();if(id&&par(id))fiche(id);else if(S.passe)ficheP()};if(S)suite();
  charger().then(function(){if(ouverte&&!ouv&&S&&S.passe)ficheP()}).catch(function(){dit('Pas de connexion')});direct()}
 /* Première entrée depuis le démarrage (session fraîche) : aller-retour interne sous voile comme le Journal (sinon iOS garde sa fenêtre décalée), et le voile reste jusqu'à ce que les quêtes soient relues et le style chargé, 3 s au plus.
@@ -272,7 +314,7 @@ function ouvrir(o,id){if(!hote)construire();ouverte=true;on=o||0;document.docume
 var entre=0;function entrer(quoi){var w=window;if(w._yamBouncing||entre===1)return;if(entre||!w.yamVoile||!w.yamSwitchTab){quoi();return}
  entre=1;if(!hote)construire();var pret=0,fin=Date.now()+3000,l=racine.querySelector('link');charger().catch(function(){}).then(function(){pret=1});w.yamVoile(true);w.yamSwitchTab('home');
  (function att1(){if(w._yamBouncing||(!pret||!l.sheet)&&Date.now()<fin)return setTimeout(att1,50);entre=2;try{quoi()}catch(e){console.warn('[quetes]',e&&e.message)}requestAnimationFrame(function(){requestAnimationFrame(function(){w.yamVoile(false)})})})()}
-function fermer(){if(!ouverte)return;ouverte=false;ferme();hote.hidden=true;document.documentElement.removeAttribute('data-yam-quetes');accueil()}
+function fermer(){if(!ouverte)return;ouverte=false;ferme();vol=0;frais={};$('fx').innerHTML='';hote.hidden=true;document.documentElement.removeAttribute('data-yam-quetes');accueil()}
 /* retour du téléphone ou glissement vers la droite : la fiche, puis la page */
 function retour(){if(ouv)ferme();else fermer()}
 document.addEventListener('click',function(e){if(!e.target.closest)return;if(e.target.closest('#homeQuetes')){entrer(function(){ouvrir(pretA()&&!(pleins(jour())&&!S.cadeau)?1:0)});return}
