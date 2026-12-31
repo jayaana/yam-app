@@ -668,6 +668,7 @@
     var x0 = 0, y0 = 0;
     hote.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     hote.addEventListener('touchmove', function (e) {
+      e.stopPropagation();   // les gardes du document ne voient pas les listes d'un shadow DOM : « tirer pour actualiser » bloquait la remontée
       if (!e.cancelable) return;
       var l = e.composedPath().find(function (n) { return ids.indexOf(n.id) >= 0; });
       if (!l) { e.preventDefault(); return; }
