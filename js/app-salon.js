@@ -12,6 +12,8 @@
   /* ---------- perspective : une seule pour toute la pièce ---------- */
   var DZ = 700, F = 1630, H = 800, Y0 = -470, CX = -120, CZ = 889, KO = 1.14, KS = 1.02, TH = 21 * Math.PI / 180, co = Math.cos(TH), si = Math.sin(TH);
   function ech(Z) { return F / (Z + DZ); }
+  /* taille de la patate : dépend SEULEMENT de sa profondeur (Z), debout, en marche, en saut ou assise. Perspective plus marquée que celle de la pièce : 0,815 au milieu, 0,665 au pouf, 0,58 au canapé (31 déc, sa demande) */
+  function taille(Z) { return 0.5685 + 0.2465 * Math.exp((508 - Z) / 80); }
   function pr(X, h, Z) { var s = ech(Z); return [196.5 + X * s, Y0 + (H - h) * s]; }
   function sol(u, v) { return [CX + u * co - v * si, CZ - u * si - v * co]; }   /* u : le long du mur du fond, v : vers nous */
   function pu(u, h, v) { var q = sol(u, v); return pr(q[0], h, q[1]); }
@@ -260,16 +262,16 @@
   /* ---------- la patate : elle marche dans la pièce, se tourne, s'assoit au canapé et se relève ----------
      M = où elle est vraiment : X, Z au sol, h hauteur, cap (0 = face à nous), s (0 debout, 1 assise), mar / pas / sq = marche, phase des pas, écrasement (lus par js/app-patate3d.js).
      yam.assis = ce qu'on lui demande ; but = où elle va. File Q : marcher, tourner, asseoir, lever. */
-  var CENTRE = [0, 508, 0], SIEGE = sol(153, 75 + 14 * KS), DEVANT = sol(152, 128), CAPS = -0.42, H1 = 39.5 * KS, K0 = 0.53 * KO * ech(508);
+  var CENTRE = [0, 508, 0], SIEGE = sol(153, 75 + 14 * KS), DEVANT = sol(152, 128), CAPS = -0.42, H1 = 39.5 * KS, K0 = taille(508);
   /* deux sièges : p = où elle est posée, d = d'où elle saute, cap, h = hauteur. veut = siège demandé, siege = celui où elle est (SIEGE, DEVANT, CAPS, H1 sont les siens) */
-  var ASSISES = { canape: { p: SIEGE, d: DEVANT, cap: CAPS, h: H1 }, pouf: { p: [121, 580], d: [104, 539], cap: CAPS, h: 14 } }, siege = 'canape', veut = 'canape', poufN = 0;
+  var ASSISES = { canape: { p: SIEGE, d: DEVANT, cap: CAPS, h: H1 }, pouf: { p: [126, 583], d: [104, 539], cap: CAPS, h: 14 } }, siege = 'canape', veut = 'canape', poufN = 0;
   function sieger(n) { var a = ASSISES[n]; siege = n; SIEGE = a.p; DEVANT = a.d; CAPS = a.cap; H1 = a.h; }
   /* poufs (outils-patate/decoupe-poufs-salon.py) : place de l'image, puis X, Z et hauteur de la patate assise ; 1 = tabouret : plateau mince et vide dessous, donc corps SUR le plateau (sur un pouf plein il descend devant) et pas d'ombre de pieds */
-  var POUFS = [null, [299.55, 473.05, 105.89, 98.81, 121, 580, 14], [299.55, 474.71, 105.52, 99.18, 121, 580, 14], [299.55, 474.54, 105.52, 96.94, 121, 580, 14], [299.18, 474.14, 106.26, 97.32, 121, 580, 14], [303.61, 472.26, 97.43, 96.4, 121, 580, 14], [304.01, 475.06, 97.37, 96.0, 121, 580, 19.9], [303.77, 494.05, 95.9, 77.67, 121, 580, 24.9, 1], [300.3, 434.2, 108, 137.8, 121, 580, 20.2], [300.3, 433.8, 108, 138.2, 121, 580, 20.2]];   /* 8 et 9 : fauteuils. X et Z sont LES MÊMES pour tous (121, 580) : on change de siège même pendant une animation sans la décaler ; seule la hauteur varie */
+  var POUFS = [null, [299.55, 473.05, 105.89, 98.81, 126, 583, 14], [299.55, 474.71, 105.52, 99.18, 126, 583, 14], [299.55, 474.54, 105.52, 96.94, 126, 583, 14], [299.18, 474.14, 106.26, 97.32, 126, 583, 12], [303.61, 472.26, 97.43, 96.4, 126, 583, 14], [304.01, 475.06, 97.37, 96.0, 126, 583, 19.9], [303.77, 494.05, 95.9, 77.67, 126, 583, 24.9, 1], [300.3, 434.2, 108, 137.8, 126, 583, 20.2], [300.3, 433.8, 108, 138.2, 126, 583, 20.2]];   /* 8 et 9 : fauteuils. X et Z sont LES MÊMES pour tous (126, 583) : on change de siège même pendant une animation sans la décaler ; seule la hauteur varie */
   MODELES.pouf = POUFS.slice(1).map(function (o, k) { return { i: 'pouf' + (k + 1), b: o.slice(0, 4) }; });
   function contactPouf() {   /* même ombre de contact qu'au canapé, amenée à sa place sur le pouf */
     var c = ASSISES.canape, a = ASSISES.pouf, q = pr(c.p[0], c.h, c.p[1]), p = pr(a.p[0], a.h, a.p[1]);
-    return '<g id="slContactP" opacity="0" style="mix-blend-mode:multiply"><g fill="#8a6260" filter="url(#slFlouC)" transform="translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ') scale(' + (ech(a.p[1]) / ech(c.p[1])).toFixed(3) + ') translate(' + -q[0].toFixed(1) + ' ' + -q[1].toFixed(1) + ')">' + $('slContact').innerHTML.replace(POUFS[poufN][7] ? /<filter[^]*<\/filter>|<ellipse[^>]*>(<\/ellipse>)?/g : /<filter[^]*<\/filter>/, '') + '</g></g>';
+    return '<g id="slContactP" opacity="0" style="mix-blend-mode:multiply"><g fill="#8a6260" filter="url(#slFlouC)" transform="translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ') scale(' + (taille(a.p[1]) / (0.53 * KO * ech(c.p[1]))).toFixed(3) + ') translate(' + -q[0].toFixed(1) + ' ' + -q[1].toFixed(1) + ')">' + $('slContact').innerHTML.replace(POUFS[poufN][7] ? /<filter[^]*<\/filter>|<ellipse[^>]*>(<\/ellipse>)?/g : /<filter[^]*<\/filter>/, '') + '</g></g>';
   }
   function pouf(n) {   /* pose le pouf n à droite de la pièce, 0 = aucun */
     if (POUFS[n] && poufN === n && $('cPouf')) return;
@@ -287,10 +289,11 @@
   function calme() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches); }
   function ecart(a, b) { var d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; }
   function dessiner() {
-    var p = pr(M.X, M.h + 2 * (1 - M.s), M.Z), k = 0.53 * KO * ech(M.Z), A = Math.max(0, 5 * M.s - 4), T = p[1] - 1 + 10 * M.s + 4 * A - (194 - 18 * M.s) * k, g = pr(M.X, 2, M.Z), o = $('slOmbre'), f = Math.max(0, 1 - M.h / 34) * (1 - M.s);
+    var p = pr(M.X, M.h + 2 * (1 - M.s), M.Z), k = taille(M.Z), A = Math.max(0, 5 * M.s - 4), T = p[1] - 1 + 10 * M.s + 4 * A - (194 - 18 * M.s) * k, g = pr(M.X, 2, M.Z), o = $('slOmbre'), f = Math.max(0, 1 - M.h / 34) * (1 - M.s);
     yam.p = p; yam.k = k; slot.style.transform = 'translate(' + p[0].toFixed(2) + 'px,' + T.toFixed(2) + 'px) scale(' + k.toFixed(4) + ')';
     o.setAttribute('transform', 'translate(' + g[0].toFixed(2) + ' ' + g[1].toFixed(2) + ') scale(' + (k / K0).toFixed(3) + ') translate(-196.5 -606.600)'); o.setAttribute('opacity', f.toFixed(2));
     var B = siege === 'canape' ? A : 0, cp = $('cPouf'); $('slAssise').setAttribute('opacity', B.toFixed(2)); $('slContact').setAttribute('opacity', B.toFixed(2));
+    if (B) { var z = taille(M.Z) / (0.53 * KO * ech(M.Z)), tz = 'translate(' + (p[0] * (1 - z)).toFixed(2) + ' ' + (p[1] * (1 - z)).toFixed(2) + ') scale(' + z.toFixed(3) + ')'; ['slAssise', 'slContact'].forEach(function (id) { var e = $(id); if (e._t == null) e._t = e.getAttribute('transform') || ''; e.setAttribute('transform', tz + ' ' + e._t); }); }   /* ombres du canapé, dessinées pour l'ancienne taille */
     if (cp) { $('slContactP').setAttribute('opacity', (A - B).toFixed(2)); cp.style.zIndex = M.s < 0.45 && M.Z > 591 ? 3 : ''; }   /* le pouf passe devant elle quand elle est derrière */
     if (vue3) { vue3.cap = M.cap; vue3.mar = M.mar; vue3.pas = M.pas; vue3.sq = M.sq; vue3.roule = M.roule; vue3.bouge = !!Q.length && !Q[0].calme; }
   }
@@ -300,7 +303,7 @@
     var v = 0; return function (dt) {
       var x = X - M.X, z = M.Z - Z, d = Math.hypot(x, z); if (d < 0.8) { M.X = X; M.Z = Z; return true; }
       var c = Math.atan2(x, z), t = tourner(c, dt, 7.5), g = Math.min(V * Math.max(0, Math.cos(ecart(M.cap, c))), d * 8 + 12); v += Math.max(-420 * dt, Math.min(300 * dt, g - v)); var n = Math.min(d, v * dt);
-      M.X += x / d * n; M.Z -= z / d * n; M.pas += n * Math.PI / 24; pas(Math.min(1, v / 60 + t / 7), dt);
+      M.X += x / d * n; M.Z -= z / d * n; M.pas += n * Math.PI / 24 * 0.53 * KO * ech(M.Z) / taille(M.Z); pas(Math.min(1, v / 60 + t / 7), dt);
     };
   }
   function face(cap) { return function (dt) { var t = tourner(cap, dt, 6.5); pas(Math.min(0.6, t / 5), dt); if (Math.abs(ecart(M.cap, cap)) < 0.002 && M.mar < 0.06) { M.cap = cap; M.mar = 0; return true; } }; }
@@ -379,7 +382,7 @@
     }
     balade = setTimeout(partir1, but === CENTRE ? 9000 + Math.random() * 8000 : 4000 + Math.random() * 2500);
   }
-  function arrivee() { var a = yam.assis, S = ASSISES[veut], c = a ? S.p : but; return { p: pr(c[0], a ? S.h : 2, c[1]), k: 0.53 * KO * ech(c[1]) }; }   /* où elle sera : la vue s'y place tout de suite, elle y entre en marchant */
+  function arrivee() { var a = yam.assis, S = ASSISES[veut], c = a ? S.p : but; return { p: pr(c[0], a ? S.h : 2, c[1]), k: taille(c[1]) }; }   /* où elle sera : la vue s'y place tout de suite, elle y entre en marchant */
   function poser(net) {   /* ce que la patate 3D doit savoir (js/app-patate3d.js, salon) ; casque et console une fois assise */
     if (net) net3 = net; if (!p3() || !window.yamP3d.salon) return; var j = zone === 'gTele' && M.s === 1 && !Q.length;
     vue3 = { cap: M.cap, penche: 0.1, jeux: j, net: net3, mains: null, mar: M.mar, pas: M.pas, sq: M.sq, roule: M.roule, bouge: !!Q.length && !Q[0].calme, signe: regarder }; window.yamP3d.salon(vue3);
