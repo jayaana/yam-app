@@ -368,18 +368,24 @@
   // ═══════════════════════════════════════════════════════════
   // 8. CHARGEMENT
   // ═══════════════════════════════════════════════════════════
+  var _evtDem = 0, _evtRecu = 0, _evtCharge = false, _evtSig = '';
+  // Une seule lecture pour tout ; la liste ouverte n'est redessinée que si quelque chose a changé (sinon elle clignote), et jamais par-dessus un formulaire
   function _loadEvents() {
-    var coupleId = _cid(); if (!coupleId) return;
-    fetch(SB2 + '?couple_id=eq.' + coupleId + '&order=date.asc', { headers: sb2Headers() })
-    .then(function(r) { return r.ok ? r.json() : []; })
+    var coupleId = _cid(); if (!coupleId) return Promise.resolve();
+    var n = ++_evtDem;
+    return fetch(SB2 + '?couple_id=eq.' + coupleId + '&order=date.asc', { headers: sb2Headers() })
+    .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(events) {
+      if (n < _evtRecu) return;   // réponse dépassée par une plus récente
+      _evtRecu = n; _evtCharge = true;
       _eventsCache = Array.isArray(events) ? events : [];
       _checkTodayEvents();
       _checkPushReminders(_eventsCache);
       _updateEventsBadge(_eventsCache);
-      var m = document.getElementById('eventsModal');   // liste ouverte : la rafraîchir (ajout/suppression de l'autre)
-      if (m && m.style.display !== 'none' && !_editingId) _renderList();
-    }).catch(function() {});
+      _majListe();
+    }).catch(function() {
+      var a = document.querySelector('#eventsModalBody .evt-attente'); if (a) a.textContent = 'Pas de connexion';
+    });
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -478,27 +484,31 @@
     var evM = document.getElementById('eventsModal'), evHd = document.getElementById('yamMainHeader');
     if (evHd) evM.style.setProperty('--evt-top', Math.round(evHd.getBoundingClientRect().bottom) + 'px');   /* la fenêtre s'arrête sous l'en-tête (logo, photo) */
     evM.style.display = 'flex';
-    _renderList();   // _renderList recharge déjà la liste et met à jour le cache (pas de 2e requête : saccade + bandeau relancé)
+    _afficheListe();
+    _loadEvents();
   };
   window.closeEventsModal = _closeModal;
 
   // ── Rendu liste ───────────────────────────────────────────
-  function _renderList() {
+  // Affiche tout de suite ce qui est déjà connu
+  function _afficheListe() {
     var body = document.getElementById('eventsModalBody'); if (!body) return;
-    body.innerHTML = '';
-    var loading = document.createElement('div'); loading.className = 'evt-empty'; loading.textContent = 'Chargement...';
-    body.appendChild(loading);
-    var coupleId = _cid();
-    if (!coupleId) { body.innerHTML = ''; var p = document.createElement('p'); p.className = 'evt-empty'; p.textContent = 'Connecte-toi pour gérer tes événements.'; body.appendChild(p); return; }
-
-    fetch(SB2 + '?couple_id=eq.' + coupleId + '&order=date.asc', { headers: sb2Headers() })
-    .then(function(r) { return r.ok ? r.json() : []; })
-    .then(function(events) {
-      _eventsCache = Array.isArray(events) ? events : [];
-      _updateEventsBadge(_eventsCache);
-      _buildList(_eventsCache, body);
-    })
-    .catch(function() { body.innerHTML = ''; var p = document.createElement('p'); p.style.color='#e05555'; p.style.textAlign='center'; p.textContent='Erreur de chargement'; body.appendChild(p); });
+    _editingId = null;
+    if (_evtCharge) { _evtSig = _sigListe(); _buildList(_eventsCache, body); return; }
+    _evtSig = ''; body.innerHTML = '';
+    var p = document.createElement('div'); p.className = 'evt-empty' + (_cid() ? ' evt-attente' : ''); p.textContent = _cid() ? 'Chargement' : 'Connecte-toi pour gérer tes événements.';
+    body.appendChild(p);
+  }
+  function _sigListe() { return _todayStr() + JSON.stringify(_eventsCache, function(k, v) { return k === '_nd' || k === '_du' ? undefined : v; }); }
+  function _majListe() {
+    var m = document.getElementById('eventsModal'), body = document.getElementById('eventsModalBody');
+    if (!m || m.style.display === 'none' || !body || body.querySelector('.evt-form-wrap') || _sigListe() === _evtSig) return;
+    var y = body.scrollTop; _afficheListe(); body.scrollTop = y;
+  }
+  // Après une écriture : le formulaire reste en place jusqu'à la liste à jour
+  function _finForm() {
+    var f = document.querySelector('#eventsModalBody .evt-form-wrap');
+    return _loadEvents().then(function() { if (f && f.isConnected) _afficheListe(); });
   }
 
   function _buildList(events, body) {
@@ -608,7 +618,7 @@
     body.innerHTML = '';
 
     var backBtn = document.createElement('div'); backBtn.className = 'evt-back'; backBtn.textContent = '← ' + (ev ? 'Modifier' : 'Nouvel événement');
-    backBtn.addEventListener('click', function() { _editingId = null; _renderList(); });
+    backBtn.addEventListener('click', _afficheListe);
     body.appendChild(backBtn);
 
     var form = document.createElement('div'); form.className = 'evt-form-wrap';
@@ -771,7 +781,7 @@
     req.then(function(r) {
       if (!r.ok) throw new Error(r.status);
       _toast('Événement sauvegardé ✓', 'success');
-      _editingId = null; _loadEvents(); _renderList();
+      _finForm();
     }).catch(function() {
       _toast('Erreur de sauvegarde', 'error');
       if (btn) { btn.disabled = false; btn.textContent = 'Sauvegarder'; }
@@ -785,7 +795,7 @@
   function _deleteEventGo(id) {
     var coupleId = _cid(); if (!coupleId) return;
     yamFetchOk(SB2 + '?id=eq.' + id + '&couple_id=eq.' + coupleId, { method: 'DELETE', headers: sb2Headers() })
-    .then(function() { _toast('Événement supprimé', 'success'); _editingId = null; _loadEvents(); _renderList(); })
+    .then(function() { _toast('Événement supprimé', 'success'); _finForm(); })
     .catch(function(e) { _toast('Suppression impossible : ' + e.message, 'error'); });
   }
 
@@ -800,8 +810,6 @@
       window._evtRTWatching = true;
       window.yamRTWatch('couple_events', [{ table: 'couple_events' }], function() {
         _loadEvents();
-        var m = document.getElementById('eventsModal');
-        if (m && m.style.display !== 'none' && !_editingId) setTimeout(_renderList, 400);
       }, 30000);
     }
     setTimeout(function() {
