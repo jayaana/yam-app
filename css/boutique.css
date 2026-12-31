@@ -149,3 +149,5 @@
 @media (prefers-reduced-motion:reduce){#coe.ok::before,#coe.ok::after,#q .sept::before,#q .bx *{animation:none!important}.rf,.ex{display:none!important}}
 /* aucun article touché : pas de pied, la grille descend jusqu’en bas */
 .pied{transition:transform .28s cubic-bezier(.2,.8,.3,1)}#pa.sp .pied{transform:translateY(100px);visibility:hidden;transition:none}#pa.sp #gr{bottom:0;padding-bottom:44px}
+/* Divers : deux onglets seulement, de la largeur des autres rayons, côte à côte au milieu (31 déc) */
+#pa.div #ty{justify-content:center}#pa.div #ty button[data-t]{flex:0 0 calc((100% - 5px)/6)}
