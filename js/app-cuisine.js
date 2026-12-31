@@ -317,7 +317,7 @@
 
   /* ---------- ménage : un toucher nettoie (fonctions patate_menage / patate_nettoyer) ---------- */
   function menage() {
-    rpc('patate_menage').then(function (l) { if (Array.isArray(l)) { saletes = l; rendreSaletes(); } })
+    rpc('patate_menage').then(function (l) { if (Array.isArray(l)) { saletes = l; sale = l.length > 0; rendreSaletes(); } })
       .catch(function (e) { console.warn('[cuisine] ménage', e && e.message); });
   }
   function caseTache(n) {   /* 22 déc : jamais sur un meuble du sol, ni sur le milieu où vient l'assise occupée (compté même vide : la tache ne bouge pas quand Yam s'assoit) */
@@ -444,7 +444,7 @@
     if (b.animate) b.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.3 }, { transform: 'scale(0)', opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = oter;
     else oter();
     rpc('patate_nettoyer', { p_id: id }).then(function (r) {
-      if (etat) etat.pieces = r.pieces;
+      sale = saletes.length > 0; if (etat) etat.pieces = r.pieces;
       q('.cui-solde b').textContent = r.pieces;
       if (r.gagne > 0) gain(r.gagne, null, true, ici);
     }).catch(function () { toast('Connexion impossible'); menage(); });
@@ -1480,7 +1480,7 @@
     var h = document.documentElement, accueil = (h.getAttribute('data-yam-tab') || 'home') === 'home' && !h.hasAttribute('data-yam-settings');
     if (!accueil) return;
     if (Date.now() - dehorsVu > 60000) {
-      dehorsVu = Date.now();
+      dehorsVu = Date.now(); if (window.yamSalon && window.yamSalon.lireSoins) window.yamSalon.lireSoins();
       rpc('patate_etat').then(function (d) {
         var t = Date.parse(d.maintenant); decal = t - Date.now();
         etat = { faim: d.faim, t: t, pieces: d.pieces, fuseau: d.fuseau, xp: d.xp || 0, niveau: d.niveau || 1,
@@ -1501,7 +1501,7 @@
       dite = veut && envieTour ? (niveau() < ENFANT ? veut.nom + '… miam ! 😋' : 'Envie de ' + veut.nom.toLowerCase() + ' ! 🤤') : phraseFaim();
     }
     var dd = doudou(oui), qt = window.yamQuetes ? window.yamQuetes.bulle(!oui && !dd) : null;   /* la faim, le doudou, puis les quêtes */
-    if (window.yamQuetes) window.yamQuetes.besoin(oui ? 'manger' : sale ? 'menage' : '');
+    if (window.yamQuetes) window.yamQuetes.besoin(oui ? 'manger' : sale ? 'menage' : window.yamSalon && window.yamSalon.aSoigner ? window.yamSalon.aSoigner() : '');
     if (window.yamMsgFaim) window.yamMsgFaim(oui ? dite : dd || qt);
   }
   function traitsDehors(oui) {   /* les traits suivent le canvas de la patate 3D (Accueil ou façade) */
@@ -1533,7 +1533,7 @@
     if (piece()) piece().fermer();
     if (edition) finEdition();
     if (assis) asseoir(null, true);   /* à l'écran seulement : elle sera assise au retour */
-    ouverte = false; clearInterval(tick); taire(); passage(''); bulle(''); clearTimeout(penseT); penseT = 0; avantFaim = 1; envieDite = '';
+    ouverte = false; dehorsVu = 0; clearInterval(tick); taire(); passage(''); bulle(''); clearTimeout(penseT); penseT = 0; avantFaim = 1; envieDite = '';
     el.classList.remove('active'); affame(false);
     assortir(false);
   }

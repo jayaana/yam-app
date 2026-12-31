@@ -191,6 +191,16 @@
     return quoi === 'poissons' ? m.jour + '-' + (m.h < 15 ? 1 : 2) : m.jour;
   }
   function pret(z) { var q = { gAqua: 'poissons', gPlante: 'plante' }[z], t = q && tour(q); return !!t && soins[q] !== t; }
+  /* pastille du bouton Maison (js/app-cuisine.js, dehors) : 'plante', 'poissons' ou '' ; lireSoins : l'autre a pu s'en occuper */
+  var soinsLus = false;   /* rien avant la première lecture : sinon la pastille clignote à l'ouverture */
+  function aSoigner() { var V = garde(); return !soinsLus ? '' : ['plante', 'poissons'].filter(function (q) { var t = tour(q); return t && V[q] !== t; })[0] || ''; }
+  function lireSoins() {
+    var c = cid(), e = ecrit; if (!c || enVol || typeof sb2Fetch !== 'function') return;
+    sb2Fetch('patate_meubles', 'couple_id=eq.' + encodeURIComponent(c) + '&place=in.(sal-plante,sal-poissons)&select=place,meuble').then(function (rows) {
+      if (e !== ecrit || !Array.isArray(rows)) return; soinsLus = true; var V = garde();
+      rows.forEach(function (r) { if (/^sal-(plante|poissons)$/.test(r.place)) V[r.place.slice(4)] = r.meuble.slice(r.place.length + 1); }); garder(V);
+    }).catch(function () {});
+  }
   function gagner(q, attente, id) { if (window.yamCuisine && window.yamCuisine.soin) window.yamCuisine.soin(q, attente, $(id)); }
   function fini(q) { soins[q] = tour(q) || soins[q]; ecrire(q, soins[q]); contour(); }
 
@@ -629,5 +639,5 @@ if (!zone) Object.keys(GROUPE).forEach(bord);
     pretes = L.filter(function (u, i) { return L.indexOf(u) === i; }).map(function (u) { var i = new Image(); i.src = u; if (i.decode) i.ok = i.decode().catch(function () {}); return i; });
     return pretes.fin = Promise.all(pretes.map(function (i) { return i.ok; }));   /* attendu par l'écran de chargement de la maison */
   }
-  window.yamSalon = { precharger: precharger, monter: monter, entrer: entrer, sortir: sortir, ajuster: ajuster, pouf: pouf };
+  window.yamSalon = { precharger: precharger, monter: monter, entrer: entrer, sortir: sortir, ajuster: ajuster, pouf: pouf, aSoigner: aSoigner, lireSoins: lireSoins };
 })();
