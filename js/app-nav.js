@@ -20,10 +20,10 @@
   function _yamBounceCover(on, kind){
     var c = document.getElementById('yamBounceCover'), h = document.documentElement;
     if(!on){
-      if(window._yamBouncing) return;
+      if(window._yamBouncing || window._yamVoileTenu) return;
       // retrait à la prochaine image (le dernier changement d'onglet est déjà posé dessous)
       requestAnimationFrame(function(){
-        if(window._yamBouncing) return;
+        if(window._yamBouncing || window._yamVoileTenu) return;
         var c2 = document.getElementById('yamBounceCover'); if(c2) c2.remove();
         h.style.removeProperty('background-color');
         if(window._yamCoverPrevBg) h.style.setProperty('background-color', window._yamCoverPrevBg);
@@ -51,6 +51,9 @@
     c.style.cssText = 'position:fixed;left:0;right:0;top:-80px;bottom:-80px;z-index:99990;pointer-events:auto;' + bg;
     document.body.appendChild(c);
   }
+
+  /* Garder le voile après l'aller-retour, le temps qu'une page soit prête (js/app-quetes.js) : yamVoile(true) avant yamSwitchTab, yamVoile(false) une fois la page posée */
+  window.yamVoile = function(on){ window._yamVoileTenu = !!on; _yamBounceCover(!!on); };
 
   /* L'appli s'ouvre toujours sur l'accueil (sa demande, 26 déc) : le dernier onglet n'est plus retenu. Un aller-retour d'onglets sous l'image d'ouverture la fait sauter sur iPhone */
   try { localStorage.removeItem('yam_onglet'); } catch(e) {}

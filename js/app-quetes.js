@@ -267,11 +267,16 @@ function construire(){if(hote)return;hote=document.createElement('div');hote.id=
 function ouvrir(o,id){if(!hote)construire();ouverte=true;on=o||0;document.documentElement.setAttribute('data-yam-quetes','1');window.scrollTo(0,0);hote.hidden=false;taille();$('li').scrollTop=0;tout();
  var suite=function(){if(!ouverte||!S)return;luDuo();finies();accueil();if(id&&par(id))fiche(id);else if(S.passe)ficheP()};if(S)suite();
  charger().then(function(){if(ouverte&&!ouv&&S&&S.passe)ficheP()}).catch(function(){dit('Pas de connexion')});direct()}
+/* Première entrée depuis le démarrage (session fraîche) : aller-retour interne sous voile comme le Journal (sinon iOS garde sa fenêtre décalée), et le voile reste jusqu'à ce que les quêtes soient relues et le style chargé, 3 s au plus.
+   quoi() : ouvre la page ; appelée à la fin, avec les quêtes à jour */
+var entre=0;function entrer(quoi){var w=window;if(w._yamBouncing||entre===1)return;if(entre||!w.yamVoile||!w.yamSwitchTab){quoi();return}
+ entre=1;if(!hote)construire();var pret=0,fin=Date.now()+3000,l=racine.querySelector('link');charger().catch(function(){}).then(function(){pret=1});w.yamVoile(true);w.yamSwitchTab('home');
+ (function att1(){if(w._yamBouncing||(!pret||!l.sheet)&&Date.now()<fin)return setTimeout(att1,50);entre=2;try{quoi()}catch(e){console.warn('[quetes]',e&&e.message)}requestAnimationFrame(function(){requestAnimationFrame(function(){w.yamVoile(false)})})})()}
 function fermer(){if(!ouverte)return;ouverte=false;ferme();hote.hidden=true;document.documentElement.removeAttribute('data-yam-quetes');accueil()}
 /* retour du téléphone ou glissement vers la droite : la fiche, puis la page */
 function retour(){if(ouv)ferme();else fermer()}
-document.addEventListener('click',function(e){if(!e.target.closest)return;if(e.target.closest('#homeQuetes')){ouvrir(pretA()&&!(pleins(jour())&&!S.cadeau)?1:0);return}
- if(e.target.closest('.gh-bubble.hq')&&!e.target.closest('button')){var a=pretA()?null:attendA();ouvrir(a?(sem().indexOf(a)>=0?1:0):pretA()&&!(pleins(jour())&&!S.cadeau)?1:0,a&&a.id)}});
+document.addEventListener('click',function(e){if(!e.target.closest)return;if(e.target.closest('#homeQuetes')){entrer(function(){ouvrir(pretA()&&!(pleins(jour())&&!S.cadeau)?1:0)});return}
+ if(e.target.closest('.gh-bubble.hq')&&!e.target.closest('button'))entrer(function(){var a=pretA()?null:attendA();ouvrir(a?(sem().indexOf(a)>=0?1:0):pretA()&&!(pleins(jour())&&!S.cadeau)?1:0,a&&a.id)})});
 new MutationObserver(function(){var h=document.documentElement;if(!ouverte)return;if(h.hasAttribute('data-yam-settings')||(h.getAttribute('data-yam-tab')||'home')!=='home'){fermer();return}taille()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-yam-settings','data-yam-tab']});
 addEventListener('resize',function(){if(ouverte)taille()});
 window.yamQuetes={ouvrir:ouvrir,fermer:fermer,retour:retour,charger:charger,ouverte:function(){return ouverte},etat:function(){return S},bulle:bulle,besoin:besoin};

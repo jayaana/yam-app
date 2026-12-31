@@ -35,7 +35,7 @@ function poserBan(id){var c=document.querySelector('.gh-cloud');ban=yamBannieres
  n.style.display=ban?'none':'';c.style.top=ban?6+yamBannieres.par[ban].d+'px':'';if(ban){n.insertAdjacentHTML('afterend',yamBannieres.svg(ban));c.querySelector('.gh-ban').dataset.id=ban}if(window.yamNuageDore)yamNuageDore()}
 function gardeBan(id){poserBan(id);try{localStorage.setItem('yam_ban_'+couple(),ban)}catch(e){}}
 /* nouveautés mises en avant : à changer quand du neuf arrive ; le sac de l'icône Maison brille alors, comme chaque lundi (nouvelles promos), jusqu'à la prochaine visite de la boutique ; et tant qu'il reste à prendre : cadeau du jour, sa moitié du cœur du jour, récompense des 7 cœurs */
-var NOUV=['tenue-chef','canape9','aquarium4','lampe-globes','mur-fleurs','tapis5','ban-ailes','etagere3','tele5','pouf8','horloge-chat','miroir-fleur','ban-sieste'];
+var NOUV=['tenue-chef','pantalon-uni','canape9','aquarium4','lampe-globes','mur-fleurs','tapis5','ban-ailes','etagere3','tele5','pouf8','horloge-chat','miroir-fleur','ban-sieste'];
 function semaine(){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function briller(vu){var u=typeof yamGetUser==='function'&&yamGetUser(),b=document.getElementById('homeMaisonBtn');if(!u||!b)return;var c='yam_boutique_vu_'+u.id,v=semaine()+'|'+NOUV.join(),n=false;try{if(vu)localStorage.setItem(c,v);n=localStorage.getItem(c)!==v}catch(e){}
  if(etatS&&(etatS.cadeau||!etatS.moi||etatS.coeurs>=7))n=true;
@@ -109,7 +109,7 @@ var pap=function(f,x){return '<svg viewBox="0 0 100 80"><rect x="14" y="4" width
 var PAP={pois:pap('#fdc7aa',rep(function(x,y,k){return k?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="#fff0eb"/>':''})),fleurs:pap('#dff1e4',rep(function(x,y,k){return k?'<g transform="translate('+x+' '+y+')"><circle cx="0" cy="-4" r="3.500" fill="#f08aa8"/><circle cx="4" cy="1" r="3.500" fill="#f08aa8"/><circle cx="-4" cy="1" r="3.500" fill="#f08aa8"/><circle r="2.500" fill="#ffc42e"/></g>':''})),coeurs:pap('#ffe3ea',rep(function(x,y,k){return k?'<path transform="translate('+x+' '+y+') scale(.6)" fill="#ee6f92" d="M0 9s-10-6.500-10-13a5.500 5.500 0 0 1 10-3.200A5.500 5.500 0 0 1 10-4C10 2.500 0 9 0 9z"/>':''})),raye:pap('#ffd6d2','<path d="M24 4h10v72H24zM44 4h10v72H44zM64 4h10v72H64z" fill="#ffc0ba"/>')};
 yamPapiers.liste.forEach(function(x){PAP[x.id]=yamPapiers.vignette(x)});
 /* un article = un seul objet ici, même s'il est montré dans plusieurs rayons ; p0 : prix hors promo */
-var A=window.yamArticles,OB={};A.liste.forEach(function(a){OB[a.id]={id:a.id,n:a.nom,v:a.photo?img(a.photo+'.webp'):a.ban?yamBannieres.vignette(a.ban):a.mur?PAP[a.mur]:img(a.img+'.webp'),p0:a.prix,p:a.prix,d:a.ou,uni:a.uni};['ten','long','kc','pack'].forEach(function(k){if(a[k])OB[a.id][k]=a[k]})});
+var A=window.yamArticles,OB={};A.liste.forEach(function(a){OB[a.id]={id:a.id,n:a.nom,v:a.photo?img(a.photo+'.webp'):a.ban?yamBannieres.vignette(a.ban):a.mur?PAP[a.mur]:img(a.img+'.webp'),p0:a.prix,p:a.prix,d:a.ou,uni:a.uni};['ten','long','kc','pack','k','c','avec'].forEach(function(k){if(a[k])OB[a.id][k]=a[k]})});
 var ray=function(k){return A.liste.filter(function(a){return a.rayon===k}).map(function(a){return OB[a.id]})},BAN=ray('ban');
 var cad=function(f){return '<img alt="" draggable="false" class="cad" src="assets/nouveautes/'+f+'.webp">'};
 /* tenues par pièce de la maison (28 déc), dessins provisoires ; une teinte par pièce, chaque tenue aura toute la palette */
@@ -189,6 +189,7 @@ var R=[['Vêtements','<path d="M9 4L4 7l1.700 4L8 10v10h8V10l2.300 1L20 7l-5-3c-
 /* Divers : une rangée par sujet, jamais de sous-onglet ; aucune pub dans les jeux à ce jour */
 /* 30 déc : un article par jeu, pour une durée limitée, en pièces ; prix et durée pas encore choisis */
 var SPUB=yamSansPub.map(function(j){return {n:'Sans pub, '+j.n,v:'<svg viewBox="0 0 100 80"><rect x="14" y="2" width="72" height="72" rx="17" fill="'+j.c+'"/>'+j.v+'<circle cx="81" cy="65" r="14" fill="#fff"/><path d="M77 58.5l10 6.500-10 6.500z" fill="#6e3a4c"/><circle cx="81" cy="65" r="10.500" fill="none" stroke="#d6303a" stroke-width="3.200"/><path d="M73.600 57.600l14.800 14.800" stroke="#d6303a" stroke-width="3.200"/></svg>',q:'Bientôt'}});
+TY[2][2].splice(2,0,OB['pantalon-uni']);
 /* doudous rangés dans Accessoires */
 TY[5][2].splice(1,0,rv('Ourson','dou','',0,{eu:1}),rv('Éléphant','del','bleu',0,{eu:1}),{n:'Âne',v:ANE,q:'Bientôt'},{n:'Lapin',v:LAP,q:'Bientôt'});
 /* gants rangés dans Accessoires (28 déc) : 6 onglets au plus par rayon */
@@ -384,7 +385,7 @@ function appel(nom,c,ok){if(OCC)return;OCC=1;return rpc(nom,c).then(function(e){
 function refus(x){if(x==='pieces'){var o=$('so');o.classList.remove('non');void o.offsetWidth;o.classList.add('non')}else dit(x==='prix'?'Le prix a changé':x==='deja'?'Déjà fait':'Impossible pour le moment')}
 function achete(nom,c,b){if(OCC)return;b.disabled=true;var a=solde;appel(nom,c,function(e){compte(a,e.pieces);saute()}).then(function(){$('v').className=''})}
 function etat(e){solde=e.pieces;tik=e.tickets;co=e.coeurs;moi=e.moi?1:0;lui=e.autre?1:0;pris=e.cadeau?0:1;fin=Date.parse(e.minuit)-Date.parse(e.maintenant)+Date.now();
- var eu={};e.eus.forEach(function(k){eu[k]=1});PROMO=[];for(var k in OB){var a=OB[k],q=e.promos[k];a.eu=!!eu[k];if(q&&q<a.p0){a.o=a.p0;a.p=q;PROMO.push(a)}else{delete a.o;a.p=a.p0}}
+ var eu={};e.eus.forEach(function(k){eu[k]=1});PROMO=[];for(var k in OB){var a=OB[k],q=e.promos[k];a.eu=!!(eu[k]||a.avec&&eu[a.avec]);if(q&&q<a.p0){a.o=a.p0;a.p=q;PROMO.push(a)}else{delete a.o;a.p=a.p0}}
  if(neuve){neuve=0;TOUS.forEach(function(a){a.eu0=!!a.eu})}
  cdm=e.prefere&&OB[e.prefere]?cle(OB[e.prefere]):null;cdl=e.prefere_autre&&OB[e.prefere_autre]?cle(OB[e.prefere_autre]):null;if(gain)return;var y=$('gr').scrollTop;tout();$('gr').scrollTop=y}
 var neuve=1;

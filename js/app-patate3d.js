@@ -118,7 +118,7 @@
     tqu: { fam: 'chapeau', nom: 'Toque', empl: ['tete'], def: 'rouge', pal: COUL_TQ, base: 'bon', f: ACC.tqu },   /* toque.py */
     vst: { fam: 'hauts', nom: 'Veste de chef', empl: ['haut'], exclut: ['bav'], def: 'rouge', pal: COUL_VC, base: 'hau', os: 'haut', f: ACC.vst, acc: { hau_col: 1, hau_bouton: 1 } },   /* veste-chef.py : foulard et tablier compris, tombe par-dessus le bas comme le polo */
     pch: { fam: 'bas', nom: 'Pantalon à carreaux', empl: ['bas'], exclut: ['bav'], def: 'marine', pal: COUL_PC, base: 'sho', os: 'short', f: ACC.sho, fN: ACC.shoN },
-    pcu: { fam: 'bas', nom: 'Pantalon de chef', empl: ['bas'], exclut: ['bav'], def: 'marine', pal: COUL_PU, base: 'sho', os: 'short', f: ACC.sho, fN: ACC.shoN },   /* le même, uni */
+    pcu: { fam: 'bas', nom: 'Pantalon uni', empl: ['bas'], exclut: ['bav'], def: 'marine', pal: COUL_PU, base: 'sho', os: 'short', f: ACC.sho, fN: ACC.shoN },   /* le même, uni */
     cch: { fam: 'chaussures', nom: 'Sabots de chef', empl: ['pieds'], def: 'rouge', pal: COUL_CC, base: 'cha', os: 'chaussures', f: ACC.cch, det: { cha_semelle: '#ffffff', cha_fil: '#ffffff', cha_revers: '#ffffff' } },   /* sabot.py : lisse, bride au talon et bord un peu plus foncés, chaussette et boutons blancs */
     noe: { fam: 'combi', nom: 'Noël', empl: ['haut', 'bas'], exclut: ['bav'], def: 'rouge', pal: COUL_N, f: ACC.noe, ico: '<path d="M8.5 3.5 3.5 7l1.8 4L8 9.8V21h3.2l.8-3.5.8 3.5H16V9.8l2.7 1.2 1.8-4-5-3.5c-.6 1.4-1.8 2.2-3.5 2.2S9.1 4.9 8.5 3.5z"/><path d="M8 13.5h8"/><rect x="10.6" y="12.2" width="2.8" height="2.6" rx=".5"/>', os: 'noel' }   /* 22 déc : tunique à manches longues + bas court (noel.py), un seul objet */
   };

@@ -30,6 +30,8 @@
   [['ruban', 'Ruban'], ['parchemin', 'Parchemin'], ['coeurs', 'Cœurs'], ['pancarte', 'Pancarte'], ['ailes', 'Ailes'], ['fleurs', 'Fleurs'], ['pattes', 'Pattes'], ['chien', 'Chien'], ['sieste', 'Chat couché'], ['fleuri', 'Chat fleuri']].forEach(function (x) { a('ban-' + x[0], x[1], 50, 'ban', '', '', { ban: x[0] }); });
   /* tenues complètes : un seul article, toutes les couleurs ; pack : habit (CAT de app-patate3d.js) -> couleur, '*' = la couleur choisie ; plus : habits compris mais pas portés d'office ; kc : l'habit qui donne la liste des couleurs. Côté serveur : genre « tenue » (jamais de ticket) */
   a('tenue-chef', 'Chef', 200, 'tenue', 'Cuisine', '', { ten: 1, long: 'Tenue de chef', photo: 'tenue/tenue-chef', kc: 'vst', pack: { tqu: '*', vst: '*', pch: 'marine', cch: '*' }, plus: ['pcu'] });
+  /* habit seul : k = l'habit (CAT), c = sa couleur montrée, toutes comprises ; avec = la tenue qui le contient déjà (l'avoir suffit) */
+  a('pantalon-uni', 'Pantalon uni', 60, 'bas', '', '', { photo: 'tenue/pcu_8', k: 'pcu', c: 'marine', avec: 'tenue-chef' });
   /* lots : -20 % sur ce qui manque, en pièces seulement */
   var LOTS = [
     { id: 'lot-cuisine-campagne', nom: 'Cuisine campagne', ou: 'Cuisine', l: ['table-campagne', 'plan-campagne', 'etagere3', 'bebe1', 'pouf7', 'fenetre-campagne', 'lampe-cage', 'tapis6', 'horloge-campagne', 'tableau-paysage', 'miel'] },
@@ -44,12 +46,12 @@
   var eus = null, sur = '';
   function cle() { var u = typeof window.yamGetUser === 'function' && window.yamGetUser(); return u && u.couple_id ? 'yam_btq_eus_' + u.couple_id : ''; }
   function garde() { var k = cle(); if (k && k !== sur) { eus = null; sur = k; try { var t = JSON.parse(localStorage.getItem(k)); if (Array.isArray(t)) { eus = {}; t.forEach(function (x) { eus[x] = 1; }); } } catch (e) {} } return eus; }   /* gardé sur ce téléphone : juste même sans réseau, et jamais celui d'un autre couple */
-  var HAB = {}; L.forEach(function (o) { Object.keys(o.pack || {}).concat(o.plus || []).forEach(function (k) { HAB[k] = o.id; }); });   /* habit -> tenue qui le contient */
+  var HAB = {}; L.forEach(function (o) { Object.keys(o.pack || {}).concat(o.plus || [], o.k || []).forEach(function (k) { (HAB[k] = HAB[k] || []).push(o.id); }); });   /* habit -> articles qui le donnent */
   window.yamArticles = { liste: L, par: par, lots: LOTS, deImage: deImage,
     posseder: function (t) { sur = cle(); if (sur) try { localStorage.setItem(sur, JSON.stringify(t)); } catch (e) {} eus = {}; t.forEach(function (k) { eus[k] = 1; }); try { document.dispatchEvent(new Event('yam-articles')); } catch (e) {} },
     connu: function () { return !!garde(); },
     /* image d'un modèle -> peut-on le poser ? gratuit, ou acheté */
     libre: function (i) { return this.eu(deImage(i)); },
-    habit: function (k) { return !HAB[k] || !!(garde() && eus[HAB[k]]); },   /* habit vendu : montré dans le menu Tenue une fois acheté */
+    habit: function (k) { return !HAB[k] || !!(garde() && HAB[k].some(function (i) { return eus[i]; })); },   /* habit vendu : montré dans le menu Tenue une fois acheté */
     eu: function (id) { return !id || !garde() || !!eus[id]; } };
 })();
