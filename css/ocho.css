@@ -47,7 +47,11 @@
 .oc-bulle img{width:100%;height:100%}
 .moi .oc-bulle{top:-50px}
 
-#ocOcho{display:none;right:14px}#ocPasser{display:none;left:14px}
+#ocOcho{display:none;right:14px;width:150px;height:60px;border:4px solid #fff;border-radius:30px;padding:0;overflow:hidden;font-size:27px;line-height:52px;color:#fff}
+#ocOcho span{position:relative;letter-spacing:.5px}#ocOcho i{position:absolute;inset:0;background:linear-gradient(#ff5c48,#ea2d31);transform-origin:0 50%}
+#ocOcho.mien{background:linear-gradient(#ffe11f,#ffb01a);color:#24324a}
+#ocOcho.contre{background:#33424b}#ocOcho.attend{border-color:rgba(255,255,255,.45);color:rgba(255,255,255,.75)}#ocOcho.attend i{opacity:.55}
+#ocPasser{display:none;left:14px}
 #ocSmile{right:14px;background:rgba(255,255,255,.14);color:#fff}
 #ocAnnonce{left:0;right:0;text-align:center;font-size:58px;line-height:70px;color:#fff;-webkit-text-stroke:9px #1b262c;paint-order:stroke fill;pointer-events:none;opacity:0;white-space:nowrap}
 #ocFx{left:0;top:0;width:0;height:0;pointer-events:none}#ocFx i{position:absolute;left:0;top:0}
@@ -55,20 +59,20 @@
 #ocReac button{width:65px;height:65px;border:0;background:none;padding:0}#ocReac img{width:65px;height:65px;display:block}#ocReac button:active{transform:scale(.9)}
 
 /* écran d'attente */
-#ocSalon{display:none;left:0;right:0;top:0;bottom:0}
+#ocSalon{background:url(../assets/ocho/pattes.webp) 50% 0/120px;display:none;left:0;right:0;top:0;bottom:0}
 #ocSalon>*{position:absolute}
-.oc-deco{left:50%;width:0}.oc-deco img{position:absolute;width:130px;height:174px;left:-65px;top:0;transform-origin:50% 130%}
+.oc-deco{left:50%;width:0}.oc-deco img{position:absolute;width:92px;height:162px;left:-46px;top:-15px;transform-origin:50% 80%}
 .oc-sieges{left:0;right:0;display:flex;justify-content:center;gap:12px}
-.oc-siege{width:112px;border:0;background:none;color:#fff;padding:0;text-align:center}
-.oc-siege span{position:relative;display:block;width:88px;height:88px;margin:0 auto 8px;border-radius:50%;background:#fff;padding:5px}
-.oc-siege img{width:78px;height:78px;border-radius:50%;object-fit:cover;display:block}
+.oc-siege{width:104px;border:0;background:none;color:#fff;padding:0;text-align:center}
+.oc-siege span{position:relative;display:block;width:72px;height:72px;margin:0 auto 7px;border-radius:50%;background:#fff;padding:4px}
+.oc-siege img{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block}
 .oc-siege.absent span{background:rgba(255,255,255,.25)}.oc-siege.absent img{filter:grayscale(1);opacity:.55}
-.oc-siege b{display:block;font-size:17px;line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.oc-siege small{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;line-height:18px;font-weight:500;color:rgba(255,255,255,.65)}
-.oc-siege small i{width:8px;height:8px;border-radius:50%;background:#1fd65f}.oc-siege.absent small i{background:#8b979e}
-.oc-siege.vide span{background:none;border:3px dashed rgba(255,255,255,.35);display:grid;place-items:center}.oc-siege.vide svg{width:34px;height:34px;stroke:#fff;stroke-width:2.6;stroke-linecap:round;fill:none}
-.oc-siege em{position:absolute;right:-2px;top:-2px;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center}.oc-siege em svg{width:14px;height:14px;stroke:#2f3150;stroke-width:3.4;stroke-linecap:round;fill:none}
-#ocLancer{left:66px;width:261px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:58px;border-radius:29px;font-size:21px}
+.oc-siege b{display:block;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc-siege small{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;line-height:16px;font-weight:500;color:rgba(255,255,255,.65)}
+.oc-siege small i{width:8px;height:8px;border-radius:50%;background:#1fd65f}.oc-siege.absent small i{background:#8b979e}.oc-siege.ailleurs small i{background:#ff9500}
+.oc-siege.vide span{background:none;border:3px dashed rgba(255,255,255,.35);display:grid;place-items:center}.oc-siege.vide svg{width:27px;height:27px;stroke:#fff;stroke-width:2.6;stroke-linecap:round;fill:none}
+.oc-siege em{position:absolute;right:-4px;top:-4px;width:25px;height:25px;border-radius:50%;background:#fff;display:grid;place-items:center}.oc-siege em svg{width:14px;height:14px;stroke:#2f3150;stroke-width:3.4;stroke-linecap:round;fill:none}
+#ocLancer,#ocInviter{left:84px;width:225px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:48px;border-radius:24px;font-size:17px}
 
 /* fenêtres : choix, fin de manche, messages */
 .oc-voile{display:none;inset:0;background:rgba(7,12,16,.8);place-items:center}
