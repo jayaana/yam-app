@@ -108,6 +108,7 @@
 <link rel="stylesheet" href="css/cuisine-piece.css">
 <link rel="stylesheet" href="css/da-jeux.css">
 <link rel="stylesheet" href="css/ocho.css">
+<link rel="stylesheet" href="css/skyjo.css">
 <link rel="stylesheet" href="css/da-musique.css">
 <link rel="stylesheet" href="css/da-messages.css">
 <link rel="stylesheet" href="css/da-parametres.css">
@@ -1225,134 +1226,7 @@ body.light .streak-tick::before { background: rgba(160,120,90,0.25); }
 </button>
 
 
-<style>
-/* ── Réactions Skyjo ── */
-#sjReactBtn {
-  position: absolute;
-  bottom: 44px;
-  left: 10px;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 2px solid rgba(255,255,255,0.15);
-  background: rgba(0,0,0,0.45);
-  backdrop-filter: blur(8px);
-  padding: 0;
-  cursor: pointer;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.15s, opacity 0.2s, border-color 0.2s;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.4);
-}
-#sjReactBtn:active { transform: scale(0.92); }
-#sjReactBtn.sj-react-cooldown { opacity: 0.45; pointer-events: none; }
-#sjReactBtn img { width: 28px; height: 28px; object-fit: contain; }
 
-#sjReactPicker {
-  position: absolute;
-  bottom: 98px;
-  left: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  z-index: 31;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(12px) scale(0.9);
-  transform-origin: bottom left;
-  transition: opacity 0.2s, transform 0.2s cubic-bezier(.17,.89,.32,1.28);
-}
-#sjReactPicker.open {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
-}
-.sj-react-option {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px solid rgba(255,255,255,0.18);
-  background: rgba(0,0,0,0.55);
-  backdrop-filter: blur(8px);
-  padding: 0;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.15s, background 0.15s;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.45);
-}
-.sj-react-option:active { transform: scale(1.2); background: rgba(255,255,255,0.12); }
-.sj-react-option img { width: 28px; height: 28px; object-fit: contain; }
-
-/* Bulles de réaction */
-.sj-reaction-bubble {
-  position: absolute;
-  z-index: 40;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s;
-}
-.sj-reaction-bubble.visible { opacity: 1; }
-.sj-reaction-bubble.hiding { opacity: 0; }
-
-.sj-bubble-me {
-  bottom: 28%;
-  left: 8px;
-}
-.sj-bubble-opp {
-  top: 60px;
-  left: 10px;
-}
-
-.sj-reaction-bubble img {
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.55));
-  animation: sjBubblePop 0.35s cubic-bezier(.17,.89,.32,1.28) forwards;
-}
-@keyframes sjBubblePop {
-  0%  { transform: scale(0.3) rotate(-8deg); }
-  70% { transform: scale(1.15) rotate(4deg); }
-  100%{ transform: scale(1) rotate(0deg); }
-}
-/* ── Timer bar ── */
-#sjTimerBar {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-  background: rgba(255,255,255,0.08);
-  z-index: 20;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.3s;
-  border-radius: 0 0 4px 4px;
-}
-#sjTimerBar.active { opacity: 1; }
-#sjTimerBarFill {
-  height: 100%;
-  width: 100%;
-  transform-origin: left center;
-  background: linear-gradient(90deg, #00c9a7, #5b9cf6);
-  transition: background 0.5s;
-  will-change: transform;
-}
-#sjTimerBar.danger #sjTimerBarFill {
-  background: linear-gradient(90deg, #e05555, #f97316);
-}
-@keyframes sjTimerPulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.5; }
-}
-#sjTimerBar.danger {
-  animation: sjTimerPulse 0.6s ease-in-out infinite;
-}
-</style>
 
 
 <div id="uxToast"></div>
@@ -4475,216 +4349,8 @@ svg.yi{display:block;width:100%;height:100%;fill:none;stroke:var(--yi-ol);stroke
   </div>
 </div>
 
-<!-- ════ VUE SKYJO ════ -->
-<div id="skyjoView">
-  <div class="game-view-header">
-    <div id="skyjoBackBtn" class="game-view-back" role="button" tabindex="0" aria-label="Retour"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg> Retour</div>
-    <div class="game-view-title">Skyjo</div>
-    <button id="skyjoAbandonBtn" style="display:none;padding:4px 10px;background:rgba(239,83,80,0.12);color:#ef5350;border:1px solid rgba(239,83,80,0.35);border-radius:6px;font-size:11px;font-weight:700;font-family:'Bricolage Grotesque',sans-serif;cursor:pointer;">Abandon</button>
-  </div>
-  <div class="game-view-body" style="padding:0;position:relative;">
-
-    <!-- écran lock supprimé — accès par profil uniquement -->
-
-    <!-- ÉCRAN ATTENTE (stand-by, en attente de l'autre joueur) -->
-    <div id="skyjoWaitScreen" style="display:none;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:20px;text-align:center;">
-      <div style="font-size:52px">⏳</div>
-      <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:20px;font-weight:700;color:var(--text)">En attente...</div>
-      <div id="skyjoWaitMsg" style="font-size:14px;color:var(--sub);max-width:280px;line-height:1.6"></div>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:4px;">
-        <div class="skyjo-player-bubble" id="skyjoWaitBubbleGirl">
-          <div id="skyjoWaitAvatarGirl" style="width:52px;height:52px;border-radius:50%;overflow:hidden;border:2.5px solid rgba(240,102,136,0.6);flex-shrink:0;">
-            <img class="yam-av-img" src="assets/images/profil_girl.png" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;">
-          </div>
-          <div style="font-size:10px;font-weight:700;color:#f06688;" id="skyjoWaitNameGirl">Rose</div>
-          <div class="skyjo-presence-dot" id="skyjoPresenceGirl"></div>
-        </div>
-        <div style="font-size:24px;color:var(--muted)">vs</div>
-        <div class="skyjo-player-bubble" id="skyjoWaitBubbleBoy">
-          <div id="skyjoWaitAvatarBoy" style="width:52px;height:52px;border-radius:50%;overflow:hidden;border:2.5px solid rgba(90,200,250,0.6);flex-shrink:0;">
-            <img class="yam-av-img" src="assets/images/profil_boy.png" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;">
-          </div>
-          <div style="font-size:10px;font-weight:700;color:#5ac8fa;" id="skyjoWaitNameBoy">Bleu</div>
-          <div class="skyjo-presence-dot" id="skyjoPresenceBoy"></div>
-        </div>
-      </div>
-      <div style="font-size:11px;color:var(--muted);margin-top:4px">Le jeu se lance automatiquement quand vous êtes tous les deux connectés 🎮</div>
-      <button id="skyjoLeaveWaitBtn" style="margin-top:8px;padding:10px 24px;background:var(--s2);color:var(--sub);border:1px solid var(--border);border-radius:50px;font-size:13px;font-weight:600;font-family:'Bricolage Grotesque',sans-serif;cursor:pointer;">Annuler</button>
-    </div>
-
-    <!-- Overlay chargement pendant RPC -->
-    <div id="sjLoadingOverlay"><div id="sjLoadingDot"></div></div>
-
-    <!-- ZONE DE JEU -->
-    <div id="skyjoGameArea" style="position:relative;">
-
-      <!-- Bannière de tour + barre timer collée dessous -->
-      <div id="skyjoTurnBanner" class="skyjo-turn-banner their-turn" style="position:relative;overflow:hidden;">
-        <span id="skyjoTurnBannerText">⏳ …</span>
-        <div id="sjTimerBar"><div id="sjTimerBarFill"></div></div>
-      </div>
-
-      <!-- Terrain vertical -->
-      <div id="skyjoPlayField">
-
-        <!-- ═══ ADVERSAIRE (haut) ═══ -->
-        <div class="skyjo-player-zone zone-opp">
-          <div class="skyjo-manche-badge" id="skyjoMancheBadge" style="display:flex;flex-direction:column;align-items:flex-end;gap:1px;">
-            <span>Manche <span id="skyjoRound">1</span></span>
-            <span id="skyjoLastRoundBadge" style="display:none;font-size:8px;font-weight:700;color:var(--muted);white-space:nowrap;"></span>
-          </div>
-          <div class="skyjo-player-info">
-            <div class="skyjo-avatar" id="skyjoAvatarOpp" style="overflow:hidden;"><img class="yam-av-img" src="assets/images/profil_girl.png" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none;"></div>
-            <span class="skyjo-player-name" id="skyjoOpponentLabel">Rose</span>
-            <div id="skyjoOppPresenceDot" style="width:8px;height:8px;border-radius:50%;background:#555;transition:background 0.3s,box-shadow 0.3s;flex-shrink:0;" title="Hors ligne"></div>
-            <span class="skyjo-player-score-badge" id="skyjoScoreGirl">0</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <!-- Carte en main adversaire (visible en live) -->
-            <div id="skyjoOppHeldWrap">
-              <div id="skyjoOppHeldLabel">En main</div>
-              <div id="skyjoOppHeldCard" class="skyjo-card skyjo-card-held"></div>
-            </div>
-            <div id="skyjoOppTotal" class="sj-total-badge opp">—</div>
-            <div class="skyjo-grid" id="skyjoOpponentGrid"></div>
-          </div>
-        </div>
-
-        <!-- ═══ ZONE CENTRALE ═══ -->
-        <div id="skyjoMidZone">
-
-          <!-- Carte en main (à gauche, cachée si absent) -->
-          <div id="skyjoHeldCardWrap">
-            <div id="skyjoHeldLabel">En main</div>
-            <div id="skyjoHeldCard" class="skyjo-card skyjo-card-held"></div>
-            <button id="skyjoDiscardBtn">🗑 Défausser</button>
-          </div>
-
-          <!-- Pioche -->
-          <div class="skyjo-pile-slot" id="skyjoDrawSlot">
-            <div class="skyjo-pile-label">Pioche</div>
-            <div id="skyjoDeckCard" class="skyjo-card skyjo-card-back" style="cursor:pointer;"></div>
-            <div id="skyjoDrawPileCount">—</div>
-          </div>
-
-          <!-- Défausse -->
-          <div class="skyjo-pile-slot">
-            <div class="skyjo-pile-label">Défausse</div>
-            <div id="skyjoDiscardCard" class="skyjo-card skyjo-card-hidden" style="cursor:pointer;">—</div>
-          </div>
-
-          <!-- Badge de tour — à droite de la défausse -->
-          <div id="skyjoTurnBadgeSlot"></div>
-
-        </div>
-
-        <!-- ═══ MOI (bas) ═══ -->
-        <div class="skyjo-player-zone zone-me">
-          <div class="skyjo-player-info">
-            <div class="skyjo-avatar" id="skyjoAvatarMe" style="overflow:hidden;"><img class="yam-av-img" src="assets/images/profil_boy.png" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none;"></div>
-            <span class="skyjo-player-name" id="skyjoMyLabel">Bleu</span>
-            <span class="skyjo-player-score-badge" id="skyjoScoreBoy">0</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <div id="skyjoMyTotal" class="sj-total-badge mine">—</div>
-            <div class="skyjo-grid" id="skyjoMyGrid"></div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Message contextuel bas d'écran -->
-      <div id="skyjoPhaseMsg"></div>
-
-      <!-- ═══ SYSTÈME DE RÉACTIONS ═══ -->
-      <!-- Bouton réaction (bas gauche) -->
-      <button id="sjReactBtn" title="Réactions">
-        <img src="assets/images/reaction_1.png" alt="😄" id="sjReactBtnImg">
-      </button>
-
-      <!-- Picker vertical (s'ouvre au-dessus du bouton) -->
-      <div id="sjReactPicker">
-        <button class="sj-react-option"><img src="assets/images/reaction_1.png" alt="😄"></button>
-        <button class="sj-react-option"><img src="assets/images/reaction_2.png" alt="😊"></button>
-        <button class="sj-react-option"><img src="assets/images/reaction_3.png" alt="😎"></button>
-        <button class="sj-react-option"><img src="assets/images/reaction_4.png" alt="😘"></button>
-        <button class="sj-react-option"><img src="assets/images/reaction_5.png" alt="😈"></button>
-        <button class="sj-react-option"><img src="assets/images/reaction_6.png" alt="😢"></button>
-        <button class="sj-react-option"><img src="assets/images/reaction_7.png" alt="😁"></button>
-      </div>
-
-      <!-- Ma bulle de réaction (bas gauche, au-dessus du bouton) -->
-      <div id="sjMyReactionBubble" class="sj-reaction-bubble sj-bubble-me">
-        <img src="" alt="">
-      </div>
-
-      <!-- Bulle réaction adverse (haut gauche, zone adversaire) -->
-      <div id="sjOppReactionBubble" class="sj-reaction-bubble sj-bubble-opp">
-        <img src="" alt="">
-      </div>
-
-    </div>
-
-    <!-- FIN DE MANCHE -->
-    <div id="skyjoRoundEnd" style="display:none;position:absolute;inset:0;z-index:100;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center;overflow:hidden;">
-      <div style="font-size:52px" id="skyjoRoundEndEmoji">🏆</div>
-      <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:700;color:var(--text);line-height:1.3" id="skyjoRoundEndTitle"></div>
-      <div style="font-size:12px;color:var(--muted);font-weight:600;letter-spacing:0.5px" id="skyjoRoundEndSub"></div>
-      <!-- Scores de la manche -->
-      <div style="display:flex;gap:12px;width:100%;max-width:280px;">
-        <div style="flex:1;background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:16px 12px;text-align:center;">
-          <div id="skyjoRoundAvatarLeft" style="width:40px;height:40px;border-radius:50%;overflow:hidden;margin:0 auto 6px;background:var(--s2);"><img src="assets/images/profil_girl.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
-          <div id="skyjoRoundLabelLeft" style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px">Rose</div>
-          <div style="font-size:13px;color:var(--muted);margin-bottom:2px">Cette manche</div>
-          <div style="font-size:28px;font-weight:800;color:var(--text)" id="skyjoRoundScoreGirl">0</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:6px">Total</div>
-          <div style="font-size:16px;font-weight:700;color:var(--green)" id="skyjoTotalScoreGirl">0</div>
-        </div>
-        <div style="flex:1;background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:16px 12px;text-align:center;">
-          <div id="skyjoRoundAvatarRight" style="width:40px;height:40px;border-radius:50%;overflow:hidden;margin:0 auto 6px;background:var(--s2);"><img src="assets/images/profil_boy.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
-          <div id="skyjoRoundLabelRight" style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px">Bleu</div>
-          <div style="font-size:13px;color:var(--muted);margin-bottom:2px">Cette manche</div>
-          <div style="font-size:28px;font-weight:800;color:var(--text)" id="skyjoRoundScoreBoy">0</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:6px">Total</div>
-          <div style="font-size:16px;font-weight:700;color:var(--green)" id="skyjoTotalScoreBoy">0</div>
-        </div>
-      </div>
-      <!-- Bouton visible pour les deux, mais seul girl déclenche -->
-      <div id="skyjoNextRoundWrap" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:280px;">
-        <button id="skyjoNextRoundBtn" style="width:100%;padding:14px 0;background:var(--green);color:#000;font-weight:700;font-size:15px;font-family:'Bricolage Grotesque',sans-serif;border:none;border-radius:50px;cursor:pointer;">Manche suivante →</button>
-        <div id="skyjoWaitNextMsg" style="display:none;font-size:12px;color:var(--muted);font-weight:600;">⏳ En attente que l'autre lance la manche…</div>
-      </div>
-    </div>
-
-    <!-- FIN DE PARTIE -->
-    <div id="skyjoGameEnd" style="display:none;position:absolute;inset:0;z-index:100;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center;overflow:hidden;">
-      <div style="font-size:72px" id="skyjoGameEndEmoji">🏆</div>
-      <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:700;color:var(--text)" id="skyjoGameEndTitle">Victoire !</div>
-      <div style="font-size:13px;color:var(--muted)" id="skyjoGameEndSub"></div>
-      <!-- Scores finaux -->
-      <div style="display:flex;gap:12px;width:100%;max-width:280px;">
-        <div style="flex:1;background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:16px 12px;text-align:center;">
-          <div id="skyjoFinalEmojiLeft" style="width:36px;height:36px;border-radius:50%;overflow:hidden;margin:0 auto 4px;"><img class="yam-av-img" src="assets/images/profil_girl.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
-          <div id="skyjoFinalLabelLeft" style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px"><span id="skyjoFinalNameLeft">Rose</span></div>
-          <div style="font-size:32px;font-weight:800;color:var(--text)" id="skyjoFinalScoreGirl">0</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:2px">pts</div>
-        </div>
-        <div style="flex:1;background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:16px 12px;text-align:center;">
-          <div id="skyjoFinalEmojiRight" style="width:36px;height:36px;border-radius:50%;overflow:hidden;margin:0 auto 4px;"><img class="yam-av-img" src="assets/images/profil_boy.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
-          <div id="skyjoFinalLabelRight" style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px"><span id="skyjoFinalNameRight">Bleu</span></div>
-          <div style="font-size:32px;font-weight:800;color:var(--text)" id="skyjoFinalScoreBoy">0</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:2px">pts</div>
-        </div>
-      </div>
-      <div style="font-size:11px;color:var(--muted)">Le score le plus bas gagne 🏅</div>
-      <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:280px;">
-        <button id="skyjoNewGameBtn" style="width:100%;padding:14px 0;background:var(--green);color:#000;font-weight:700;font-size:15px;font-family:'Bricolage Grotesque',sans-serif;border:none;border-radius:50px;cursor:pointer;">Rejouer 🔄</button>
-        <button id="skyjoCloseBtn2" style="width:100%;padding:12px 0;background:var(--s2);color:var(--sub);border:1px solid var(--border);border-radius:50px;font-size:13px;font-family:'Bricolage Grotesque',sans-serif;cursor:pointer;">Retour</button>
-      </div>
-    </div>
-
-  </div>
-</div>
+<!-- ════ VUE SKYJO (remplie par app-skyjo.js) ════ -->
+<div id="skyjoView"></div>
 
 <div id="prankOverlay">
   <div class="prank-emoji">🤡👉</div>
@@ -5048,27 +4714,6 @@ svg.yi{display:block;width:100%;height:100%;fill:none;stroke:var(--yi-ol);stroke
      ════════════════════════════════════════════════════ -->
 <!-- ✅ FIX — instaloveAuthModal supprimé (modal obsolète) -->
 
-<div id="skyjoAuthModal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:24px;">
-  <div style="background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:28px 24px;max-width:300px;width:100%;text-align:center;font-family:'Bricolage Grotesque',sans-serif;">
-    <div style="font-size:40px;margin-bottom:10px;">🃏</div>
-    <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:18px;font-weight:700;color:var(--text);margin-bottom:6px;">Skyjo</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;">Choisis ton profil pour jouer</div>
-    <div style="display:flex;gap:10px;margin-bottom:16px;">
-      <button id="skyjoAuthGirl" style="flex:1;padding:14px 0;background:rgba(232,121,160,0.12);color:#e75a7c;border:1.5px solid rgba(232,121,160,0.4);border-radius:14px;font-size:14px;font-weight:700;font-family:'Bricolage Grotesque',sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;">
-        <img class="yam-av-img" src="assets/images/profil_girl.png" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;display:block;">
-        <span id="skyjoAuthGirlName">Moi</span>
-      </button>
-      <button id="skyjoAuthBoy" style="flex:1;padding:14px 0;background:rgba(91,156,246,0.12);color:#5b9cf6;border:1.5px solid rgba(91,156,246,0.4);border-radius:14px;font-size:14px;font-weight:700;font-family:'Bricolage Grotesque',sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;">
-        <img class="yam-av-img" src="assets/images/profil_boy.png" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;display:block;">
-        <span id="skyjoAuthBoyName">Toi</span>
-      </button>
-    </div>
-    <span id="skyjoAuthCloseLink" style="font-size:12px;color:var(--muted);cursor:pointer;">Annuler</span>
-  </div>
-</div>
-
-
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="js/app-ios-touch.js"></script>
 <script src="js/app-core.js"></script>
@@ -5082,6 +4727,7 @@ svg.yi{display:block;width:100%;height:100%;fill:none;stroke:var(--yi-ol);stroke
 <script src="js/app-multiplayer.js"></script>
 <script src="js/app-books.js"></script>
 <script src="js/app-cowatch.js"></script>
+<script src="js/app-skyjo-regles.js"></script>
 <script src="js/app-skyjo.js"></script>
 <script src="js/app-ocho-regles.js"></script>
 <script src="js/app-ocho.js"></script>

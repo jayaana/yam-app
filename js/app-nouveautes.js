@@ -69,8 +69,16 @@ var PIECE = [['fenetre', 84, 318], ['horloge', 196, 288], ['lampe', 310, 294], [
 /* vue(image, style) : grande image d'une pièce ou de la façade, toute la largeur (faites depuis la vraie appli) */
 function vue(n, st) { return '<img loading="lazy" src="assets/nouveautes/' + n + '.webp" alt="" style="left:0;width:100%;height:auto;' + (st || 'bottom:0') + '">'; }
 /* cartes d'Ocho en ligne sur la table sombre : w = largeur d'une carte, e = écart */
+function skyjo(l, w, e) { return ocho(l, w, e).replace(/assets\/ocho/g, 'assets/skyjo').replace('#1b2830', '#1f4459'); }
 function ocho(l, w, e) { return '<div class="pan" style="background:#1b2830">' + l.map(function (n, i) { return '<img loading="lazy" src="assets/ocho/' + n + '.webp" alt="" style="left:calc(50% + ' + (i - (l.length - 1) / 2) * e + 'px);top:50%;width:' + w + 'px;transform:translate(-50%,-50%)' + (n === 'patate' ? ';border-radius:50%' : '') + '">'; }).join('') + '</div>'; }
 var MAJ = [
+  { m: 'Janvier', d: '1er janvier', t: 'Le nouveau Skyjo', r: 'De nouvelles cartes, des réactions et la patate en troisième joueur.',
+    img: skyjo(['gm2', 'g3', 'g7', 'g12'], 82, 88), mini: skyjo(['g3', 'g12'], 46, 50), porte: skyjo(['gm2', 'g3', 'g7', 'g12'], 76, 82),
+    intro: 'Skyjo est entièrement refait, plus fluide et plus rapide à rejoindre.',
+    blocs: [['Jouer avec la patate', 'À trois, ou seul contre elle : touchez le + dans la salle d\'attente.', haute(170, '', ocho(['patate'], 110, 0))],
+      ['Rejoindre en cours de route', 'Demandez à rejoindre, regardez la partie, puis entrez à la manche suivante.', haute(130, '', skyjo(['logo'], 220, 0))]],
+    plus: ['Touchez le titre pour voir les scores', 'Celui qui arrive en cours prend la moyenne des scores', 'Ocho s\'ouvre aussi plus vite à deux'],
+    fix: ['Une manche ne peut plus être sautée', 'Retourner ses cartes en même temps n\'en perd plus', 'Un score négatif n\'est plus doublé', 'Ocho : plus de cartes en trop si vous lancez ensemble'] },
   { m: 'Janvier', d: '1er janvier', t: 'Le nouvel Ocho', r: 'De nouvelles cartes, des réactions et la patate en troisième joueur.',
     img: ocho(['heart-block', 'diamond-p1', 'club-p2', 'spade-7'], 82, 88), mini: ocho(['heart-block', 'club-p2'], 46, 50), porte: ocho(['heart-block', 'diamond-p1', 'club-p2', 'spade-7'], 76, 82),
     intro: 'Ocho est entièrement refait, plus fluide et plus rapide à rejoindre.',

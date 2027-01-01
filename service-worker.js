@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v810';
+var CACHE_NAME = 'yam-v811';
 
 // Patate 3D (assets/patate3d/), photos du menu Tenue (assets/tenue/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
@@ -27,6 +27,7 @@ var STATIC_ASSETS = [
   '/yam-app/css/cuisine-piece.css',
   '/yam-app/css/da-jeux.css',
   '/yam-app/css/ocho.css',
+  '/yam-app/css/skyjo.css',
   '/yam-app/css/da-musique.css',
   '/yam-app/css/da-messages.css',
   '/yam-app/css/da-parametres.css',
@@ -51,7 +52,41 @@ var STATIC_ASSETS = [
   '/yam-app/js/app-multiplayer.js',
   '/yam-app/js/app-books.js',
   '/yam-app/js/app-cowatch.js',
+  '/yam-app/js/app-skyjo-regles.js',
   '/yam-app/js/app-skyjo.js',
+  '/yam-app/assets/skyjo/accueil.webp',
+  '/yam-app/assets/skyjo/logo.webp',
+  '/yam-app/assets/skyjo/dos.webp',
+  '/yam-app/assets/skyjo/g0.webp',
+  '/yam-app/assets/skyjo/g1.webp',
+  '/yam-app/assets/skyjo/g10.webp',
+  '/yam-app/assets/skyjo/g11.webp',
+  '/yam-app/assets/skyjo/g12.webp',
+  '/yam-app/assets/skyjo/g2.webp',
+  '/yam-app/assets/skyjo/g3.webp',
+  '/yam-app/assets/skyjo/g4.webp',
+  '/yam-app/assets/skyjo/g5.webp',
+  '/yam-app/assets/skyjo/g6.webp',
+  '/yam-app/assets/skyjo/g7.webp',
+  '/yam-app/assets/skyjo/g8.webp',
+  '/yam-app/assets/skyjo/g9.webp',
+  '/yam-app/assets/skyjo/gm1.webp',
+  '/yam-app/assets/skyjo/gm2.webp',
+  '/yam-app/assets/skyjo/p0.webp',
+  '/yam-app/assets/skyjo/p1.webp',
+  '/yam-app/assets/skyjo/p10.webp',
+  '/yam-app/assets/skyjo/p11.webp',
+  '/yam-app/assets/skyjo/p12.webp',
+  '/yam-app/assets/skyjo/p2.webp',
+  '/yam-app/assets/skyjo/p3.webp',
+  '/yam-app/assets/skyjo/p4.webp',
+  '/yam-app/assets/skyjo/p5.webp',
+  '/yam-app/assets/skyjo/p6.webp',
+  '/yam-app/assets/skyjo/p7.webp',
+  '/yam-app/assets/skyjo/p8.webp',
+  '/yam-app/assets/skyjo/p9.webp',
+  '/yam-app/assets/skyjo/pm1.webp',
+  '/yam-app/assets/skyjo/pm2.webp',
   '/yam-app/js/app-ocho-regles.js',
   '/yam-app/js/app-ocho.js',
   '/yam-app/assets/ocho/club-10.webp',

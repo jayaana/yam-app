@@ -630,7 +630,7 @@ function closeMemoryGame(){
 }
 function closeAllViews(){
   // ── 1. Vues jeux (slides) ──
-  var ids=['gamesView','quizView','memoryView','penduView','puzzleView','snakeView','skyjoView'];
+  var ids=['gamesView','quizView','memoryView','penduView','puzzleView','snakeView'];
   ids.forEach(function(id){
     var el=document.getElementById(id);
     if(el){ el.classList.remove('active'); el.style.transform=''; el.style.transition=''; el.style.opacity=''; }
@@ -675,8 +675,6 @@ function closeAllViews(){
   if(typeof closeSgModal==='function') closeSgModal();
   if(typeof closeSgEditModal==='function') closeSgEditModal();
   if(typeof closeSgAuth==='function') closeSgAuth();
-  var skyjoAuth = document.getElementById('skyjoAuthModal');
-  if(skyjoAuth && skyjoAuth.style.display !== 'none') skyjoAuth.style.display = 'none';
 
   // ── 7. Reset scroll lock (modales Nous empilées) ──
   if(typeof window._nousResetScrollLock === 'function') window._nousResetScrollLock();
@@ -811,7 +809,6 @@ function goTo(id){resetZoom();closeAllViews();document.getElementById('libraryPo
     ['#sgAuthModal.open', _fn('closeSgAuth')], ['#sgManageModal.open', _fn('closeSgManageModal')],
     ['#wheelOverlay', _fn('closeWheelModal')], ['#cwOv', _fn('closeCowatchModal')],
     ['#searchOverlay.open', function(){ if(typeof closeSearch === 'function') closeSearch(); }],
-    ['#skyjoAuthModal', _fn('skyjoAuthClose')],
     ['#profilePopup.open', _sansOpen]
   ];
   window._yamFermerFenetre = function(){
@@ -1240,7 +1237,7 @@ setTimeout(function(){
   /* ── Bloquer Alt+→ Chrome (avancer) quand une vue est ouverte ── */
   document.addEventListener('keydown', function(e){
     if(!e.altKey || e.key !== 'ArrowRight') return;
-    var views = ['hiddenPage','gamesView','quizView','memoryView','penduView','puzzleView','snakeView','skyjoView'];
+    var views = ['hiddenPage','gamesView','quizView','memoryView','penduView','puzzleView','snakeView'];
     var open = views.some(function(id){
       var el = document.getElementById(id);
       return el && (el.classList.contains('active') || el.style.display === 'flex' || el.style.display === 'block');
@@ -1253,7 +1250,7 @@ setTimeout(function(){
 /* ── 12c. SWIPE retour dans les vues jeux/quiz (même pattern que messages) ── */
 setTimeout(function(){
   var _gsx = 0, _gsy = 0, _gsActive = false, _gThrottle = false;
-  var GAME_IDS = ['gamesView','quizView','memoryView','penduView','puzzleView','snakeView','skyjoView'];
+  var GAME_IDS = ['gamesView','quizView','memoryView','penduView','puzzleView','snakeView'];
 
   function anyGameViewOpen(){
     return GAME_IDS.some(function(id){
@@ -1300,7 +1297,6 @@ setTimeout(function(){
 
     // Appeler la fonction close de la vue active — elle utilise déjà _yamSlide
     var CLOSE_MAP = {
-      'skyjoView':  function(){ if(window.closeSkyjoGame) closeSkyjoGame(); },
       'memoryView': function(){ closeMemoryGame(); },
       'penduView':  function(){ closePenduGame(); },
       'puzzleView': function(){ closePuzzleGame(); },
@@ -1308,7 +1304,7 @@ setTimeout(function(){
       'quizView':   function(){ closeQuiz(); },
       'gamesView':  function(){ closeGames(); }
     };
-    var PRIORITY = ['skyjoView','memoryView','penduView','puzzleView','snakeView','quizView','gamesView'];
+    var PRIORITY = ['memoryView','penduView','puzzleView','snakeView','quizView','gamesView'];
     for(var i = 0; i < PRIORITY.length; i++){
       var el = document.getElementById(PRIORITY[i]);
       if(el && el.classList.contains('active')){
@@ -1808,7 +1804,7 @@ setTimeout(function(){
   /* ══════════════════════════════════════════════════════
      6. SCROLL iOS
   ══════════════════════════════════════════════════════ */
-  ['gamesView','memoryView','penduView','puzzleView','snakeView','skyjoView','quizView','hiddenPage'].forEach(function(id){
+  ['gamesView','memoryView','penduView','puzzleView','snakeView','quizView','hiddenPage'].forEach(function(id){
     var el = document.getElementById(id);
     if(!el) return;
     el.style.overscrollBehavior     = 'contain';

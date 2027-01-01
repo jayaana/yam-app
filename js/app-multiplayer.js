@@ -98,6 +98,7 @@
       _presenceActive = false;
       if(_presTimer)  { clearInterval(_presTimer);   _presTimer   = null; }
       if(_lobbyTimer) { clearInterval(_lobbyTimer);  _lobbyTimer  = null; }
+      clearTimeout(_viteT); _viteT = null;
       if(_pollTimer)  { clearInterval(_pollTimer);   _pollTimer   = null; }
       if(_oppGoneTimer){ clearTimeout(_oppGoneTimer); _oppGoneTimer = null; }
       _stopRTChannel();
@@ -235,8 +236,10 @@
           }
         }
         // Salle d'attente
+        if(cfg.lobbyInterval) startPresence();   // visible tout de suite, sans attendre le ménage
         cleanMyOldGames(function(){
-          startPresence();
+          if(!cfg.lobbyInterval) startPresence();
+          else if(!_presTimer || _launched) return;   // page quittée entre-temps
           startLobbyPoll();
         });
         if(cfg.onWaiting) cfg.onWaiting(_me, _other);
@@ -262,6 +265,19 @@
     function startLobbyPoll(){
       lobbyTick();
       _lobbyTimer = setInterval(lobbyTick, cfg.lobbyInterval || 2500);
+    }
+
+    // Dès que les deux sont là, on enchaîne (350 ms) au lieu d'attendre le tour suivant ; limité, puis retour au rythme normal
+    var _viteT = null, _rapides = 0, _attendu = 0, _sansPartie = 0, _creation = false;
+    function _vite(){
+      if(!cfg.lobbyInterval || _launched || _viteT || !_lobbyTimer || _rapides>=14) return;
+      _viteT = setTimeout(function(){ _viteT=null; _rapides++; if(_lobbyTimer && !_launched && !document.hidden) lobbyTick(); }, 350);
+    }
+    // Appelé par le jeu quand l'autre vient de donner signe de vie par le canal direct
+    function activerLobby(){
+      if(!_lobbyTimer || _launched) return;
+      if(Date.now()-_attendu<3000) return;
+      _attendu = Date.now(); _rapides = 0; _vite();
     }
 
     function lobbyTick(){
@@ -296,6 +312,13 @@
           }
         });
         if(cfg.onLobbyTick) cfg.onLobbyTick(girlOk, boyOk);
+        if(cfg.lobbyInterval){
+          var deux = _me==='girl' ? boyOk : girlOk;   // ma propre présence peut ne pas être encore écrite
+          if(deux || Date.now()-_attendu<3000) _vite();
+          if(!deux){ _sansPartie = 0; if(Date.now()-_attendu>=3000) _rapides = 0; }
+          if(deux && !_gameId) doMatchmaking();
+          return;
+        }
         if(girlOk && boyOk && !_gameId) doMatchmaking();
       }).catch(function(){});
     }
@@ -338,15 +361,17 @@
           }
         }
         // Avec lobbyInterval, un seul des deux crée en priorité : jamais deux parties à la fois
-        if(!game && (!cfg.lobbyInterval || _me==='girl' || ++_toursSansPartie>3)) createNewGame();
+        if(game) return;
+        if(!_sansPartie) _sansPartie = Date.now();
+        if(!cfg.lobbyInterval || _me==='girl' || Date.now()-_sansPartie>4500) createNewGame();
       }).catch(function(){});
     }
 
-    var _toursSansPartie = 0;
     function createNewGame(){
-      if(_launched||_gameId) return;
+      if(_launched||_gameId||_creation) return;
       var coupleId = _getCoupleId();
       if(!coupleId) return;
+      _creation = true;
       var initialState = cfg.buildInitialState ? cfg.buildInitialState() : {};
       fetch(SB_URL+'/rest/v1/'+GAME_TABLE, {
         method:'POST',
@@ -355,8 +380,9 @@
       })
       .then(function(r){return r.json();})
       .then(function(rows){
+        _creation = false;
         if(Array.isArray(rows) && rows[0] && !_launched) _gameId = rows[0].id;
-      }).catch(function(){});
+      }).catch(function(){ _creation = false; });
     }
 
     // ─── Lancement en jeu ─────────────────────────────
@@ -849,6 +875,7 @@
       saveState:      saveState,
       act:            act,
       abandonNow:     abandonNow,
+      activerLobby:   activerLobby,
       startPoll:      startPoll,
       stopAll:        stopAll,
       stopPoll:       stopPoll,

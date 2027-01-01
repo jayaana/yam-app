@@ -1,1711 +1,455 @@
-// app-skyjo.js — Skyjo multijoueur temps réel
-// Version 4.0 — Février 2026
-// Dépendances (chargées avant) : app-core.js, app-account.js, app-multiplayer.js
-// Globals utilisés : SB_URL, sb2Headers(), getProfile(), v2GetDisplayName(),
-//                    _yamSlide(), resetZoom(), showToast(), haptic(),
-//                    YAMMultiplayer (app-multiplayer.js)
-
-
-/* ══════════════════════════════════════════════════════
-   SKYJO — JEU DE CARTES (logique + rendu + animations)
-   Le moteur réseau (présence, lobby, poll, saveState…)
-   est délégué à app-multiplayer.js via YAMMultiplayer.init()
-══════════════════════════════════════════════════════ */
+// app-skyjo.js — Skyjo : table de jeu, écran d'attente, réactions, partie avec ou contre la patate
+// Version 5 — Dépendances : app-core.js, app-account.js, app-multiplayer.js, app-skyjo-regles.js ; style : css/ocho.css (classes oc- communes) puis css/skyjo.css
+// Images : assets/skyjo/ (cartes), assets/ocho/ (réactions, patate).
+// Performances : chaque carte est une image posée une fois puis seulement déplacée (transform) ;
+// aucun SVG animé, aucune boucle requestAnimationFrame, aucun flou, rien ne tourne quand personne ne joue.
 (function(){
+  'use strict';
+  var R=window.SkyjoRegles,IMG='assets/ocho/',CARTES='assets/skyjo/',W=393,DUREE=25000,VIT=.8;   // VIT : durée des animations de cartes (plus petit = plus rapide)
+  var REAC=['rire','sourire','cool','bisou','calme','triste','diable'],TOUTES=['#2f55ff','#1fb0ff','#18c271','#ffc21a','#ff3b3b'];
+  var mp=null,moi=null,autre=null,S=null,vu=null,enLigne=false,patateVoulue=false;
+  var H=793,ech=1,G=null,file=[],occupe=false,cartes={},tap=null,tourVu=null,minuT=null,ouvert=false;
+  var photos={},boiteFin='',reacVu=0,reacA=0,robotT=null,robotTid=0,horsT=0,themeAvant=null,sans=false,soloAutre=0,autreSans=false,invite=0,appele=false,canal=null,battement=null;
+  var iciT=null,spect=false,vueT=null,reprise=null,entreT=null,entree=false;
+  function $(i){return document.getElementById(i);}
+  function fichier(id,petit){if(id==='dos')return CARTES+'dos.webp';return CARTES+(petit?'p':'g')+String(R.V[id]).replace('-','m')+'.webp';}
+  function plus(s,ms,f){setTimeout(function(){if(ouvert&&vu===s)f();},ms*VIT);}
+  function dodo(ms){return new Promise(function(r){setTimeout(r,ms);});}
+  function nom(p){return p==='patate'?'Patate':(typeof v2GetDisplayName==='function'?v2GetDisplayName(p):p);}
+  function photo(p){return p==='patate'?IMG+'patate.webp':photos[p]||'assets/images/profil_'+p+'.png';}
+  function vibre(t){if(typeof haptic==='function')haptic(t||'light');}
+  function nouveau(tag,cl,html){var e=document.createElement(tag);if(cl)e.className=cl;if(html)e.innerHTML=html;return e;}
+  function pop(e,d){return e.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.6},{transform:'scale(1)'}],{duration:d||300,easing:'ease-out'});}
 
-  var SKYJO_TABLE    = 'skyjo_games';
-  var SKYJO_PRESENCE = 'skyjo_presence';
-
-  // ─── Rendu SVG des cartes (nouveau visuel) ────────────
-  var _SJ_CARD_COLORS = {
-    '-2': {bg:['#4a6ae8','#2240b8','#14288a'], txt:'#0e1c70'},
-    '-1': {bg:['#4a6ae8','#2240b8','#14288a'], txt:'#0e1c70'},
-    '0':  {bg:['#38b2f0','#1a8acc','#0e6898'], txt:'#052844'},
-    '1':  {bg:['#28bc60','#189848','#0e7030'], txt:'#053818'},
-    '2':  {bg:['#28bc60','#189848','#0e7030'], txt:'#053818'},
-    '3':  {bg:['#28bc60','#189848','#0e7030'], txt:'#053818'},
-    '4':  {bg:['#28bc60','#189848','#0e7030'], txt:'#053818'},
-    '5':  {bg:['#f09820','#c87800','#985800'], txt:'#4a2800'},
-    '6':  {bg:['#f09820','#c87800','#985800'], txt:'#4a2800'},
-    '7':  {bg:['#f09820','#c87800','#985800'], txt:'#4a2800'},
-    '8':  {bg:['#f09820','#c87800','#985800'], txt:'#4a2800'},
-    '9':  {bg:['#f04040','#c82020','#981010'], txt:'#780808'},
-    '10': {bg:['#f04040','#c82020','#981010'], txt:'#780808'},
-    '11': {bg:['#f04040','#c82020','#981010'], txt:'#780808'},
-    '12': {bg:['#f04040','#c82020','#981010'], txt:'#780808'}
-  };
-  var _SJ_POLYS = 'points="3,3 33,3 43,12 33,35 16,14 3,23"|points="33,3 67,3 80,12 67,16 43,12"|points="67,3 80,3 80,25 67,16"|points="3,23 16,14 33,35 25,60 12,47 3,47"|points="16,14 43,12 60,30 50,55 33,35"|points="43,12 67,16 77,45 60,30"|points="3,47 12,47 25,60 17,83 3,73"|points="12,47 33,35 50,55 45,70 27,47"|points="33,35 60,30 73,67 63,53 45,70 27,47"|points="3,73 17,83 33,100 19,106 3,100"|points="17,83 27,47 45,70 55,85 33,100"|points="45,70 63,53 73,67 67,105 55,85"|points="3,100 19,106 33,100 23,122 3,122"|points="33,100 55,85 67,105 39,113 23,122"|points="67,105 80,98 80,122 43,122 39,113"'.split('|');
-  var _sjCardUID = 0;
-
-  function _sjPolyStr() {
-    return _SJ_POLYS.map(function(p,i){
-      return '<polygon '+p+' fill="rgba('+(i%2===0?'255,255,255':'0,0,0')+',0.04)" stroke="rgba(255,255,255,0.09)" stroke-width="0.5"/>';
-    }).join('');
+  // ── Page ──────────────────────────────────────────────
+  var ICO={retour:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',drapeau:'<svg viewBox="0 0 24 24"><path d="M6 21V4c4-2.500 8 2.500 12 0v9c-4 2.500-8-2.500-12 0"/></svg>',
+    visage:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.500 14.300c1.800 2.400 5.200 2.400 7 0M9 9.600v.1M15 9.600v.1"/></svg>',plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',croix:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+  function page(){
+    if($('skyjoView').firstChild)return;
+    var v=$('skyjoView');
+    v.innerHTML='<div id="skScene"><div id="skJeu"></div><div id="skJoueurs"></div><button id="skSmile" class="oc-rond" aria-label="Réagir">'+ICO.visage+'</button>'+
+      '<div id="skVue">Tu entres à la prochaine manche</div><div id="skArrive"><span><img alt=""><i></i></span><b></b></div><div id="skAnnonce"></div><div id="skFx"></div>'+
+      '<div id="skReac">'+REAC.map(function(r){return '<button data-r="'+r+'" aria-label="'+r+'"><img alt="" loading="lazy" src="'+IMG+'r-'+r+'.webp"></button>';}).join('')+'</div>'+
+      '<div id="skSalon"><div class="oc-deco"></div><div class="oc-sieges"></div><button id="skInviter" class="oc-btn bleu"></button><button id="skLancer" class="oc-btn"></button></div>'+
+      '<div class="oc-tete"><button id="skRetour" class="oc-rond" aria-label="Retour">'+ICO.retour+'</button><div class="oc-titre"><b>Skyjo</b><div id="skManche"></div></div><button id="skAbandon" class="oc-rond" aria-label="Abandonner">'+ICO.drapeau+'</button></div>'+
+      '<div id="skFin" class="oc-voile"><div class="oc-boite"></div></div><div id="skMsg" class="oc-voile"><div class="oc-boite"></div></div></div>';
+    $('skRetour').onclick=function(){if(S&&S.solo&&S.phase!=='salon'&&S.phase!=='fin')message('Quitter la partie ?',[['Annuler','sobre'],['Quitter','',quitter]]);else quitter();};
+    $('skAbandon').onclick=function(){message('Abandonner la partie ?',[['Annuler','sobre'],['Abandonner','',function(){mp.abandonNow(fermer);}]]);};
+    v.querySelector('.oc-titre').onclick=function(){if(!S||!S.totaux||S.phase!=='depart'&&S.phase!=='jeu')return;message('Scores',[['Fermer','bleu']],tableau(S,false));noms('skMsg',S);};
+    $('skSmile').onclick=function(e){e.stopPropagation();tiroir($('skReac').style.display!=='flex');};
+    $('skReac').onclick=function(e){var b=e.target.closest('button');if(b)reagir(b.dataset.r);};
+    $('skLancer').onclick=function(){if(contrePatate())jouerSeul(null);else if(S)agir(function(s){return R.lancer(s);});};
+    $('skInviter').onclick=inviterAutre;
+    $('skSalon').addEventListener('click',function(e){if(e.target.closest('button.'+autre)){vibre();sansAutre(!sans);salon();return;}if(!e.target.closest('.patate'))return;vibre();var oui=S?!S.patate:!patateVoulue;patateVoulue=oui;if(!oui)sansAutre(false);if(S)agir(function(s){return R.inviter(s,oui);});else salon();});
+    v.addEventListener('click',function(e){if($('skReac').style.display==='flex'&&!e.target.closest('#skReac'))tiroir(false);});
+    window.addEventListener('resize',function(){if(ouvert)taille();});
+    document.addEventListener('visibilitychange',function(){if(!ouvert||!mp)return;if(document.hidden)mp.deletePresence();else mp.upsertPresence();mp.refreshRates();});
+    window.addEventListener('pagehide',function(){if(ouvert&&mp)mp.deletePresence();});
+    window.addEventListener('pageshow',function(){if(ouvert&&mp&&!document.hidden){mp.upsertPresence();mp.refreshRates();}});
+  }
+  // La scène fait toujours 393 de large ; seule la hauteur varie.
+  function taille(){
+    var v=$('skyjoView'),sc=$('skScene'),ins=nouveau('div');
+    ins.style.cssText='position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';v.appendChild(ins);
+    var st=getComputedStyle(ins),ht=parseFloat(st.paddingTop)||0,bas=Math.max(0,(parseFloat(st.paddingBottom)||0)-16);ins.remove();
+    var l=v.clientWidth,h=v.clientHeight-ht-bas;if(!l||!h)return;
+    var avant=H;ech=Math.min(l/W,h/660);H=h/ech;G=null;
+    sc.style.width=W+'px';sc.style.height=H+'px';sc.style.transform='translate('+(l-W*ech)/2+'px,'+ht+'px)'+(Math.abs(ech-1)<.004?'':' scale('+ech+')');
+    $('skSmile').style.top=(H-57)+'px';$('skVue').style.top=(H-230)+'px';$('skReac').style.top=(H-236)+'px';
+    var d=$('skSalon');var ec=Math.min(1,H/793),dc=d.querySelector('.oc-deco').style;dc.top=(H*.5-350*ec)+'px';dc.transform='scale('+ec+')';d.querySelector('.oc-sieges').style.top=H*.56+'px';$('skInviter').style.top=Math.min(H-96,H*.78)+'px';if(d.style.display==='block')salon();
+    if(vu&&vu.mains&&H!==avant){joueurs(vu);tourVu=null;placerTout();temps(vu);}
   }
 
-  function sjCardSVG(val) {
-    _sjCardUID++;
-    var id = 'sj'+_sjCardUID;
-    var k = String(val);
-    var c = _SJ_CARD_COLORS[k] || _SJ_CARD_COLORS['0'];
-    var fs = (val === -2 || val === -1 || val >= 10) ? 22 : 26;
-    var fsm = (val === -2 || val === -1 || val >= 10) ? 10 : 12;
-    return '<svg viewBox="0 0 80 122" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;">'
-      +'<defs>'
-      +'<linearGradient id="sbg'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="'+c.bg[0]+'"/><stop offset="55%" stop-color="'+c.bg[1]+'"/><stop offset="100%" stop-color="'+c.bg[2]+'"/></linearGradient>'
-      +'<radialGradient id="sbub'+id+'" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity="0.82"/><stop offset="52%" stop-color="#fff" stop-opacity="0.78"/><stop offset="74%" stop-color="#fff" stop-opacity="0.42"/><stop offset="90%" stop-color="#fff" stop-opacity="0.1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>'
-      +'<radialGradient id="sbs'+id+'" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity="0.95"/><stop offset="62%" stop-color="#fff" stop-opacity="0.72"/><stop offset="88%" stop-color="#fff" stop-opacity="0.2"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>'
-      +'<clipPath id="scl'+id+'"><rect x="3" y="3" width="74" height="116" rx="8"/></clipPath>'
-      +'</defs>'
-      +'<rect width="80" height="122" rx="10" fill="#fff"/>'
-      +'<rect x="3" y="3" width="74" height="116" rx="8" fill="url(#sbg'+id+')"/>'
-      +_sjPolyStr()
-      +'<g clip-path="url(#scl'+id+')">'
-      +'<ellipse cx="40" cy="62" rx="33" ry="33" fill="url(#sbub'+id+')"/>'
-      +'<text x="40" y="63" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial" font-weight="900" font-size="'+fs+'" fill="'+c.txt+'" paint-order="stroke" stroke="rgba(255,255,255,0.5)" stroke-width="2.5" letter-spacing="-1">'+val+'</text>'
-      +'<ellipse cx="17" cy="17" rx="12" ry="10" fill="url(#sbs'+id+')"/>'
-      +'<text x="17" y="17" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial" font-weight="900" font-size="'+fsm+'" fill="'+c.txt+'">'+val+'</text>'
-      +'<ellipse cx="63" cy="105" rx="12" ry="10" fill="url(#sbs'+id+')"/>'
-      +'<text x="63" y="105" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial" font-weight="900" font-size="'+fsm+'" fill="'+c.txt+'" transform="rotate(180 63 105)">'+val+'</text>'
-      +'</g>'
-      +'</svg>';
+  // ── Cartes ────────────────────────────────────────────
+  function adversaires(s){return R.autres(s,moi);}
+  // Tailles et hauteurs de la table, selon l'écran et le nombre de joueurs
+  function geo(s){
+    var trois=s.ordre.length>2;if(G&&G.trois===trois)return G;
+    var fo=trois?.46:.54,w=Math.min(80,(H-126-(trois?118:88))/((3*fo+3.87)*1.34)),o=w*fo,go=trois?4:5,h0=68+3*o*1.34+2*go,hm=H-68-3*w*1.34-14;
+    G={trois:trois,w:w,o:o,go:go,bas:h0,ym:hm,yp:((trois?h0+34:h0)+hm)/2,wp:w*.87};$('skAnnonce').style.top=(G.yp-34)+'px';return G;
+  }
+  function colonneX(s,p){var a=adversaires(s);return p===moi?196.5:a.length<2?214:a[0]===p?103:290;}
+  function place(s,p,i){
+    var g=geo(s),m=p===moi,w=m?g.w:g.o,e=m?7:g.go;
+    return{x:colonneX(s,p)+(i%4-1.5)*(w+e),y:(m?g.ym:68)+(Math.floor(i/4)+.5)*w*1.34+Math.floor(i/4)*e,r:0,k:w/100};
+  }
+  function pile(){var g=geo(vu);return{x:104.5,y:g.yp,r:0,k:g.wp/100};}
+  function table(){var g=geo(vu);return{x:288.5,y:g.yp,r:0,k:g.wp/100};}
+  function main(){var g=geo(vu);return{x:196.5,y:g.yp-4,r:0,k:g.wp/100*1.1};}
+  function tr(p){return 'translate('+p.x+'px,'+p.y+'px) rotate('+p.r+'deg) scale('+p.k+')';}
+  function memes(a,b){return Math.abs(a.x-b.x)<.3&&Math.abs(a.y-b.y)<.3&&Math.abs(a.r-b.r)<.1&&Math.abs(a.k-b.k)<.004;}
+  function ote(id){var c=cartes[id];if(c){c.e.remove();delete cartes[id];}}
+  function montrer(c,face,d,w,col){
+    var src=face?fichier(c.id,col):fichier('dos');c.face=face;if(c.src===src)return;c.src=src;
+    if(!d){c.im.src=src;return;}d*=VIT;w=(w||0)*VIT;
+    setTimeout(function(){if(c.src===src)c.im.src=src;},(w||0)+d/2);
+    c.t.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)',offset:.5,easing:'ease-out'},{transform:'scaleX(1)'}],{duration:d,delay:w||0,easing:'ease-in'});
+  }
+  function aller(c,p,o){
+    o=o||{};var a=c.p,d=(o.d||260)*VIT;c.p=p;c.e.style.transform=tr(p);if(o.z!=null)c.e.style.zIndex=o.z;
+    if(!o.d||memes(a,p))return;
+    var f=[{transform:tr(a)}];if(o.haut)f.push({transform:tr({x:(a.x+p.x)/2,y:Math.min(a.y,p.y)-o.haut+Math.abs(a.y-p.y)*.35,r:(a.r+p.r)/2+(o.tour||0),k:Math.max(a.k,p.k)*1.12}),offset:.5});
+    f.push({transform:tr(p)});c.e.animate(f,{duration:d,delay:(o.w||0)*VIT,fill:'backwards',easing:o.ez||'cubic-bezier(.25,.9,.35,1)'});
+  }
+  function carte(id){
+    var c=cartes[id];if(c)return c;
+    var e=nouveau('div','oc-c','<div><img alt="" draggable="false"><i></i></div>');c=cartes[id]={id:+id,e:e,t:e.firstChild,im:e.querySelector('img'),face:false,p:pile()};
+    c.im.src=fichier('dos');e.style.transform=tr(c.p);e.addEventListener('click',function(){toucher(c.id);});$('skJeu').appendChild(e);return c;
+  }
+  function talon(s){
+    var j=$('skJeu'),e=j.querySelectorAll('.oc-pile'),k;
+    if(!e.length){
+      for(k=0;k<3;k++){var d=nouveau('div','oc-c oc-pile','<img alt="" draggable="false" src="'+fichier('dos')+'">');d.addEventListener('click',function(){toucher('pioche');});j.appendChild(d);}
+      ['pioche','def'].forEach(function(n){var a=nouveau('div','oc-c sk-anneau '+n);j.appendChild(a);});
+      var v=nouveau('div','oc-c sk-vide');v.addEventListener('click',function(){toucher('def');});j.appendChild(v);
+      for(k=0;k<12;k++)s.ordre.forEach(function(p){if(s.vue&&p===moi)return;var t=nouveau('div','oc-c sk-vide');t.dataset.p=p;t.dataset.i=k;j.appendChild(t);});
+      e=j.querySelectorAll('.oc-pile');}
+    e.forEach(function(d,q){var p=pile();p.x-=q*1.5;p.y+=3-q*2;d.style.transform=tr(p);d.style.zIndex=q;d.style.visibility=s.pioche.length>q*8?'':'hidden';});
+    j.querySelector('.sk-anneau.pioche').style.transform=tr(pile());j.querySelector('.sk-anneau.def').style.transform=tr(table());
+    j.querySelectorAll('.sk-vide').forEach(function(t){t.style.transform=tr(t.dataset.p?place(s,t.dataset.p,+t.dataset.i):table());});
+  }
+  function pose(c){return c.pose||(c.pose=Math.random()*7-3.5);}
+  // La défausse : les dernières cartes, empilées ; sauf : celles dont le déplacement est réglé à part
+  function defausse(s,sauf){
+    var l=s.def.slice(-4);l.forEach(function(id,i){if(sauf&&sauf.indexOf(id)>=0)return;var c=carte(id);montrer(c,true);aller(c,Object.assign(table(),{r:pose(c)}),{z:4+i});});
+  }
+  function versDefausse(s,id,o){var c=carte(id),face=c.face;montrer(c,true,face?0:280,o.w,false);aller(c,Object.assign(table(),{r:pose(c)}),Object.assign({z:60},o));plus(s,(o.w||0)+o.d,function(){var k=s.def.slice(-4).indexOf(id);if(k>=0)c.e.style.zIndex=4+k;});}
+  function menage(s){var la={};s.ordre.forEach(function(p){s.mains[p].forEach(function(id){if(id!==null)la[id]=1;});});s.def.slice(-4).forEach(function(id){la[id]=1;});if(s.tenu)la[s.tenu.id]=1;Object.keys(cartes).forEach(function(id){if(!la[id])ote(id);});}
+  // Aide de test : chaque carte est-elle à sa place et du bon côté ?
+  function controle(){
+    var s=vu,r=[];s.ordre.forEach(function(p){s.mains[p].forEach(function(id,i){if(id===null)return;var c=cartes[id],q=place(s,p,i);if(!c)r.push('absente '+p+i);else if(Math.abs(c.p.x-q.x)+Math.abs(c.p.y-q.y)>.5)r.push('place '+p+i);else if(!!c.face!==!!s.vis[p][i])r.push('face '+p+i);});});
+    s.def.slice(-4).forEach(function(id){if(!cartes[id]||!cartes[id].face)r.push('défausse '+id);});return r.length?r.join():'ok';
+  }
+  function placerTout(){
+    var s=vu;talon(s);menage(s);
+    s.ordre.forEach(function(p){s.mains[p].forEach(function(id,i){if(id===null)return;var c=carte(id);montrer(c,!!s.vis[p][i],0,0,p!==moi);aller(c,place(s,p,i),{z:20+i});});});
+    defausse(s);if(s.tenu){var c=carte(s.tenu.id);montrer(c,true);aller(c,main(),{z:70});}
   }
 
-  function sjCardBackSVG() {
-    _sjCardUID++;
-    var id = 'sj'+_sjCardUID;
-    return '<svg viewBox="0 0 80 122" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;">'
-      +'<defs><linearGradient id="sbbk'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a2050"/><stop offset="50%" stop-color="#0e1438"/><stop offset="100%" stop-color="#1a1040"/></linearGradient></defs>'
-      +'<rect width="80" height="122" rx="10" fill="#fff"/>'
-      +'<rect x="3" y="3" width="74" height="116" rx="8" fill="url(#sbbk'+id+')"/>'
-      +_sjPolyStr()
-      +'<rect x="9" y="9" width="62" height="104" rx="5" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="1"/>'
-      +'<text x="40" y="108" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial" font-weight="900" font-size="11" fill="rgba(255,255,255,0.55)" letter-spacing="3">YAM</text>'
-      +'</svg>';
-  }
-  // ─────────────────────────────────────────────────────
-
-  // ─── Moteur multijoueur ───────────────────────────────
-  var _mp = null;  // instance YAMMultiplayer — initialisée dans _openSkyjoWithProfile
-
-  // ─── État local (jeu uniquement) ─────────────────────
-  var _gameState     = null;
-  var _phase         = null;
-  var _me            = null;
-  var _other         = null;
-
-  var _sjAnimPlaying     = false;
-  var _sjPendingRenderRow= null;
-  var _waitingNextRound  = false;
-  var _roundEndShown     = false;
-  var _gameEndShown      = false;
-  var _sjPendingEndState = null;
-  var _sjPendingEndType  = null;
-  var _sjGameStartedAt   = 0;   // timestamp ms — démarré à onMatchFound
-
-  // ─── Deck ─────────────────────────────────────────────
-  function shuffle(a){
-    a=a.slice();
-    for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
-    return a;
-  }
-  function buildDeck(){
-    var d=[];
-    for(var i=0;i<5;i++) d.push(-2);
-    for(var i=0;i<10;i++) d.push(-1);
-    for(var i=0;i<15;i++) d.push(0);
-    for(var v=1;v<=12;v++) for(var i=0;i<10;i++) d.push(v);
-    return shuffle(d);
-  }
-  function dealHand(deck){var h=[];for(var i=0;i<12;i++)h.push({value:deck.pop(),revealed:false});return h;}
-  function calcScore(cards){return cards.reduce(function(s,c){return s+(c.removed||c.value===null?0:c.value);},0);}
-  function deepCopy(o){return JSON.parse(JSON.stringify(o));}
-
-  // ─── Affichage écrans ──────────────────────────────────
-  function showScreen(id){
-    ['skyjoWaitScreen','skyjoGameArea','skyjoRoundEnd','skyjoGameEnd'].forEach(function(sid){
-      var el=document.getElementById(sid);
-      if(!el) return;
-      if(sid==='skyjoGameArea'){ el.classList.remove('sja-visible'); el.style.display=''; }
-      else el.style.display='none';
+  // ── Joueurs, tour et temps ────────────────────────────
+  function joueurs(s){
+    var z=$('skJoueurs'),cle=s.ordre.join()+H;if(z.dataset.cle===cle&&z.firstChild)return;z.dataset.cle=cle;z.innerHTML='';var g=geo(s);
+    [moi].concat(adversaires(s)).forEach(function(p){
+      var e=nouveau('div','sk-j '+(p===moi?'moi':g.trois?'tri':'duo'),'<div class="oc-av"><div class="oc-an"><div class="oc-h d"><i></i></div><div class="oc-h g"><i></i></div></div><img alt=""><span class="oc-sec"></span></div><div class="oc-nom">'+(p===autre?'<span class="oc-dot"></span>':'')+'<b></b></div><div class="sk-pts">0</div>');
+      e.id='skJ-'+p;e.style.left=(p===moi?184:g.trois?colonneX(s,p):59)+'px';e.style.top=(p===moi?H-61:g.trois?g.bas+3:(68+g.bas)/2-56)+'px';
+      e.querySelector('img').src=photo(p);e.querySelector('b').textContent=nom(p);z.appendChild(e);if(s.vue&&p===moi)e.style.display='none';
     });
-    var el=document.getElementById(id);
-    if(!el) return;
-    if(id==='skyjoGameArea'){
-      el.classList.add('sja-visible');
-      requestAnimationFrame(function(){
-        var vw=window.innerWidth, vh=window.innerHeight;
-        var headerEl=document.querySelector('#skyjoView .game-view-header');
-        var bannerEl=document.getElementById('skyjoTurnBanner');
-        var headerH=headerEl?headerEl.offsetHeight:38;
-        var bannerH=bannerEl?bannerEl.offsetHeight:28;
-        var midH=64, phaseH=0, infoH=30, gapH=16, safeB=4;
-        var availH=vh-headerH-bannerH-midH-phaseH-(infoH*2)-gapH-safeB;
-        var cardH=Math.floor((availH-5*4)/6);
-        var maxByW=Math.floor((vw-16-3*4)/4);
-        var cardW=Math.floor(cardH/1.42);
-        if(cardW>maxByW){cardW=maxByW;cardH=Math.floor(cardW*1.42);}
-        cardH=Math.min(58,Math.max(34,cardH));
-        cardW=Math.min(41,Math.max(24,cardW));
-        var fs=Math.max(10,Math.min(16,Math.floor(cardW*0.4)));
-        document.documentElement.style.setProperty('--sj-cw',cardW+'px');
-        document.documentElement.style.setProperty('--sj-ch',cardH+'px');
-        document.documentElement.style.setProperty('--sj-fs',fs+'px');
-      });
-    } else {
-      el.style.display='flex';
-    }
+    presence();
   }
-
-  // ─── Reset état local ─────────────────────────────────
-  function resetLocalState(){
-    _gameState=null;
-    _phase=null;
-    _waitingNextRound=false;
-    _roundEndShown=false;
-    _gameEndShown=false;
-    _sjPendingEndState=null;
-    _sjPendingEndType=null;
-    _sjCloseMancheDropdown();
-    _sjAnimPlaying=false;
-    _sjPendingRenderRow=null;
-    window._sjLastSeenLiveTs=0;
-    // Reset réactions
-    _sjReactCooldown=false;
-    _sjLastReactTs=0;
-    if(_sjMyBubbleTimer){clearTimeout(_sjMyBubbleTimer);_sjMyBubbleTimer=null;}
-    if(_sjOppBubbleTimer){clearTimeout(_sjOppBubbleTimer);_sjOppBubbleTimer=null;}
-    var bm=document.getElementById('sjMyReactionBubble');
-    var bo=document.getElementById('sjOppReactionBubble');
-    if(bm)bm.classList.remove('visible','hiding');
-    if(bo)bo.classList.remove('visible','hiding');
-    var picker=document.getElementById('sjReactPicker');
-    if(picker)picker.classList.remove('open');
-    var btn=document.getElementById('sjReactBtn');
-    if(btn)btn.classList.remove('sj-react-cooldown');
-    // Reset timer
-    _sjStopTimer();
-    _sjTimerTurnKey=null;
-    _sjTimerFired=false;
-    _sjAutoWaitHeld=false;
-    _sjAutoWaitFlip=false;
-    // ✅ FIX v3.7 : reprend presencePoll de app-core quand on quitte la partie
-    if(typeof window._corePresenceResume==='function') window._corePresenceResume();
-    // ✅ OPT v3.8 : reprend le compteur d'amour
-    if(typeof window._counterResume==='function') window._counterResume();
+  function presence(){var e=$('skJ-'+autre);if(e)e.classList.toggle('off',!enLigne&&!(S&&S.vue));if(!S||S.phase==='salon')salon();}
+  function stopTemps(){if(minuT)minuT();minuT=null;}
+  function aMoi(s){return !!s&&!s.vue&&R.peutJouer(s,moi);}
+  function consigne(s){
+    if(s.phase==='depart')return R.visibles(s,moi)?'Encore une carte':'Retourne 2 cartes';
+    return s.doit?'Retourne une carte':!s.tenu?'Pioche ou défausse':s.tenu.de==='def'?'Place ta carte':'Place ou jette';
   }
-
-  // ─── Lock + Ouverture ─────────────────────────────────
-  window.openSkyjoLock = function(){
-    var profile=(typeof getProfile==='function'?getProfile():null)||(typeof yamGetUser==='function'&&yamGetUser()?yamGetUser().role:null);
-    resetZoom();
-    particleActive=false; hideDance(); window.scrollTo(0,0);
-    if(profile){
-      _openSkyjoWithProfile(profile);
-    } else {
-      document.getElementById('skyjoAuthModal').style.display='flex';
-    }
-  };
-
-  window.skyjoAuthSelect = function(profile){
-    document.getElementById('skyjoAuthModal').style.display='none';
-    if(typeof v2LoadSession==='function' && v2LoadSession()){
-      if(window._profileSave)  window._profileSave(profile);
-      if(window._profileApply) window._profileApply(profile);
-      _openSkyjoWithProfile(profile);
-    } else {
-      if(window.v2ShowLogin) window.v2ShowLogin();
-    }
-  };
-
-  window.skyjoAuthClose = function(){
-    document.getElementById('skyjoAuthModal').style.display='none';
-  };
-
-  function _openSkyjoWithProfile(profile){
-    _me    = profile;
-    _other = _me==='girl' ? 'boy' : 'girl';
-
-    _yamSlide(document.getElementById('skyjoView'), document.getElementById('gamesView'), 'forward');
-    document.querySelector('.bottom-nav').style.display='none';
-
-    // Créer / re-créer l'instance moteur
-    _mp = YAMMultiplayer.init({
-      gameTable:    SKYJO_TABLE,
-      presenceTable: SKYJO_PRESENCE,
-      waitModalId:      'skyjoWaitModal',
-      countdownModalId: 'skyjoCountdownModal',
-      deleteOnLeave: true,
-
-      // État initial d'une nouvelle partie Skyjo
-      buildInitialState: function(){
-        var deck=buildDeck();
-        var gc=dealHand(deck), bc=dealHand(deck);
-        var top=deck.pop();
-        return {
-          deck:deck, discard:[top],
-          girl_cards:gc, boy_cards:bc,
-          phase:'init1', turn:null,
-          round:1, scores:{girl:0,boy:0}, round_history:[],
-          held_card:null, must_flip:null, last_player:null, round_closer:null,
-          ts_turn: Date.now()
-        };
-      },
-
-      // Salle d'attente
-      onWaiting: function(me, other){
-        var myName=(typeof v2GetDisplayName==='function'?v2GetDisplayName(me):(me==='girl'?'Elle':'Lui'));
-        var otherName=(typeof v2GetDisplayName==='function'?v2GetDisplayName(other):(me==='girl'?'Lui':'Elle'));
-        showScreen('skyjoWaitScreen');
-        document.getElementById('skyjoWaitMsg').innerHTML=
-          'Connecté en tant que <strong>'+myName+'</strong>.<br>En attente que <strong>'+otherName+'</strong> rejoigne…';
-      },
-
-      // Tick lobby — mise à jour des points de présence
-      onLobbyTick: function(girlOk, boyOk){
-        var dg=document.getElementById('skyjoPresenceGirl');
-        var db=document.getElementById('skyjoPresenceBoy');
-        if(dg) dg.className='skyjo-presence-dot'+(girlOk?' online':'');
-        if(db) db.className='skyjo-presence-dot'+(boyOk?' online':'');
-      },
-
-      // Partie trouvée / lancée
-      onMatchFound: function(gameRow){
-        resetLocalState();
-        _sjGameStartedAt = Date.now();
-        // ✅ FIX v3.7 : suspend presencePoll de app-core (doublon pendant Skyjo)
-        if(typeof window._corePresenceSuspend==='function') window._corePresenceSuspend();
-        // ✅ OPT v3.8 : suspend le compteur d'amour (hors écran pendant Skyjo)
-        if(typeof window._counterSuspend==='function') window._counterSuspend();
-        showScreen('skyjoGameArea');
-        // Injecter le SVG dos de carte sur la pioche au démarrage
-        var _dk=document.getElementById('skyjoDeckCard');
-        if(_dk&&!_dk.querySelector('svg')) _dk.innerHTML=sjCardBackSVG();
-        var btn=document.getElementById('skyjoAbandonBtn');
-        if(btn) btn.style.display='block';
-        renderState(gameRow);
-      },
-
-      // Mise à jour d'état (poll ou retour de saveState)
-      onStateUpdate: function(gameRow){
-        // Si on attendait la manche suivante et phase=init1 → reprendre
-        if(_waitingNextRound && gameRow.state && gameRow.state.phase==='init1'){
-          // ✅ FIX freeze: reset complet de l'état d'animation côté adversaire
-          _sjAnimPlaying=false;
-          _sjPendingRenderRow=null;
-          _waitingNextRound=false;
-          _roundEndShown=false;
-          document.getElementById('skyjoRoundEnd').style.display='none';
-        }
-        renderState(gameRow);
-      },
-
-      // Présence adversaire → dot en jeu
-      onPresenceUpdate: function(isOnline){
-        var dot=document.getElementById('skyjoOppPresenceDot');
-        if(dot){
-          dot.style.background  = isOnline ? '#22c55e' : '#555';
-          dot.style.boxShadow   = isOnline ? '0 0 5px rgba(34,197,94,0.7)' : 'none';
-          dot.title             = isOnline ? 'En ligne' : 'Hors ligne';
-        }
-      },
-
-      // Adversaire a abandonné
-      onAbandon: function(){
-        resetLocalState();
-        _mp.showAlert('🏳️', 'Partie abandonnée', function(){ _mp.enterLobby(); });
-      },
-
-      // Les deux absents 40s
-      onBothAbsent: function(){
-        resetLocalState();
-        _mp.showAlert('⏱️', 'Partie expirée — les deux joueurs étaient absents', function(){
-          _mp.enterLobby();
-        });
-      },
-
-      // Retour arrière (abandon ou fermeture)
-      onLeave: function(){
-        _yamSlide(document.getElementById('gamesView'), document.getElementById('skyjoView'), 'backward');
-        document.querySelector('.bottom-nav').style.display='';
-      }
+  // Le décompte part du moment où CE téléphone voit le tour commencer : aucune horloge à comparer.
+  function temps(s){
+    var A=[],T=[],tid=s.tid,j=$('skJeu'),m=aMoi(s),l=s.ordre.filter(function(p){return !(s.vue&&p===moi)&&R.peutJouer(s,p);});
+    s.ordre.forEach(function(p){
+      var e=$('skJ-'+p),t=l.indexOf(p)>=0,b=e.querySelector('b'),n=e.querySelector('.sk-pts'),x=t&&p===moi?consigne(s):nom(p),pt=s.mains?String(R.points(s,p)):'0';e.classList.toggle('actif',t);if(!t)e.classList.remove('bas','fin');
+      if(b.textContent!==x){b.textContent=x;if(t)b.parentNode.animate([{transform:'scale(.8)'},{transform:'scale(1.06)',offset:.6},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});}
+      if(n.textContent!==pt){n.textContent=pt;n.animate([{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});}
     });
-
-    _mp.enter(profile);
-  }
-
-  // ─── Quitter la salle d'attente ───────────────────────
-  window.skyjoLeaveWait = function(){
-    if(_mp) _mp.leave();
-    resetLocalState();
-    _yamSlide(document.getElementById('gamesView'), document.getElementById('skyjoView'), 'backward');
-    document.querySelector('.bottom-nav').style.display='';
-  };
-
-  // ─── Fermeture (bouton ✕ en jeu) ─────────────────────
-  window.closeSkyjoGame = function(){
-    if(_mp) _mp.leave();
-    resetLocalState();
-    _yamSlide(document.getElementById('gamesView'), document.getElementById('skyjoView'), 'backward');
-    document.querySelector('.bottom-nav').style.display='';
-  };
-
-  // ─── Abandon en cours de partie ───────────────────────
-  window.skyjoAbandon = function(){
-    if(!_mp) return;
-    _mp.abandon(function(){
-      resetLocalState();
-      var btn=document.getElementById('skyjoAbandonBtn');
-      if(btn) btn.style.display='none';
-      _yamSlide(document.getElementById('gamesView'), document.getElementById('skyjoView'), 'backward');
-      document.querySelector('.bottom-nav').style.display='';
+    j.classList.toggle('choix',m&&s.phase==='jeu'&&!s.tenu&&!s.doit);j.classList.toggle('jeter',m&&!!s.tenu&&s.tenu.de==='pioche');
+    s.mains[moi].forEach(function(id,i){if(id!==null&&cartes[id])cartes[id].e.classList.toggle('clic',m&&s.doit&&!s.vis[moi][i]);});
+    var cle=l.length?s.partie+'/'+tid:null;if(cle===tourVu)return;tourVu=cle;stopTemps();if(!l.length)return;
+    l.forEach(function(p){
+      var e=$('skJ-'+p),sec=e.querySelector('.oc-sec'),d=e.querySelectorAll('.oc-h i'),k=[{transform:'rotate(0deg)'},{transform:'rotate(180deg)'}];
+      function si(f){return function(){if(vu&&vu.tid===tid&&R.peutJouer(vu,p))f();};}
+      A.push(d[0].animate(k,{duration:DUREE/2,fill:'forwards'}),d[1].animate(k,{duration:DUREE/2,delay:DUREE/2,fill:'forwards'}));
+      T.push(setTimeout(si(function(){e.classList.add('bas');}),DUREE/2));
+      for(var n=5;n>0;n--)(function(n){T.push(setTimeout(si(function(){e.classList.add('fin');sec.textContent=n;}),DUREE-n*1000));})(n);
+      if(p===moi)T.push(setTimeout(si(function(){agir(function(s){return R.expirer(s,moi,tid);});}),DUREE));
     });
+    minuT=function(){A.forEach(function(a){a.cancel();});T.forEach(clearTimeout);s.ordre.forEach(function(p){var e=$('skJ-'+p);if(e)e.classList.remove('bas','fin');});};
+  }
+
+  // ── Effets ────────────────────────────────────────────
+  function annonce(t){var a=$('skAnnonce');a.textContent=t;a.animate([{opacity:0,transform:'scale(.3) rotate(-8deg)'},{opacity:1,transform:'scale(1.18) rotate(3deg)',offset:.22},{opacity:1,transform:'scale(1)',offset:.36},{opacity:1,transform:'scale(1)',offset:.78},{opacity:0,transform:'scale(1.1) translateY(-26px)'}],{duration:850,easing:'ease-out'});}
+  function eclats(x,y,cols,n,r){for(var i=0;i<n;i++)(function(i){var b=document.createElement('i'),a=i/n*6.283+Math.random()*.5,q=r*(.6+Math.random()*.5),t=8+Math.random()*9;
+    b.style.cssText='width:'+t+'px;height:'+t+'px;border-radius:'+(i%2?'50%':'3px')+';background:'+cols[i%cols.length];$('skFx').appendChild(b);
+    b.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate('+(x+Math.cos(a)*q)+'px,'+(y+Math.sin(a)*q)+'px) rotate(160deg)',offset:.6,easing:'ease-in'},{transform:'translate('+(x+Math.cos(a)*q*1.1)+'px,'+(y+Math.sin(a)*q+40)+'px) scale(0) rotate(300deg)'}],{duration:620+Math.random()*260,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=function(){b.remove();};})(i);}
+  function secouer(e,f){if(e)e.animate([0,-1,1,-.7,.6,-.3,0].map(function(v){return{translate:v*f+'px 0'};}),{duration:360});}
+  function bulle(p,r){
+    var e=$('skJ-'+p);if(!e||REAC.indexOf(r)<0)return;var o=e.querySelector('.oc-bulle');if(o)o.remove();
+    var b=nouveau('div','oc-bulle','<img alt="" src="'+IMG+'r-'+r+'.webp">');e.querySelector('.oc-av').appendChild(b);
+    b.animate([{transform:'scale(0) rotate(-25deg)'},{transform:'scale(1.25) rotate(8deg)',offset:.1},{transform:'scale(1) rotate(-5deg)',offset:.18},{transform:'rotate(5deg)',offset:.36},{transform:'rotate(-5deg)',offset:.54},{transform:'rotate(0deg)',offset:.7},{transform:'scale(1)',opacity:1,offset:.9},{transform:'scale(.4)',opacity:0}],{duration:2600,easing:'ease-in-out'}).onfinish=function(){b.remove();};
+  }
+  function secouer(e,f){if(e)e.animate([0,-1,1,-.7,.6,-.3,0].map(function(v){return{translate:v*f+'px 0'};}),{duration:360});}
+  function bulle(p,r){
+    var e=$('skJ-'+p);if(!e||REAC.indexOf(r)<0)return;var o=e.querySelector('.oc-bulle');if(o)o.remove();
+    var b=nouveau('div','oc-bulle','<img alt="" src="'+IMG+'r-'+r+'.webp">');e.querySelector('.oc-av').appendChild(b);
+    b.animate([{transform:'scale(0) rotate(-25deg)'},{transform:'scale(1.25) rotate(8deg)',offset:.1},{transform:'scale(1) rotate(-5deg)',offset:.18},{transform:'rotate(5deg)',offset:.36},{transform:'rotate(-5deg)',offset:.54},{transform:'rotate(0deg)',offset:.7},{transform:'scale(1)',opacity:1,offset:.9},{transform:'scale(.4)',opacity:0}],{duration:2600,easing:'ease-in-out'}).onfinish=function(){b.remove();};
+  }
+
+  // ── Passer d'un état à l'autre, dans l'ordre, sans en sauter ──
+  function recevoir(s){
+    if(!s||!ouvert)return;
+    if(s.v!==10){mp.deleteGame();mp.stopAll();mp.enterLobby();return;}      // partie d'une ancienne version
+    if(S&&s.sig===S.sig&&s.seq===S.seq)return;
+    S=s;if(s.phase!=='salon')sans=autreSans=false;
+    if(s.react&&s.react.id!==reacVu){var neuf=reacVu||Date.now()-s.react.id<6000;reacVu=s.react.id;if(neuf&&s.react.p!==moi)bulle(s.react.p,s.react.r);}
+    if(s.solo&&spect)dire('etat',s);
+    file.push(s);if(file.length>4)file=file.slice(-1);
+    derouler();piloter();
+  }
+  async function derouler(){
+    if(occupe)return;occupe=true;
+    while(file.length&&ouvert){var s=file.shift(),a=vu,ms=0;try{ms=dessiner(a,s)*VIT;}catch(e){console.error('[SKYJO]',e);}vu=s;try{apres(s,ms);}catch(e2){console.error('[SKYJO]',e2);}if(ms)await dodo(ms);}
+    occupe=false;if(file.length&&ouvert)derouler();else if(tap&&ouvert){var t=tap;tap=null;if(Date.now()-t.t<700)t.f();}
+  }
+  // Durée d'un évènement avant le suivant (ms, avant VIT) : sert à l'affichage et au rythme de la patate
+  function duree(s){
+    var e=s.ev;if(!e)return 0;if(e.k==='donne')return 12*s.ordre.length*(s.ordre.length>2?34:46)+620;
+    var t={vue:300,prend:330,change:430,jette:300,passe:460}[e.k]||0;if(e.col!=null)t+=720;if(e.fin)t+=1250;else if(e.ferme)t+=350;return t;
+  }
+  function dessiner(a,s){
+    if(s.phase==='salon'){if(a&&a.phase!=='salon'||!a)nettoyer();return 0;}
+    $('skSalon').style.display='none';document.querySelector('#skyjoView .oc-titre b').style.visibility='';
+    var nv=!a||!a.ev||a.partie!==s.partie||a.phase==='salon',e=s.ev;
+    if(!nv&&a.ev.id===e.id&&a.ev.u===e.u){vu=s;return 0;}      // réaction, présence : rien à bouger
+    vu=s;if(e.k==='donne'&&!nv&&a.ev.id===e.id){placerTout();return 0;}      // les deux ont lancé au même instant : l'autre jeu a été gardé
+    if(e.k==='donne'){donne(s);return duree(s);}
+    joueurs(s);if(nv||e.id!==a.ev.id+1){placerTout();return 0;}
+    $('skJeu').className='';talon(s);var p=e.p,pt=p!==moi,t={vue:300,prend:330,change:430,jette:300,passe:460}[e.k],col=e.col!=null?e.cartes:[];
+    function a_(i){return e.col!=null&&i%4===e.col?e.cartes[Math.floor(i/4)]:s.mains[p][i];}
+    function voir(i,w){var c=carte(a_(i));c.e.classList.remove('clic');montrer(c,true,300,w,pt);}
+    if(e.k==='vue')e.l.forEach(function(i,n){voir(i,n*90);});
+    else if(e.k==='prend'){var c=carte(e.c);montrer(c,true,e.de==='pioche'?300:0,0,false);aller(c,main(),{d:330,haut:18,z:70});defausse(s);}
+    else if(e.k==='change'){
+      var n=carte(e.c),q=place(s,p,e.i);montrer(n,true,0,0,false);aller(n,q,{d:320,z:80});plus(s,320,function(){montrer(n,true,0,0,pt);n.e.style.zIndex=20+e.i;vibre();});
+      versDefausse(s,e.o,{d:330,w:100,haut:26});defausse(s,[e.o].concat(col));}
+    else if(e.k==='jette'){versDefausse(s,e.c,{d:280});defausse(s,[e.c]);}
+    else if(e.k==='passe'){versDefausse(s,e.c,{d:330,haut:20});defausse(s,[e.c].concat(col));e.l.forEach(function(i){voir(i,160);});}
+    if(e.temps&&p===moi)annonce('Temps écoulé');
+    if(e.col!=null){var x0=place(s,p,e.col+4);
+      plus(s,t+60,function(){annonce('Colonne !');vibre('medium');eclats(x0.x,x0.y,TOUTES,16,pt?90:140);col.forEach(function(id,i){var c=cartes[id];if(c)c.t.animate([{transform:'scale(1)'},{transform:'scale(1.14)'},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});});});
+      plus(s,t+290,function(){col.forEach(function(id,i){versDefausse(s,id,{d:330,w:i*60,haut:20,z:62+i});});});
+      if(pt&&p==='patate')setTimeout(function(){bulle(p,'cool');},600);t+=720;}
+    if(e.fin){var k=0;s.ordre.forEach(function(q){s.mains[q].forEach(function(id,i){if(id===null)return;var c=carte(id);if(!c.face){montrer(c,true,300,t+120+k*22,q!==moi);k++;}});});t+=1250;}
+    else if(e.ferme){plus(s,t,function(){annonce('Dernier tour');});t+=350;}
+    plus(s,t,function(){menage(s);});return duree(s);
+  }
+  function donne(s){
+    if(entree){entree=false;$('skMsg').style.display='none';}
+    nettoyer();G=null;$('skSalon').style.display='none';joueurs(s);talon(s);var w=0,pas=s.ordre.length>2?34:46;
+    for(var i=0;i<12;i++)s.ordre.forEach(function(p){var id=s.mains[p][i];if(id==null)return;aller(carte(id),place(s,p,i),{d:320,w:w,haut:14,z:20+i});w+=pas;});
+    var t=carte(s.def[0]);montrer(t,true,320,w+40);aller(t,Object.assign(table(),{r:pose(t)}),{d:340,w:w+40,haut:20,z:4});
+  }
+  function nettoyer(){stopTemps();tourVu=null;tap=null;cartes={};$('skJeu').innerHTML='';$('skJeu').className='';$('skFx').innerHTML='';$('skJoueurs').innerHTML='';}
+  // Ce qui suit l'animation : tour, boutons, fenêtres
+  function apres(s,ms){
+    var jeu=s.phase==='jeu'||s.phase==='depart',sal=s.phase==='salon';$('skAbandon').style.visibility=jeu&&!s.vue?'':'hidden';$('skSmile').style.display=sal||s.vue?'none':'grid';$('skVue').style.display=jeu&&s.vue?'block':'none';
+    $('skManche').textContent=sal?'':'Manche '+(s.hist.length+(jeu?1:0));
+    if(sal){tiroir(false);salon();fin(null);return;}
+    setTimeout(function(){if(vu!==s)return;temps(s);if(jeu)fin(null);else fin(s);},ms);
+  }
+
+  // ── Mes gestes ────────────────────────────────────────
+  function agir(fn){if(!mp)return;mp.act(function(s){var n=fn(s);if(n)n.par=moi;return n;},fini);}
+  function libre(){return S&&vu&&!occupe&&vu.seq===S.seq;}
+  // q : numéro de la carte touchée, 'pioche' ou 'def'. Un geste fait pendant une animation est gardé et joué juste après.
+  function toucher(q){
+    if(!S||S.vue)return;if(!libre()){tap={t:Date.now(),f:function(){toucher(q);}};return;}
+    if(!aMoi(S))return;
+    var s=S,tid=s.tid,i=typeof q==='number'?s.mains[moi].indexOf(q):-1;
+    function va(f){vibre();agir(function(x){return x.tid===tid?f(x):null;});}
+    if(typeof q==='number'&&i<0){if(s.def.indexOf(q)>=0)q='def';else return;}
+    if(i>=0){
+      if(s.phase==='depart'||s.doit){if(!s.vis[moi][i])va(function(x){return R.retourner(x,moi,i);});else secouer(carte(q).e,5);}
+      else if(s.tenu)va(function(x){return R.echanger(x,moi,i);});
+      else secouer($('skJ-'+moi).querySelector('.oc-nom'),7);
+      return;}
+    if(s.phase!=='jeu'||s.doit)return;
+    if(!s.tenu)va(function(x){return R.prendre(x,moi,q);});
+    else if(q==='def'&&s.tenu.de==='pioche')va(function(x){return R.jeter(x,moi);});
+  }
+
+  // ── Réactions ─────────────────────────────────────────
+  function tiroir(o){var r=$('skReac');if((r.style.display==='flex')===o)return;r.style.display=o?'flex':'none';r.style.zIndex=o?5:'';if(o)r.animate([{transform:'translateY(30px) scale(.9)',opacity:0},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});}
+  function reagir(r){
+    tiroir(false);if(!S||Date.now()-reacA<1500)return;reacA=Date.now();vibre();bulle(moi,r);reacVu=reacA;
+    mp.act(function(s){if(s.phase==='salon')return null;s.react={p:moi,r:r,id:reacA};return s;});
+  }
+
+  // ── La patate : un seul téléphone la fait jouer (celui qui a agi en dernier), l'autre prend le relais s'il ne répond plus ──
+  function piloter(){
+    var s=S,a=!s.vue&&s.ordre&&s.ordre.indexOf('patate')>=0&&R.peutJouer(s,'patate');
+    if(!a||robotTid!==s.tid){clearTimeout(robotT);robotT=null;robotTid=0;}
+    if(a&&!robotT){var tid=robotTid=s.tid;robotT=setTimeout(function(){robotT=null;mp.act(function(x){return x.tid===tid&&x.mains?R.robot(x):null;},fini);},duree(s)*VIT+380+Math.random()*480+(s.par===moi?0:6000));}
+  }
+
+  // ── Écran d'attente ───────────────────────────────────
+  function salon(){
+    if(!ouvert)return;var z=$('skSalon'),pat=S?S.patate:patateVoulue,seul=!enLigne,hors=pat&&enLigne&&sans,la=ailleurs(),choix=pat&&enLigne&&!la;z.style.display='block';$('skAbandon').style.visibility='hidden';$('skSmile').style.display='none';
+    document.querySelector('#skyjoView .oc-titre b').style.visibility='hidden';
+    var d=z.querySelector('.oc-deco');if(!d.firstChild)['accueil','logo'].forEach(function(n,i){var m=new Image();m.alt='';m.className=n;m.src=CARTES+n+'.webp';d.appendChild(m);
+      m.animate(i?[{transform:'translateY(26px) scale(.5)',opacity:0},{transform:'translateY(-5px) scale(1.05)',opacity:1,offset:.7},{transform:'none'}]:[{transform:'translateY(22px)',opacity:0},{transform:'none',opacity:1}],{duration:i?420:380,delay:i*200,fill:'backwards',easing:'ease-out'});});
+    var cle=[seul,pat,hors,la,autreSans,nom(autre),photo(moi),photo(autre)].join(),g=z.querySelector('.oc-sieges');
+    if(g.dataset.cle!==cle){var avant=g.dataset.pat;g.dataset.cle=cle;g.dataset.pat=pat?1:0;g.innerHTML='';
+      [moi,autre,'patate'].forEach(function(p){
+        var vide=p==='patate'?!pat:p===autre&&hors,e=nouveau(p==='patate'||p===autre&&choix?'button':'div','oc-siege '+p+(vide?' vide':p===autre&&la?' ailleurs':p===autre&&seul?' absent':''),
+          '<span>'+(vide?ICO.plus:'<img alt="">')+(p==='patate'&&pat||p===autre&&choix&&!hors?'<em>'+ICO.croix+'</em>':'')+'</span><b></b><small></small>');
+        if(!vide)e.querySelector('img').src=photo(p);e.querySelector('b').textContent=nom(p);
+        e.querySelector('small').innerHTML=p===autre?(hors?'Ajouter':'<i></i>'+(la?(autreSans?'Joue sans toi':'Avec la patate'):seul?'Pas encore là':'En ligne')):p==='patate'?(vide?'Ajouter':seul||hors||la?'Joue avec toi':'Joue avec vous'):'Toi';
+        g.appendChild(e);if(p==='patate'&&pat&&avant==='0')pop(e.firstChild);});}
+    var b=$('skLancer'),v=$('skInviter'),cp=contrePatate();
+    v.style.display=la?'block':'none';v.disabled=!!invite;v.textContent=invite===2?nom(autre)+' continue sans toi':invite?'Demande envoyée':'Demander à rejoindre';
+    b.style.display=la&&!cp?'none':'block';b.style.top=Math.min(H-96,H*.78)+(la?58:0)+'px';
+    b.disabled=!cp&&(seul||!S);b.textContent=cp?'Jouer contre la patate':seul?'En attente de '+nom(autre):S?'Jouer':'Connexion';
+  }
+
+  // ── Partie contre la patate seule, messages directs, rejoindre en cours ──
+  function contrePatate(){return (S?S.patate&&S.phase==='salon':patateVoulue)&&(!enLigne||sans||ailleurs());}
+  function jouerSeul(g){
+    var reseau=mp,e=R.salon(true),rien=function(){};
+    mp={act:function(fn,cb){var n=e&&fn(JSON.parse(JSON.stringify(e)));if(!n)return;n.seq=e.seq+1;n.sig='solo'+n.seq;e=n;recevoir(n);if(cb)cb(n);},
+      abandonNow:function(cb){e=null;cb();},leave:function(){e=null;},deleteGame:rien,stopAll:rien,resetState:rien,enterLobby:rien,upsertPresence:rien,deletePresence:rien,refreshRates:rien};
+    if(reseau)reseau.leave();raz();agir(function(s){return g?R.reprendre(s,moi,g):R.lancer(s,moi);});
+    sans=false;dire('solo');
+  }
+  // Messages directs entre les deux téléphones (rien en base) : solo = je joue avec la patate, sans = je t'ai retiré, ici = je t'attends, invite, non, etat = ma partie que tu regardes, entre = tu entres dans la partie, fin = je quitte
+  function ailleurs(){return (!enLigne||autreSans)&&Date.now()-soloAutre<22000;}
+  function monEtat(){return S&&S.solo?'solo':sans?'sans':'ici';}
+  function sansAutre(v){if(v===sans)return;sans=v;dire(monEtat());}
+  function dire(e,s){if(canal)try{canal.send({type:'broadcast',event:'skyjo',payload:{de:moi,e:e,s:s}});}catch(x){}}
+  function ecouter(){
+    var u=typeof yamGetUser==='function'?yamGetUser():null;if(canal||!ouvert||!u||!u.couple_id)return;
+    if(!window._yamRT){setTimeout(ecouter,1000);return;}
+    canal=window._yamRT.channel('skyjo_'+u.couple_id).on('broadcast',{event:'skyjo'},function(m){entendre(m.payload||{});});
+    canal.subscribe(function(t){if(t==='SUBSCRIBED')dire(monEtat());});
+    clearInterval(battement);battement=setInterval(function(){if(!document.hidden&&(monEtat()!=='ici'||ailleurs())){dire(monEtat());if(spect&&S&&S.solo)dire('etat',S);}},8000);
+  }
+  function seTaire(){clearInterval(battement);if(!canal)return;dire('fin');var c=canal;canal=null;try{window._yamRT.removeChannel(c);}catch(e){}}
+  function entendre(m){
+    if(!ouvert||m.de!==autre)return;var solo=S&&S.solo;
+    if(solo)arrivee(m.e==='ici'||m.e==='invite');
+    if(m.e==='etat'){regarder(m.s);return;}
+    if(m.e==='entre'){if(S&&S.vue){clearTimeout(vueT);vueT=setTimeout(finVue,15000);soloAutre=0;entree=true;message('Tu entres dans la partie',[]);}return;}
+    if(m.e==='fin'&&S&&S.vue){finVue();return;}
+    if(m.e==='fin'&&reprise){seulFinalement();return;}
+    if(m.e==='ici'){if(mp&&!S)mp.activerLobby();if(solo||sans)dire(monEtat());if(soloAutre){soloAutre=invite=0;autreSans=false;salon2();}}
+    else if(m.e==='solo'||m.e==='sans'){if(solo)return;var su=ailleurs()&&!autreSans;soloAutre=Date.now();autreSans=m.e==='sans';if(!su&&!autreSans)dire(monEtat());if(!autreSans)enLigne=false;salon2();setTimeout(salon2,22100);}
+    else if(m.e==='fin'){soloAutre=invite=0;autreSans=false;salon2();if(appele){appele=false;$('skMsg').style.display='none';}}
+    else if(m.e==='non'){invite=2;salon2();setTimeout(function(){if(invite===2){invite=0;salon2();}},30000);}
+    else if(m.e==='invite'&&(solo||sans)){vibre('medium');appele=true;message(nom(autre)+' veut jouer avec toi',[['Refuser','sobre',function(){appele=false;dire('non');}],['Accepter','bleu',accepter]],solo?'<p>Entrée à la prochaine manche</p>':'');}
+  }
+  // Je joue contre la patate et l'autre est dans la salle d'attente : son profil reste en bas à gauche tant qu'il donne signe de vie.
+  function arrivee(v){
+    clearTimeout(iciT);var e=$('skArrive'),o=!!(v&&S&&S.solo);if(!o)spect=false;e.classList.toggle('vue',spect);if(o)iciT=setTimeout(arrivee,22000);
+    if(o===(e.style.display==='block'))return;e.style.display=o?'block':'none';if(!o)return;
+    e.querySelector('img').src=photo(autre);e.querySelector('b').textContent=nom(autre);vibre();pop(e);
+  }
+  // L'autre a demandé à me rejoindre : il regarde ma partie en direct, puis entre à la manche suivante (les scores continuent).
+  function accepter(){
+    appele=false;if(!S||!S.solo){sansAutre(false);salon();return;}
+    spect=true;arrivee(true);dire('etat',S);
+  }
+  function faireEntrer(){
+    reprise={phase:S.phase,totaux:S.totaux,hist:S.hist,premier:S.premier};dire('entre');mp.leave();raz();
+    sans=enLigne=autreSans=false;soloAutre=invite=0;entree=true;salon();message(nom(autre)+' entre dans la partie',[]);connecter();clearTimeout(entreT);entreT=setTimeout(seulFinalement,14000);
+  }
+  function seulFinalement(){
+    clearTimeout(entreT);var g=reprise;reprise=null;if(!g||!ouvert)return;
+    entree=false;jouerSeul(g);message(nom(autre)+' n\'est plus là',[['Continuer','bleu']]);
+  }
+  // Spectateur : je suis ajouté à la partie reçue avec une main vide ; rien ne part d'ici.
+  function regarder(s){
+    if(!s||s.v!==10||!s.ordre||entree||S&&!S.vue)return;
+    clearTimeout(vueT);vueT=setTimeout(finVue,22000);if(S&&s.debut===S.debut&&s.seq<=S.seq)return;
+    s.solo=false;s.vue=true;s.ordre.push(moi);s.mains[moi]=[];s.vis[moi]=[];s.totaux[moi]=0;invite=0;soloAutre=Date.now();recevoir(s);
+  }
+  function finVue(){clearTimeout(vueT);if(!ouvert||!S||!S.vue)return;entree=false;raz();soloAutre=invite=0;autreSans=false;salon();message(nom(autre)+' a quitté la partie',[['Fermer','bleu']]);}
+  function salon2(){if(ouvert&&!(S&&(S.solo||S.vue||S.phase!=='salon')))salon();}
+  function inviterAutre(){vibre();invite=1;dire('invite');salon();setTimeout(function(){if(invite===1){invite=0;salon2();}},12000);}
+
+  // ── Fenêtres ──────────────────────────────────────────
+  function boite(z,titre,boutons,milieu){
+    var v=$(z),b=v.firstChild;b.innerHTML='<b></b>'+(milieu||'')+'<div class="oc-duo"></div>';b.firstChild.textContent=titre;
+    boutons.forEach(function(x){var e=nouveau('button','oc-btn '+(x[1]||''));e.textContent=x[0];e.onclick=function(){if(z==='skMsg')v.style.display='none';if(x[2])x[2]();};b.lastChild.appendChild(e);});
+    v.style.display='grid';pop(b,260);
+  }
+  function message(t,b,m){boite('skMsg',t,b,m);}
+  // Points de la manche (fini) ou totaux en cours
+  function tableau(s,fini,tete){
+    var l=s.vue?adversaires(s):[moi].concat(adversaires(s)),h=s.hist[s.hist.length-1]||{};
+    return '<div class="oc-scores">'+l.map(function(p){return '<div data-p="'+p+'" class="'+(tete&&tete.indexOf(p)>=0?'g':'')+'"><img alt=""><span></span><b>'+(s.phase==='fin'||!fini?s.totaux[p]:h[p])+'</b><small>'+(!fini?'':s.double===p?'Doublé':s.phase==='fin'?'points':'Total '+s.totaux[p])+'</small></div>';}).join('')+'</div>';
+  }
+  function noms(z,s){[].forEach.call($(z).querySelectorAll('.oc-scores>div'),function(d){var p=d.dataset.p;d.querySelector('img').src=photo(p);d.querySelector('span').textContent=nom(p);});}
+  function fin(s){
+    if(!s){if(boiteFin){boiteFin='';$('skFin').style.display='none';}return;}
+    var cle=s.partie+'/'+s.hist.length+s.phase;if(boiteFin===cle)return;boiteFin=cle;
+    var f=s.phase==='fin',pt=f?s.totaux:s.hist[s.hist.length-1],min=Math.min.apply(0,s.ordre.filter(function(p){return !s.vue||p!==moi;}).map(function(p){return pt[p];})),tete=s.ordre.filter(function(p){return(!s.vue||p!==moi)&&pt[p]===min;});
+    var q=tete.length>1?null:tete[0],t=!q?'Égalité !':(q===moi?'Tu gagnes ':nom(q)+' gagne ')+(f?'la partie':'la manche'),n=s.hist.length;
+    boite('skFin',t,s.vue?[]:f?[['Quitter','sobre',function(){mp.deleteGame();quitter();}],['Rejouer','',function(){if(spect)faireEntrer();else agir(s.solo?function(x){x=R.rejouer(x);return x&&R.lancer(x,moi);}:R.rejouer);}]]
+      :[['Manche suivante','',function(){if(spect)faireEntrer();else agir(function(x){return x.hist.length===n?R.suite(x):null;});}]],tableau(s,true,tete)+(s.vue?'<p>Tu entres à la prochaine manche</p>':''));
+    noms('skFin',s);if(q===moi)eclats(196,H*.35,TOUTES,28,220);else if(q==='patate')bulle('patate','rire');
+    if(f&&!s.solo&&!s.vue&&typeof window.yamFlameActivity==='function')window.yamFlameActivity('skyjo_together');
+  }
+  // Appelé une seule fois par partie, sur le téléphone qui a joué le dernier coup. Le moins de points gagne : on enregistre 1000 - points.
+  function fini(s){
+    if(s.solo||s.phase!=='fin'||!s.ev||!s.ev.fin)return;
+    var u=typeof yamGetUser==='function'?yamGetUser():null;if(!u||!u.couple_id||typeof sb2Post!=='function')return;
+    var l=s.hist.slice(s.depuis||0),v={girl:0,boy:0};l.forEach(function(h){v.girl+=h.girl;v.boy+=h.boy;});   // seulement les manches jouées ensemble
+    var sec=Math.round((Date.now()-s.debut)/1000);
+    ['girl','boy'].forEach(function(r){sb2Post('game_scores',{couple_id:u.couple_id,game_id:'skyjo',player_role:r,score:Math.max(0,1000-v[r]),moves:l.length,time_seconds:Math.max(0,sec),winner_role:v.girl===v.boy?null:v.girl<v.boy?'girl':'boy',user_id:u.id}).catch(function(){});});
+  }
+
+  // ── Ouverture, fermeture ──────────────────────────────
+  function charger(){for(var v=-2;v<=12;v++){var n=String(v).replace('-','m');new Image().src=CARTES+'g'+n+'.webp';new Image().src=CARTES+'p'+n+'.webp';}new Image().src=fichier('dos');}
+  function mesPhotos(){
+    var u=typeof yamGetUser==='function'?yamGetUser():null;if(!u||!u.couple_id||photos.ok)return;photos.ok=1;
+    fetch(SB_URL+'/rest/v1/profiles?couple_id=eq.'+u.couple_id+'&select=id,role',{headers:sb2Headers()}).then(function(r){return r.ok?r.json():[];}).then(function(l){
+      (Array.isArray(l)?l:[]).forEach(function(p){if(p.role!=='girl'&&p.role!=='boy')return;var i=new Image(),url=SB_URL+'/storage/v1/object/public/images/avatars/'+p.id+'.jpg';i.onload=function(){photos[p.role]=url;var e=document.querySelector('#skJ-'+p.role+' .oc-av>img');if(e)e.src=url;if(!S||S.phase==='salon')salon();};i.src=url;});
+    }).catch(function(){photos.ok=0;});
+  }
+  // Pas de _yamSlide : l'iPhone ne peint la zone de l'heure que si <html> change de couleur AVANT que la page apparaisse
+  function derriere(oui){
+    document.body.classList.toggle('oc-plein',oui);document.documentElement.toggleAttribute('data-yam-skyjo',oui);var v=$('skyjoView');
+    if(!oui){document.querySelectorAll('.oc-cache').forEach(function(e){e.classList.remove('oc-cache');});return;}
+    for(var n=v;n&&n!==document.body;n=n.parentNode)[].forEach.call(n.parentNode.children,function(e){if(e!==n&&!/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)&&!/Modal|toast/i.test(e.id+e.className))e.classList.add('oc-cache');});
+  }
+  function raz(){S=vu=null;arrivee();$('skVue').style.display='none';file=[];reacVu=0;boiteFin='';clearTimeout(robotT);robotT=null;robotTid=0;nettoyer();$('skFin').style.display='none';$('skManche').textContent='';tiroir(false);}
+  window.openSkyjo=window.openSkyjoLock=function(){
+    var p=(typeof getProfile==='function'?getProfile():null)||(typeof yamGetUser==='function'&&yamGetUser()?yamGetUser().role:null);
+    if(!p){if(window.v2ShowLogin)window.v2ShowLogin();return;}
+    if(ouvert)return;
+    sans=patateVoulue=entree=false;reprise=null;soloAutre=invite=0;autreSans=false;page();moi=p;autre=p==='girl'?'boy':'girl';ouvert=true;enLigne=false;$('skMsg').style.display='none';raz();
+    var v=$('skyjoView');derriere(true);v.classList.add('active');window.scrollTo({top:0,behavior:'instant'});$('skScene').animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'});
+    var nav=document.querySelector('.bottom-nav');if(nav)nav.style.display='none';
+    var m=$('themeColorMeta');if(m){themeAvant=m.getAttribute('content');m.setAttribute('content','#152e40');}
+    if(typeof window._corePresenceSuspend==='function')window._corePresenceSuspend();
+    taille();mesPhotos();salon();setTimeout(function(){if(ouvert){taille();charger();}},300);
+    connecter();ecouter();
   };
-
-  // ─── Rendu ────────────────────────────────────────────
-  function _sjAnimDone(){
-    _sjAnimPlaying=false;
-    if(_sjPendingRenderRow){
-      var row=_sjPendingRenderRow;
-      _sjPendingRenderRow=null;
-      _doRenderState(row);
-      return;
-    }
-    if(_sjPendingEndState){
-      var es=_sjPendingEndState,et=_sjPendingEndType;
-      _sjPendingEndState=null;_sjPendingEndType=null;
-      if(et==='roundEnd') showRoundEnd(es); else showGameEnd(es);
-    }
+  function connecter(){
+    // un moteur quitté (page fermée, partie contre la patate) dont une réponse arrive en retard est coupé
+    var m,si=function(f){return function(){if(ouvert&&mp===m)return f.apply(null,arguments);setTimeout(function(){m.leave();},0);};},conf={gameTable:'skyjo_games',presenceTable:'skyjo_presence',waitModalId:'skyjoWaitModal',countdownModalId:'skyjoCountdownModal',deleteOnLeave:true,staleGameMinutes:30,lobbyInterval:1200,
+      buildInitialState:function(){return R.salon(patateVoulue);},
+      onWaiting:function(){if(S&&S.vue)return;S=null;salon();},
+      onLobbyTick:function(g,b){var o=autre==='girl'?g:b;if(o!==enLigne){enLigne=o;salon2();}},
+      onMatchFound:function(r){clearTimeout(vueT);clearTimeout(entreT);var g=reprise;reprise=null;raz();enLigne=true;recevoir(r.state);if(g){agir(function(s){return R.reprendre(s,null,g);});return;}if(patateVoulue&&r.state.phase==='salon'&&!r.state.patate)agir(function(s){return R.inviter(s,true);});},
+      onStateUpdate:function(r){recevoir(r.state);},
+      onPresenceUpdate:function(o){o=!!o;if(o===enLigne)return;enLigne=o;presence();if(o&&horsT===1){horsT=0;$('skMsg').style.display='none';}},
+      onOpponentOffline:function(n){if(!S||S.phase!=='jeu'&&S.phase!=='depart'||Date.now()-horsT<60000)return;horsT=1;message(n+' est hors ligne',[['Attendre','bleu',function(){horsT=Date.now();}],['Quitter','sobre',quitter]]);},
+      onAbandon:function(){partie(nom(autre)+' a quitté la partie');},onGone:function(){partie('Partie terminée');},onBothAbsent:function(){partie('Partie expirée');},onReconnectTimeout:function(){partie('Partie terminée');},
+      onError:function(t){message(t,[['Fermer','',fermer]]);},onLeave:fermer};
+    Object.keys(conf).forEach(function(k){if(/^on/.test(k))conf[k]=si(conf[k]);});
+    mp=m=YAMMultiplayer.init(conf);m.enter(moi);
   }
-
-  function renderState(gameRow){
-    if(_sjAnimPlaying){ _sjPendingRenderRow=gameRow; return; }
-    _doRenderState(gameRow);
+  function partie(t){if(!ouvert)return;mp.stopAll();mp.resetState();raz();enLigne=false;salon();message(t,[['Quitter','sobre',quitter],['Salle d\'attente','bleu',function(){mp.enterLobby();}]]);}
+  function quitter(){if(mp)mp.leave();fermer();}
+  function fermer(){
+    if(!ouvert)return;
+    clearTimeout(vueT);clearTimeout(entreT);reprise=null;entree=false;seTaire();ouvert=false;derriere(false);stopTemps();raz();$('skMsg').style.display='none';
+    $('skyjoView').classList.remove('active');
+    if(document.documentElement.getAttribute('data-yam-tab')!=='jeux'&&window.yamSwitchTab)window.yamSwitchTab('jeux');
+    var t=$('yamJeuxTab');if(t)t.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'});
+    var nav=document.querySelector('.bottom-nav');if(nav)nav.style.display='';
+    var m=$('themeColorMeta');if(m&&themeAvant)m.setAttribute('content',themeAvant);
+    if(typeof window._corePresenceResume==='function')window._corePresenceResume();
   }
-
-  var _sjMancheDropdownBound = false;
-
-  function _sjInjectMancheDropdownStyle(){
-    if(document.getElementById('sjMancheDropdownStyle'))return;
-    var s=document.createElement('style'); s.id='sjMancheDropdownStyle';
-    s.textContent=[
-      '.skyjo-manche-badge{cursor:pointer;user-select:none;}',
-      '.sj-manche-dd{position:absolute;top:calc(100% + 4px);left:0;max-width:220px;background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,0.3);z-index:50;display:none;}',
-      '.sj-manche-dd.open{display:block;}',
-      '.sj-manche-dd-title{font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;white-space:nowrap;}',
-      '.sj-manche-dd-table{display:grid;grid-template-columns:22px 28px 28px;row-gap:3px;column-gap:4px;align-items:center;}',
-      '.sj-manche-dd-hcell{align-self:end;padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--border);display:flex;justify-content:center;}',
-      '.sj-manche-dd-av{width:16px;height:16px;border-radius:50%;overflow:hidden;flex-shrink:0;border:1.5px solid var(--border);}',
-      '.sj-manche-dd-av img{width:100%;height:100%;object-fit:cover;display:block;}',
-      '.sj-manche-dd-lbl{font-size:10px;font-weight:800;color:var(--muted);text-align:left;white-space:nowrap;}',
-      '.sj-manche-dd-val{font-size:11px;font-weight:700;color:var(--text);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;}',
-      '.sj-manche-dd-empty{font-size:11px;color:var(--muted);padding:2px 0;white-space:nowrap;text-align:center;}'
-    ].join('');
-    document.head.appendChild(s);
-  }
-
-  function _sjRenderMancheDropdown(){
-    var dd=document.getElementById('sjMancheDropdown');
-    if(!dd)return;
-    var hist=(_gameState&&_gameState.round_history)||[];
-    var _avSrc=typeof window.yamAvatarSrc==='function';
-    var girlSrc=_avSrc?window.yamAvatarSrc('girl'):'assets/images/profil_girl.png';
-    var boySrc =_avSrc?window.yamAvatarSrc('boy') :'assets/images/profil_boy.png';
-    // Header + lignes dans UNE seule grille → colonnes garanties identiques (alignement parfait)
-    var html='<div class="sj-manche-dd-title">Scores par manche</div><div class="sj-manche-dd-table">'
-      +'<span class="sj-manche-dd-hcell"></span>'
-      +'<span class="sj-manche-dd-hcell"><span class="sj-manche-dd-av"><img src="'+girlSrc+'" alt=""></span></span>'
-      +'<span class="sj-manche-dd-hcell"><span class="sj-manche-dd-av"><img src="'+boySrc+'" alt=""></span></span>';
-    if(!hist.length){
-      html+='</div><div class="sj-manche-dd-empty">Aucun score</div>';
-      dd.innerHTML=html;
-      return;
-    }
-    hist.forEach(function(h){
-      html+='<span class="sj-manche-dd-lbl">M.'+h.round+'</span>'
-        +'<span class="sj-manche-dd-val">'+h.girl+'</span>'
-        +'<span class="sj-manche-dd-val">'+h.boy+'</span>';
-    });
-    html+='</div>';
-    dd.innerHTML=html;
-  }
-
-  function _sjToggleMancheDropdown(e){
-    if(e){e.stopPropagation();}
-    var badge=document.getElementById('skyjoMancheBadge');
-    if(!badge)return;
-    var dd=document.getElementById('sjMancheDropdown');
-    if(!dd){
-      dd=document.createElement('div');
-      dd.id='sjMancheDropdown';
-      dd.className='sj-manche-dd';
-      badge.appendChild(dd);
-    }
-    _sjRenderMancheDropdown();
-    dd.classList.toggle('open');
-  }
-
-  function _sjCloseMancheDropdown(){
-    var dd=document.getElementById('sjMancheDropdown');
-    if(dd) dd.classList.remove('open');
-  }
-
-  function _sjBindMancheBadge(){
-    if(_sjMancheDropdownBound)return;
-    var badge=document.getElementById('skyjoMancheBadge');
-    if(!badge)return;
-    _sjMancheDropdownBound=true;
-    _sjInjectMancheDropdownStyle();
-    badge.addEventListener('click',_sjToggleMancheDropdown);
-    // Clic ailleurs → referme le menu sans quitter la partie
-    // Écoute en phase de capture pour ne pas être bloqué par un stopPropagation()
-    // sur un autre bouton (ex: le bouton de réactions)
-    document.addEventListener('click',function(e){
-      var dd=document.getElementById('sjMancheDropdown');
-      if(!dd||!dd.classList.contains('open'))return;
-      if(badge.contains(e.target))return;
-      _sjCloseMancheDropdown();
-    },true);
-  }
-
-  function _doRenderState(gameRow){
-    var state=gameRow.state;
-    if(!state) return;
-    var prevState=_gameState;
-    _gameState=state;
-    _phase=state.phase;
-    _sjCheckIncomingReaction(state);
-
-    // Timer auto-jeu
-    var isMyTurn = state.turn === _me;
-    _sjHandleTimer(state, isMyTurn);
-
-    // Étape 2 auto-play : si on vient d'acquérir held_card après une pioche auto
-    if(_sjAutoWaitHeld && state.held_card && state.held_card.holder === _me){
-      _sjAutoStep2(state);
-    }
-    // Étape 3 auto-play : si on attend le must_flip après un discard auto
-    if(_sjAutoWaitFlip && state.must_flip === _me && !state.held_card){
-      _sjAutoFlip(state);
-    }
-
-    var myCards  =_me==='girl'?state.girl_cards:state.boy_cards;
-    var oppCards =_me==='girl'?state.boy_cards:state.girl_cards;
-    var myName   =(typeof v2GetDisplayName==='function'?v2GetDisplayName(_me):(_me==='girl'?'Elle':'Lui'));
-    var oppName  =(typeof v2GetDisplayName==='function'?v2GetDisplayName(_me==='girl'?'boy':'girl'):(_me==='girl'?'Lui':'Elle'));
-    var isMyTurn =state.turn===_me;
-    var iHoldCard=state.held_card&&state.held_card.holder===_me;
-
-    var prevTurn=prevState?prevState.turn:null;
-    var turnChanged=prevTurn!==state.turn;
-
-
-    if(turnChanged&&isMyTurn){
-      var _ohw=document.getElementById('skyjoOppHeldWrap');
-      if(_ohw) _ohw.classList.remove('sj-held-visible');
-    }
-
-    var prevHeld=prevState?(prevState.held_card&&prevState.held_card.holder===_me):false;
-    var newHeld=iHoldCard&&!prevHeld;
-
-    var prevDiscard=prevState&&prevState.discard&&prevState.discard.length>0?prevState.discard[prevState.discard.length-1]:null;
-    var newDiscardTop=state.discard&&state.discard.length>0?state.discard[state.discard.length-1]:null;
-    var discardChanged=prevDiscard!==newDiscardTop;
-
-    var myScore =state.scores[_me];
-    var oppScore=state.scores[_me==='girl'?'boy':'girl'];
-    document.getElementById('skyjoScoreBoy').textContent=myScore;
-    document.getElementById('skyjoScoreGirl').textContent=oppScore;
-    document.getElementById('skyjoRound').textContent=state.round||1;
-    _sjBindMancheBadge();
-    _sjRenderMancheDropdown();
-
-    var lrBadge=document.getElementById('skyjoLastRoundBadge');
-    if(lrBadge&&state.round_scores&&(state.round||1)>1){
-      lrBadge.textContent='Préc. 👧'+state.round_scores.girl+' | 👦'+state.round_scores.boy;
-      lrBadge.style.display='block';
-    } else if(lrBadge){ lrBadge.style.display='none'; }
-
-    var myAvEl=document.getElementById('skyjoAvatarMe');
-    var oppAvEl=document.getElementById('skyjoAvatarOpp');
-    var myLbEl=document.getElementById('skyjoMyLabel');
-    var oppLbEl=document.getElementById('skyjoOpponentLabel');
-    // Mettre à jour les photos de profil sans écraser le <img>
-    var myAvImg=myAvEl?myAvEl.querySelector('.yam-av-img'):null;
-    var oppAvImg=oppAvEl?oppAvEl.querySelector('.yam-av-img'):null;
-    if(myAvImg)  myAvImg.src ='assets/images/profil_'+_me+'.png';
-    if(oppAvImg) oppAvImg.src='assets/images/profil_'+_other+'.png';
-    if(myLbEl)  myLbEl.textContent =myName;
-    if(oppLbEl) oppLbEl.textContent=oppName;
-    var oppHeldLbl=document.getElementById('skyjoOppHeldLabel');
-    if(oppHeldLbl) oppHeldLbl.textContent='En main – '+oppName;
-
-    var myAvEl2=document.getElementById('skyjoAvatarMe');
-    var oppAvEl2=document.getElementById('skyjoAvatarOpp');
-    var phase2=state.phase;
-    var myTurnActive =isMyTurn&&(phase2==='play'||phase2==='init1');
-    var oppTurnActive=!isMyTurn&&phase2==='play';
-    if(myAvEl2){if(myTurnActive)myAvEl2.classList.add('active-turn');else myAvEl2.classList.remove('active-turn');}
-    if(oppAvEl2){if(oppTurnActive)oppAvEl2.classList.add('active-turn');else oppAvEl2.classList.remove('active-turn');}
-
-    var zoneMe =document.querySelector('.skyjo-player-zone.zone-me');
-    var zoneOpp=document.querySelector('.skyjo-player-zone.zone-opp');
-    if(zoneMe){if(myTurnActive)zoneMe.classList.add('active-zone');else zoneMe.classList.remove('active-zone');}
-    if(zoneOpp){if(oppTurnActive)zoneOpp.classList.add('active-zone');else zoneOpp.classList.remove('active-zone');}
-
-    var badgeSlot=document.getElementById('skyjoTurnBadgeSlot');
-    if(badgeSlot){
-      badgeSlot.innerHTML='';
-      var _avSrc=typeof window.yamAvatarSrc==='function';
-      if(myTurnActive){
-        var b=document.createElement('div');b.className='sj-your-turn-badge';
-        var _mySrc=_avSrc?window.yamAvatarSrc(_me):'assets/images/profil_'+_me+'.png';
-        b.innerHTML='<img src="'+_mySrc+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none;">';
-        badgeSlot.appendChild(b);
-      } else if(oppTurnActive){
-        var b2=document.createElement('div');b2.className='sj-their-turn-badge';
-        var _oppSrc=_avSrc?window.yamAvatarSrc(_other):'assets/images/profil_'+_other+'.png';
-        b2.innerHTML='<img src="'+_oppSrc+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none;">';
-        badgeSlot.appendChild(b2);
-      }
-    }
-
-    var myRevTotal =myCards.reduce(function(s,c){return c.revealed&&!c.removed?s+c.value:s;},0);
-    var oppRevTotal=oppCards.reduce(function(s,c){return c.revealed&&!c.removed?s+c.value:s;},0);
-    var myTotEl=document.getElementById('skyjoMyTotal');
-    var oppTotEl=document.getElementById('skyjoOppTotal');
-    if(myTotEl)  myTotEl.textContent =myRevTotal;
-    if(oppTotEl) oppTotEl.textContent=oppRevTotal;
-
-    var banner=document.getElementById('skyjoTurnBanner');
-    var bannerTextEl=document.getElementById('skyjoTurnBannerText');
-    var newBannerClass, newBannerText;
-    if(state.phase==='init1'){
-      newBannerText='🃏 Phase d\'initialisation — retourne 2 cartes';
-      newBannerClass='skyjo-turn-banner my-turn';
-    } else if(isMyTurn){
-      if(state.must_flip===_me){ newBannerText='👆 Retourne une carte cachée de ta grille'; }
-      else if(iHoldCard){ newBannerText='🃏 Place ta carte sur ta grille (ou défausse)'; }
-      else { newBannerText='🎯 C\'est ton tour — pioche une carte !'; }
-      newBannerClass='skyjo-turn-banner my-turn';
-    } else {
-      newBannerText='⏳ Tour de '+oppName+'…';
-      newBannerClass='skyjo-turn-banner their-turn';
-    }
-    if(bannerTextEl) bannerTextEl.textContent=newBannerText;
-    if(banner.className!==newBannerClass||turnChanged){
-      banner.className=newBannerClass;
-      if(turnChanged){ sjAnimBanner(banner,newBannerClass.indexOf('my-turn')>=0); }
-    }
-    document.getElementById('skyjoOpponentLabel').textContent='Grille de '+oppName;
-
-    var discardEl=document.getElementById('skyjoDiscardCard');
-    var top=state.discard&&state.discard.length>0?state.discard[state.discard.length-1]:null;
-    if(top!==null&&top!==undefined){
-      discardEl.innerHTML=sjCardSVG(top);
-      discardEl.setAttribute('data-val',top);discardEl.classList.remove('skyjo-card-back');
-      if(discardChanged){
-        discardEl.classList.remove('sj-discard-slide');void discardEl.offsetWidth;
-        discardEl.classList.add('sj-discard-slide');
-        setTimeout(function(){discardEl.classList.remove('sj-discard-slide');},380);
-      }
-    } else { discardEl.textContent='—';discardEl.removeAttribute('data-val'); }
-    document.getElementById('skyjoDrawPileCount').textContent=(state.deck?state.deck.length:0)+' cartes';
-
-    var deckEl2=document.getElementById('skyjoDeckCard');
-    var discardEl2=document.getElementById('skyjoDiscardCard');
-    var canPickFromPiles=isMyTurn&&state.phase==='play'&&!iHoldCard&&state.must_flip!==_me;
-    if(deckEl2){if(canPickFromPiles)deckEl2.classList.add('sj-selectable');else deckEl2.classList.remove('sj-selectable');}
-    if(discardEl2){
-      var discardHasCard=state.discard&&state.discard.length>0;
-      if(canPickFromPiles&&discardHasCard)discardEl2.classList.add('sj-selectable');else discardEl2.classList.remove('sj-selectable');
-    }
-
-    // ── Live spectateur : animations du tour adversaire ──
-    var oppKey2=_me==='girl'?'boy':'girl';
-    var curLive=state.live;
-    var oppHeldWrap=document.getElementById('skyjoOppHeldWrap');
-    var oppHeldEl=document.getElementById('skyjoOppHeldCard');
-    var deckElLv=document.getElementById('skyjoDeckCard');
-    var discardElLv=document.getElementById('skyjoDiscardCard');
-    var oppHoldsCard=state.held_card&&state.held_card.holder===oppKey2;
-
-    if(!window._sjLastSeenLiveTs) window._sjLastSeenLiveTs=0;
-    var isNewLive=curLive&&curLive.ts&&curLive.ts!==window._sjLastSeenLiveTs;
-    console.log('[SKYJO-LIVE] isNewLive='+isNewLive+' isMyTurn='+isMyTurn+' curLive=',curLive);
-
-    var _pendingLiveAnim=null;
-    if(isNewLive&&curLive.player&&curLive.player===oppKey2){
-      var lv=curLive;
-      window._sjLastSeenLiveTs=lv.ts;
-      console.log('[SKYJO-LIVE] reçu action='+lv.action+' isMyTurn='+isMyTurn+' player='+lv.player+' oppKey2='+oppKey2);
-
-      if(lv.action==='draw_deck'||lv.action==='draw_discard'){
-        var srcElPre=lv.action==='draw_deck'?deckElLv:discardElLv;
-        if(srcElPre){
-          var sRpre=srcElPre.getBoundingClientRect();
-          var dRpre=oppHeldEl?oppHeldEl.getBoundingClientRect():null;
-          if(!dRpre||dRpre.width===0){dRpre={left:sRpre.left,top:sRpre.top-70,width:sRpre.width,height:sRpre.height};}
-          var flyValPre=lv.action==='draw_discard'?lv.val:null;
-          _pendingLiveAnim={type:'draw',sR:sRpre,dR:dRpre,val:flyValPre,flip:lv.action==='draw_deck'};
-        }
-      } else if(lv.action==='replace'){
-        var sR2pre=null,usingFallbackPre=true;
-        if(oppHeldEl&&oppHeldWrap&&oppHeldWrap.classList.contains('sj-held-visible')){
-          oppHeldEl.innerHTML=sjCardSVG(lv.val);
-          oppHeldEl.setAttribute('data-val',lv.val);
-          sR2pre=oppHeldEl.getBoundingClientRect();
-          if(sR2pre&&sR2pre.width>0) usingFallbackPre=false;
-        }
-        if(!sR2pre||sR2pre.width===0){var fbEl=deckElLv||discardElLv;sR2pre=fbEl?fbEl.getBoundingClientRect():null;}
-        var targetOppElPre=sjGetCardEl('skyjoOpponentGrid',lv.idx);
-        var dR2pre=targetOppElPre?targetOppElPre.getBoundingClientRect():null;
-        console.log('[SKYJO-LIVE] replace sR=',sR2pre,'dR=',dR2pre,'idx=',lv.idx,'targetEl=',targetOppElPre);
-        if(sR2pre&&dR2pre&&sR2pre.width>0&&dR2pre.width>0){
-          _pendingLiveAnim={type:'replace',idx:lv.idx,sR:sR2pre,dR:dR2pre,val:lv.val,usingFallback:usingFallbackPre};
-          console.log('[SKYJO-LIVE] replace pendingAnim OK');
-        } else { console.warn('[SKYJO-LIVE] replace ABANDONNÉ sR=',sR2pre,'dR=',dR2pre); }
-      } else if(lv.action==='discard_held'){
-        var sR3pre,usingFallback3pre=false;
-        if(oppHeldEl&&oppHeldWrap&&oppHeldWrap.classList.contains('sj-held-visible')){sR3pre=oppHeldEl.getBoundingClientRect();}
-        if(!sR3pre||sR3pre.width===0){usingFallback3pre=true;var fbEl3=deckElLv||discardElLv;sR3pre=fbEl3?fbEl3.getBoundingClientRect():null;}
-        var dR3pre=discardElLv?discardElLv.getBoundingClientRect():null;
-        if(sR3pre&&dR3pre&&sR3pre.width>0&&dR3pre.width>0){_pendingLiveAnim={type:'discard_held',sR:sR3pre,dR:dR3pre,val:lv.val,usingFallback:usingFallback3pre};}
-      }
-
-      if(lv.action==='replace'||lv.action==='discard_held'){
-        if(oppHeldWrap){
-          var _hideDelay=lv.action==='replace'?380:320;
-          setTimeout(function(){oppHeldWrap.classList.remove('sj-held-visible');},_hideDelay);
-        }
-      }
-    }
-
-    if(isNewLive&&curLive.player&&curLive.player===_me){ window._sjLastSeenLiveTs=curLive.ts; }
-
-    if(!isNewLive&&oppHoldsCard&&oppHeldWrap&&oppHeldEl){
-      if(!oppHeldWrap.classList.contains('sj-held-visible')){
-        oppHeldEl.innerHTML=sjCardSVG(state.held_card.value);
-        oppHeldEl.setAttribute('data-val',state.held_card.value);
-        oppHeldWrap.classList.add('sj-held-visible');
-      }
-    } else if(!oppHoldsCard&&oppHeldWrap&&!isNewLive){ oppHeldWrap.classList.remove('sj-held-visible'); }
-
-    // skipFlipIdx : index dont le flip est déjà géré par l'animation live 'replace'
-    // → évite le sjAnimFlipInPlace parasite dans renderGrid
-    var _skipFlipIdx = (_pendingLiveAnim && _pendingLiveAnim.type==='replace') ? _pendingLiveAnim.idx : -1;
-    renderGrid('skyjoMyGrid',myCards,true,isMyTurn,state,iHoldCard,-1);
-    renderGrid('skyjoOpponentGrid',oppCards,false,false,state,false,_skipFlipIdx);
-
-    // ── Lancer les animations live ──
-    if(_pendingLiveAnim){
-      var pla=_pendingLiveAnim;
-      console.log('[SKYJO-ANIM] pendingLiveAnim type='+pla.type,pla);
-      _sjAnimPlaying=true;
-      if(pla.type==='draw'){
-        sjAnimFly(pla.sR,pla.dR,pla.val,{duration:420,flip:pla.flip,onDone:function(){_sjAnimDone();}});
-        if(oppHeldWrap&&oppHeldEl){
-          setTimeout(function(){
-            if(!_gameState) return;
-            var liveHeld=_gameState.held_card;
-            if(liveHeld&&liveHeld.holder===oppKey2){
-              oppHeldEl.innerHTML=sjCardSVG(liveHeld.value);
-              oppHeldEl.setAttribute('data-val',liveHeld.value);
-            }
-            oppHeldWrap.classList.add('sj-held-visible');
-            oppHeldEl.classList.remove('sj-held-appear');void oppHeldEl.offsetWidth;
-            oppHeldEl.classList.add('sj-held-appear');
-            setTimeout(function(){oppHeldEl.classList.remove('sj-held-appear');},420);
-          },430);
-        }
-      } else if(pla.type==='replace'){
-        var newTargetOppEl=sjGetCardEl('skyjoOpponentGrid',pla.idx);
-        if(newTargetOppEl) newTargetOppEl.style.visibility='hidden';
-        if(!pla.usingFallback&&oppHeldEl) oppHeldEl.style.visibility='hidden';
-        sjAnimFly(pla.sR,pla.dR,pla.val,{duration:440,flip:false,onDone:function(){
-          if(newTargetOppEl){newTargetOppEl.style.visibility='';sjPlaceGlow(newTargetOppEl);}
-          if(!pla.usingFallback&&oppHeldEl) oppHeldEl.style.visibility='';
-          _sjAnimDone();
-        }});
-      } else if(pla.type==='discard_held'){
-        if(!pla.usingFallback&&oppHeldEl) oppHeldEl.style.visibility='hidden';
-        sjAnimFly(pla.sR,pla.dR,pla.val,{duration:380,flip:false,onDone:function(){
-          if(!pla.usingFallback&&oppHeldEl) oppHeldEl.style.visibility='';
-          _sjAnimDone();
-        }});
-      }
-    }
-
-    // Carte en main
-    var heldWrap=document.getElementById('skyjoHeldCardWrap');
-    var heldEl=document.getElementById('skyjoHeldCard');
-    var discardBtn=document.getElementById('skyjoDiscardBtn');
-    if(iHoldCard){
-      heldWrap.classList.add('sj-held-visible');
-      heldEl.innerHTML=sjCardSVG(state.held_card.value);
-      heldEl.setAttribute('data-val',state.held_card.value);
-      if(discardBtn){discardBtn.disabled=false;discardBtn.style.opacity='';discardBtn.style.pointerEvents='';}
-      if(newHeld){
-        heldEl.classList.remove('sj-held-appear');void heldEl.offsetWidth;
-        heldEl.classList.add('sj-held-appear');
-        setTimeout(function(){heldEl.classList.remove('sj-held-appear');},420);
-      }
-    } else {
-      heldWrap.classList.remove('sj-held-visible');
-      if(discardBtn) discardBtn.disabled=false;
-    }
-
-    var phaseMsg=document.getElementById('skyjoPhaseMsg');
-    if(state.phase==='init1'){
-      phaseMsg.style.display='block';
-      var myFlippedCount=myCards.filter(function(c){return c.revealed;}).length;
-      var othFlippedCount=oppCards.filter(function(c){return c.revealed;}).length;
-      if(myFlippedCount<2){ phaseMsg.textContent='Clique sur 2 cartes de ta grille pour les retourner'; }
-      else { phaseMsg.textContent='✅ Tu as retourné tes 2 cartes — en attente que '+oppName+' fasse pareil…'; }
-    } else { phaseMsg.style.display='none'; }
-
-    if(state.phase==='roundEnd'||state.phase==='gameEnd'){
-      _sjStopTimer();
-      if(state.phase==='gameEnd'&&_mp) _mp.stopPoll();
-      if(_sjAnimPlaying){
-        // Une animation (ex: dernière carte adverse qui atterrit) est encore en cours —
-        // on laisse le temps de la voir avant d'enchaîner sur l'écran de fin
-        _sjPendingEndState=state;_sjPendingEndType=state.phase;
-      } else if(state.phase==='roundEnd'){ showRoundEnd(state); }
-      else { showGameEnd(state); }
-    }
-  }
-
-  function renderGrid(gridId,cards,isMe,isMyTurn,state,iHold,skipFlipIdx){
-    var grid=document.getElementById(gridId);
-    var prevEls=Array.from(grid.querySelectorAll('.skyjo-card'));
-    var prevStates=prevEls.map(function(el){
-      return{hidden:el.classList.contains('skyjo-card-hidden'),removed:el.classList.contains('skyjo-col-complete'),val:el.getAttribute('data-val'),rect:el.getBoundingClientRect()};
-    });
-    var isFirstRender=prevEls.length===0;
-    grid.innerHTML='';
-    var phase=state.phase, isInit=phase==='init1';
-    var flipped=cards.filter(function(c){return c.revealed;}).length;
-    var canFlipInit   =isMe&&isInit&&flipped<2;
-    var canReplaceAny =isMe&&isMyTurn&&phase==='play'&&iHold;
-    var mustFlipHidden=isMe&&isMyTurn&&phase==='play'&&!iHold&&state.must_flip===_me;
-
-    cards.forEach(function(card,idx){
-      var prev=prevStates[idx]||{};
-      var el=document.createElement('div');
-      el.className='skyjo-card';
-      if(isFirstRender){
-        el.style.opacity='0';el.style.transform='scale(0.6) translateY(12px) rotateZ('+(Math.random()*8-4)+'deg)';
-        el.style.transition='opacity 0.32s ease, transform 0.32s cubic-bezier(.17,.89,.32,1.28)';
-        el.style.transitionDelay=(idx*38)+'ms';
-        (function(e,delay){
-          setTimeout(function(){
-            e.style.opacity='1';e.style.transform='scale(1) translateY(0) rotateZ(0deg)';
-            setTimeout(function(){e.style.transition='';e.style.transitionDelay='';},380);
-          },delay);
-        }(el,30+idx*38));
-      }
-      if(card.removed){
-        el.classList.add('skyjo-col-complete');el.innerHTML='';
-        if(!prev.removed&&!isFirstRender){
-          el.classList.remove('skyjo-col-complete');el.classList.add('sj-col-remove');
-          (function(e){setTimeout(function(){e.classList.remove('sj-col-remove');e.classList.add('skyjo-col-complete');},540);}(el));
-          if(prev.rect) sjSpawnParticles({getBoundingClientRect:function(){return prev.rect;}});
-        }
-      } else if(card.revealed){
-        el.setAttribute('data-val',card.value);
-        el.innerHTML=sjCardSVG(card.value);
-        // Ne pas rejouer le flip si l'animation live 'replace' l'a déjà géré pour cet index
-        if(prev.hidden&&!isFirstRender&&!isMe&&idx!==skipFlipIdx){
-          var _elRef=el,_val=card.value,_delay=idx*55+80;
-          setTimeout(function(){if(!_elRef||!_elRef.isConnected)return;sjAnimFlipInPlace(_elRef,_val,null);},_delay);
-        }
-        if(canReplaceAny){el.classList.add('skyjo-card-clickable');el.onclick=function(){skyjoReplaceCard(idx);};}
-      } else {
-        el.classList.add('skyjo-card-hidden');
-        el.innerHTML=sjCardBackSVG();
-        if(canFlipInit){el.classList.add('skyjo-card-clickable');el.onclick=function(){skyjoFlipInit(idx);};}
-        else if(canReplaceAny){el.classList.add('skyjo-card-clickable');el.onclick=function(){skyjoReplaceCard(idx);};}
-        else if(mustFlipHidden){el.classList.add('skyjo-card-clickable');el.onclick=function(){skyjoFlipReveal(idx);};}
-      }
-      grid.appendChild(el);
-    });
-  }
-
-  // ─── Helpers animations ───────────────────────────────
-  function sjShowLoader(){var o=document.getElementById('sjLoadingOverlay');if(o)o.classList.add('visible');}
-  function sjHideLoader(){var o=document.getElementById('sjLoadingOverlay');if(o)o.classList.remove('visible');}
-
-  function sjAnimFly(srcRect,destRect,cardVal,opts){
-    opts=opts||{};
-    var dur=opts.duration||480,delay=opts.delay||0;
-    var card=document.createElement('div');
-    card.className='skyjo-card sj-fly-clone';
-    card.style.cssText=['position:fixed','left:'+srcRect.left+'px','top:'+srcRect.top+'px','width:'+srcRect.width+'px','height:'+srcRect.height+'px','z-index:9999','pointer-events:none','will-change:transform,opacity','transform-origin:center center','transform-style:preserve-3d'].join(';');
-    if(cardVal!==null&&cardVal!==undefined){card.innerHTML=sjCardSVG(cardVal);card.setAttribute('data-val',cardVal);}
-    else{card.innerHTML=sjCardBackSVG();}
-    document.body.appendChild(card);
-    var dx=(destRect.left+destRect.width/2)-(srcRect.left+srcRect.width/2);
-    var dy=(destRect.top+destRect.height/2)-(srcRect.top+srcRect.height/2);
-    var scaleX=destRect.width/srcRect.width,scaleY=destRect.height/srcRect.height;
-    var keyframes;
-    if(opts.flip){
-      keyframes=[
-        {transform:'translate(0,0) scale(1) rotateZ(-4deg) rotateY(0deg)',opacity:1,offset:0},
-        {transform:'translate('+dx*0.4+'px,'+dy*0.25+'px) scale(1.2) rotateZ(2deg) rotateY(90deg)',opacity:1,offset:0.35},
-        {transform:'translate('+dx*0.7+'px,'+dy*0.6+'px) scale(1.1) rotateZ(1deg) rotateY(0deg)',opacity:1,offset:0.6},
-        {transform:'translate('+dx+'px,'+dy+'px) scale('+scaleX+','+scaleY+') rotateZ(0deg) rotateY(0deg)',opacity:0.1,offset:1}
-      ];
-      setTimeout(function(){if(!card.parentNode)return;card.innerHTML=sjCardSVG(cardVal);card.setAttribute('data-val',cardVal);},delay+dur*0.35);
-    } else {
-      keyframes=[
-        {transform:'translate(0,0) scale(1) rotateZ(-5deg)',opacity:1,offset:0},
-        {transform:'translate('+dx*0.38+'px,'+dy*0.22+'px) scale(1.22) rotateZ(4deg)',opacity:1,offset:0.28},
-        {transform:'translate('+dx*0.72+'px,'+dy*0.68+'px) scale(1.08) rotateZ(1deg)',opacity:1,offset:0.65},
-        {transform:'translate('+dx+'px,'+dy+'px) scale('+scaleX+','+scaleY+') rotateZ(0deg)',opacity:0.1,offset:1}
-      ];
-    }
-    var anim=card.animate(keyframes,{duration:dur,delay:delay,easing:'cubic-bezier(.25,.65,.3,.98)',fill:'forwards'});
-    anim.onfinish=function(){if(card.parentNode)card.parentNode.removeChild(card);if(opts.onDone)opts.onDone();};
-    return anim;
-  }
-
-  function sjAnimFlipInPlace(targetEl,newVal,onDone){
-    if(!targetEl){if(onDone)onDone();return;}
-    var rect=targetEl.getBoundingClientRect();
-    var card=document.createElement('div');
-    card.className='skyjo-card';
-    card.style.cssText=['position:fixed','left:'+rect.left+'px','top:'+rect.top+'px','width:'+rect.width+'px','height:'+rect.height+'px','z-index:9999','pointer-events:none','will-change:transform,opacity','transform-origin:center center','transform-style:preserve-3d','perspective:500px'].join(';');
-    card.classList.add('skyjo-card-hidden');
-    card.innerHTML=sjCardBackSVG();
-    document.body.appendChild(card);
-    targetEl.style.visibility='hidden';
-    var dur=540;
-    var anim=card.animate([
-      {transform:'rotateY(0deg) scale(1)',filter:'brightness(1)',offset:0},
-      {transform:'rotateY(90deg) scale(1.08)',filter:'brightness(0.4)',offset:0.36},
-      {transform:'rotateY(-90deg) scale(1.08)',filter:'brightness(0.4)',offset:0.37},
-      {transform:'rotateY(-10deg) scale(1.04)',filter:'brightness(1.3)',offset:0.7},
-      {transform:'rotateY(3deg) scale(1.01)',filter:'brightness(1.1)',offset:0.87},
-      {transform:'rotateY(0deg) scale(1)',filter:'brightness(1)',offset:1}
-    ],{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-    setTimeout(function(){if(!card.parentNode)return;card.classList.remove('skyjo-card-hidden');if(newVal!==null&&newVal!==undefined){card.innerHTML=sjCardSVG(newVal);card.setAttribute('data-val',newVal);}},dur*0.37);
-    anim.onfinish=function(){targetEl.style.visibility='';if(card.parentNode)card.parentNode.removeChild(card);sjPlaceGlow(targetEl);if(onDone)onDone();};
-  }
-
-  function sjAnimHeldToGrid(heldEl,targetEl,heldVal,newVal,wasHidden,onDone){
-    if(!heldEl||!targetEl){if(onDone)onDone();return;}
-    var srcRect=heldEl.getBoundingClientRect(),destRect=targetEl.getBoundingClientRect();
-    heldEl.style.visibility='hidden';targetEl.style.visibility='hidden';
-    var dur=wasHidden?560:480;
-    sjAnimFly(srcRect,destRect,heldVal,{duration:dur,flip:wasHidden,onDone:function(){
-      targetEl.style.visibility='';
-      if(wasHidden){
-        targetEl.animate([
-          {transform:'scale(0.8) rotateZ(3deg)',opacity:0.3,filter:'brightness(1.4)'},
-          {transform:'scale(1.1) rotateZ(-1deg)',opacity:1,filter:'brightness(1.2)'},
-          {transform:'scale(1) rotateZ(0deg)',opacity:1,filter:'brightness(1)'}
-        ],{duration:280,easing:'cubic-bezier(.17,.89,.32,1.28)',fill:'forwards'}).onfinish=function(){sjPlaceGlow(targetEl);};
-      } else {
-        targetEl.animate([
-          {transform:'scale(0.7) rotateZ(-5deg)',opacity:0.2},
-          {transform:'scale(1.1) rotateZ(1deg)',opacity:1},
-          {transform:'scale(1) rotateZ(0deg)',opacity:1}
-        ],{duration:260,easing:'cubic-bezier(.17,.89,.32,1.28)',fill:'forwards'}).onfinish=function(){sjPlaceGlow(targetEl);};
-      }
-      heldEl.style.visibility='';
-      if(onDone)onDone();
-    }});
-  }
-
-  function sjAnimHeldToDiscard(heldEl,discardEl,heldVal,onDone){
-    if(!heldEl||!discardEl){if(onDone)onDone();return;}
-    var srcRect=heldEl.getBoundingClientRect(),destRect=discardEl.getBoundingClientRect();
-    heldEl.style.visibility='hidden';
-    var dx=(destRect.left+destRect.width/2)-(srcRect.left+srcRect.width/2);
-    var dy=(destRect.top+destRect.height/2)-(srcRect.top+srcRect.height/2);
-    var scaleX=destRect.width/srcRect.width,scaleY=destRect.height/srcRect.height;
-    var card=document.createElement('div');
-    card.className='skyjo-card';
-    card.style.cssText='position:fixed;left:'+srcRect.left+'px;top:'+srcRect.top+'px;width:'+srcRect.width+'px;height:'+srcRect.height+'px;z-index:9999;pointer-events:none;will-change:transform,opacity;transform-style:preserve-3d;';
-    card.innerHTML=sjCardSVG(heldVal);card.setAttribute('data-val',heldVal);
-    document.body.appendChild(card);
-    var anim=card.animate([
-      {transform:'translate(0,0) scale(1) rotateZ(0deg) rotateY(0deg)',opacity:1,offset:0},
-      {transform:'translate('+dx*0.4+'px,'+dy*0.3+'px) scale(1.15) rotateZ(-8deg) rotateY(40deg)',opacity:1,offset:0.3},
-      {transform:'translate('+dx*0.75+'px,'+dy*0.7+'px) scale(1.05) rotateZ(12deg) rotateY(180deg)',opacity:1,offset:0.65},
-      {transform:'translate('+dx+'px,'+dy+'px) scale('+scaleX+','+scaleY+') rotateZ(0deg) rotateY(0deg)',opacity:0.05,offset:1}
-    ],{duration:440,easing:'cubic-bezier(.25,.6,.3,.98)',fill:'forwards'});
-    anim.onfinish=function(){if(card.parentNode)card.parentNode.removeChild(card);heldEl.style.visibility='';if(onDone)onDone();};
-  }
-
-  function sjSpawnParticles(el){
-    if(!el) return;
-    var rect=el.getBoundingClientRect?el.getBoundingClientRect():el;
-    var cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
-    var emojis=['✨','⭐','💫','🌟','🎉','🃏','💥','🌈'],count=10;
-    for(var i=0;i<count;i++){
-      (function(i){
-        setTimeout(function(){
-          var p=document.createElement('div');p.className='sj-particle';p.textContent=emojis[i%emojis.length];
-          var angle=(i/count)*Math.PI*2+(Math.random()*0.6),dist=45+Math.random()*55;
-          p.style.left=cx+'px';p.style.top=cy+'px';
-          p.style.setProperty('--px',(Math.cos(angle)*dist)+'px');
-          p.style.setProperty('--py',(Math.sin(angle)*dist-45)+'px');
-          p.style.setProperty('--pr',(Math.random()*540-270)+'deg');
-          p.style.fontSize=(13+Math.random()*9)+'px';
-          document.body.appendChild(p);
-          setTimeout(function(){if(p.parentNode)p.parentNode.removeChild(p);},1100);
-        },i*40+Math.random()*25);
-      })(i);
-    }
-  }
-
-  function sjPlaceGlow(el){
-    if(!el)return;
-    el.classList.remove('sj-place-glow');void el.offsetWidth;
-    el.classList.add('sj-place-glow');
-    setTimeout(function(){el.classList.remove('sj-place-glow');},620);
-  }
-
-  function sjAnimBanner(el,isMyTurn){
-    if(!el)return;
-    el.classList.remove('sj-banner-enter','sj-banner-enter-opp');void el.offsetWidth;
-    el.classList.add(isMyTurn?'sj-banner-enter':'sj-banner-enter-opp');
-    var cls=isMyTurn?'sj-banner-enter':'sj-banner-enter-opp';
-    setTimeout(function(){el.classList.remove(cls);},400);
-  }
-
-  function sjGetCardEl(gridId,idx){
-    var grid=document.getElementById(gridId);
-    if(!grid)return null;
-    return grid.querySelectorAll('.skyjo-card')[idx]||null;
-  }
-
-  // ─── Helpers logique jeu ──────────────────────────────
-  function checkAndRemoveColumns(cards){
-    var changed=false;
-    for(var col=0;col<4;col++){
-      var i0=col,i1=col+4,i2=col+8;
-      var c0=cards[i0],c1=cards[i1],c2=cards[i2];
-      if(!c0||!c1||!c2)continue;
-      if(c0.removed||c1.removed||c2.removed)continue;
-      if(c0.revealed&&c1.revealed&&c2.revealed&&c0.value===c1.value&&c1.value===c2.value){
-        cards[i0].removed=true;cards[i1].removed=true;cards[i2].removed=true;changed=true;
-      }
-    }
-    return changed;
-  }
-
-  function calcPlayerScore(cards){return cards.reduce(function(s,c){return s+(c.removed?0:c.value);},0);}
-  function allRevealed(cards){return cards.every(function(c){return c.removed||c.revealed;});}
-  function nextTurn(ns){ns.turn=(ns.turn==='girl'?'boy':'girl');ns.ts_turn=Date.now();}
-
-  function handleRoundClose(ns,closerKey){
-    if(ns.phase==='roundEnd')return;
-    if(!ns.round_closer){
-      ns.round_closer=closerKey;
-      ns.last_player=(closerKey==='girl'?'boy':'girl');
-      ns.turn=ns.last_player;
-    } else { _finishRound(ns); }
-  }
-
-  function _finishRound(ns){
-    ['girl_cards','boy_cards'].forEach(function(key){ns[key].forEach(function(c){if(!c.removed)c.revealed=true;});});
-    var gs=calcPlayerScore(ns.girl_cards),gb=calcPlayerScore(ns.boy_cards);
-    if(ns.round_closer==='girl'&&gs>=gb) gs*=2;
-    if(ns.round_closer==='boy'&&gb>=gs)  gb*=2;
-    ns.scores=ns.scores||{girl:0,boy:0};
-    ns.scores.girl=(ns.scores.girl||0)+gs;
-    ns.scores.boy=(ns.scores.boy||0)+gb;
-    ns.round_scores={girl:gs,boy:gb};
-    ns.round_history=(ns.round_history||[]).concat([{round:ns.round||1,girl:gs,boy:gb}]);
-    if(ns.scores.girl>=100||ns.scores.boy>=100){ ns.phase='gameEnd'; }
-    else { ns.phase='roundEnd'; }
-  }
-
-  // ─── Actions joueur ───────────────────────────────────
-  window.skyjoFlipInit=function(idx){
-    if(!_gameState||_phase!=='init1'||!_mp)return;
-    var key=_me+'_cards';
-    var flipped=_gameState[key].filter(function(c){return c.revealed;}).length;
-    if(flipped>=2)return;
-    var cardEl=sjGetCardEl('skyjoMyGrid',idx);
-    if(cardEl&&cardEl.classList.contains('skyjo-card-hidden')){
-      cardEl.style.pointerEvents='none';cardEl.classList.remove('skyjo-card-clickable');
-      sjAnimFlipInPlace(cardEl,_gameState[key][idx].value,null);
-    }
-    var ns=deepCopy(_gameState);
-    ns[key][idx].revealed=true;
-    var myFlipped=ns[key].filter(function(c){return c.revealed;}).length;
-    var otherKey=(_me==='girl'?'boy':'girl')+'_cards';
-    var otherFlipped=ns[otherKey].filter(function(c){return c.revealed;}).length;
-    if(myFlipped>=2&&otherFlipped>=2){
-      var myTot=ns[key].reduce(function(a,c){return a+(c.revealed?c.value:0);},0);
-      var othTot=ns[otherKey].reduce(function(a,c){return a+(c.revealed?c.value:0);},0);
-      ns.turn=myTot>=othTot?_me:_other;ns.phase='play';ns.ts_turn=Date.now();
-    }
-    _mp.saveState(ns);
-  };
-
-  window.skyjoDrawFromDeck=function(){
-    if(!_gameState||_phase!=='play'||!_mp)return;
-    if(_gameState.turn!==_me||_gameState.held_card)return;
-    if(!_gameState.deck||!_gameState.deck.length)return;
-    var _d1=document.getElementById('skyjoDeckCard'),_d2=document.getElementById('skyjoDiscardCard');
-    if(_d1)_d1.classList.remove('sj-selectable');if(_d2)_d2.classList.remove('sj-selectable');
-    var deckEl=document.getElementById('skyjoDeckCard'),heldEl=document.getElementById('skyjoHeldCard');
-    if(deckEl){deckEl.animate([{transform:'scale(1) translateY(0)'},{transform:'scale(0.87) translateY(4px) rotateZ(2deg)'},{transform:'scale(1.06) translateY(-3px) rotateZ(-1deg)'},{transform:'scale(1) translateY(0)'}],{duration:300,easing:'cubic-bezier(.4,0,.2,1)'});}
-    if(deckEl&&heldEl){
-      var sRect=deckEl.getBoundingClientRect(),dRect=heldEl.getBoundingClientRect();
-      if(!dRect||dRect.width===0)dRect={left:sRect.left-80,top:sRect.top,width:sRect.width,height:sRect.height};
-      sjAnimFly(sRect,dRect,null,{duration:440,flip:false});
-    }
-    var ns=deepCopy(_gameState);
-    var drawnVal=ns.deck.pop();
-    if(ns.deck.length===0&&ns.discard.length>1){var top=ns.discard.pop();ns.deck=shuffle(ns.discard.slice());ns.discard=[top];}
-    ns.held_card={value:drawnVal,holder:_me};
-    ns.live={action:'draw_deck',player:_me,ts:Date.now()};
-    _mp.saveState(ns);
-  };
-
-  window.skyjoDrawFromDiscard=function(){
-    if(!_gameState||_phase!=='play'||!_mp)return;
-    if(_gameState.turn!==_me||_gameState.held_card)return;
-    if(!_gameState.discard||!_gameState.discard.length)return;
-    var _d1=document.getElementById('skyjoDeckCard'),_d2=document.getElementById('skyjoDiscardCard');
-    if(_d1)_d1.classList.remove('sj-selectable');if(_d2)_d2.classList.remove('sj-selectable');
-    var discardEl=document.getElementById('skyjoDiscardCard'),heldEl=document.getElementById('skyjoHeldCard');
-    var topVal=_gameState.discard[_gameState.discard.length-1];
-    if(discardEl&&heldEl){
-      var sRect=discardEl.getBoundingClientRect();
-      var dRect=heldEl.getBoundingClientRect&&heldEl.getBoundingClientRect().width>0?heldEl.getBoundingClientRect():{left:sRect.left-70,top:sRect.top,width:sRect.width,height:sRect.height};
-      sjAnimFly(sRect,dRect,topVal,{duration:440,flip:false});
-    }
-    var ns=deepCopy(_gameState);
-    var drawnVal=ns.discard.pop();
-    ns.held_card={value:drawnVal,holder:_me};
-    ns.live={action:'draw_discard',val:drawnVal,player:_me,ts:Date.now()};
-    _mp.saveState(ns);
-  };
-
-  window.skyjoReplaceCard=function(idx){
-    if(!_gameState||_phase!=='play'||!_mp)return;
-    if(_gameState.turn!==_me)return;
-    if(!_gameState.held_card||_gameState.held_card.holder!==_me)return;
-    var heldEl=document.getElementById('skyjoHeldCard'),targetEl=sjGetCardEl('skyjoMyGrid',idx);
-    var key=_me+'_cards',heldVal=_gameState.held_card.value;
-    var wasHidden=_gameState[key][idx]&&!_gameState[key][idx].revealed;
-    var targetVal=_gameState[key][idx]?_gameState[key][idx].value:null;
-    var grid=document.getElementById('skyjoMyGrid');
-    if(grid)grid.querySelectorAll('.skyjo-card').forEach(function(c){c.style.pointerEvents='none';c.classList.remove('skyjo-card-clickable');});
-    var discardBtn=document.getElementById('skyjoDiscardBtn');
-    if(discardBtn)discardBtn.disabled=true;
-    if(heldEl&&targetEl){
-      sjAnimHeldToGrid(heldEl,targetEl,heldVal,wasHidden?null:targetVal,wasHidden,function(){
-        if(!wasHidden&&targetVal!==null){
-          var newTargetEl=sjGetCardEl('skyjoMyGrid',idx),discardEl2=document.getElementById('skyjoDiscardCard');
-          if(newTargetEl&&discardEl2){sjAnimFly(newTargetEl.getBoundingClientRect(),discardEl2.getBoundingClientRect(),targetVal,{duration:360,flip:false});}
-        }
-      });
-    }
-    var ns=deepCopy(_gameState);
-    var oldCard=ns[key][idx];
-    ns.discard.push(oldCard.value);
-    ns[key][idx]={value:heldVal,revealed:true};
-    ns.held_card=null;
-    var _liveDestRect=targetEl?targetEl.getBoundingClientRect():null;
-    ns.live={action:'replace',idx:idx,val:heldVal,player:_me,destRect:_liveDestRect?{left:_liveDestRect.left,top:_liveDestRect.top,width:_liveDestRect.width,height:_liveDestRect.height}:null,ts:Date.now()};
-    checkAndRemoveColumns(ns[key]);
-    if(allRevealed(ns[key])){handleRoundClose(ns,_me);}
-    else if(ns.round_closer&&ns.last_player===_me){_finishRound(ns);}
-    else{nextTurn(ns);}
-    _mp.saveState(ns);
-  };
-
-  window.skyjoDiscardHeld=function(){
-    if(!_gameState||_phase!=='play'||!_mp)return;
-    if(_gameState.turn!==_me)return;
-    if(!_gameState.held_card||_gameState.held_card.holder!==_me)return;
-    var heldEl=document.getElementById('skyjoHeldCard'),discardEl=document.getElementById('skyjoDiscardCard');
-    var heldVal=_gameState.held_card.value;
-    if(heldEl&&discardEl){sjAnimHeldToDiscard(heldEl,discardEl,heldVal,null);}
-    var ns=deepCopy(_gameState);
-    ns.discard.push(ns.held_card.value);
-    ns.live={action:'discard_held',val:ns.held_card.value,player:_me,ts:Date.now()};
-    ns.held_card=null;ns.must_flip=_me;
-    _mp.saveState(ns);
-  };
-
-  window.skyjoFlipReveal=function(idx){
-    if(!_gameState||_phase!=='play'||!_mp)return;
-    if(_gameState.turn!==_me||_gameState.must_flip!==_me)return;
-    var key=_me+'_cards';
-    if(_gameState[key][idx].revealed)return;
-    var cardEl=sjGetCardEl('skyjoMyGrid',idx),cardVal=_gameState[key][idx].value;
-    if(cardEl){cardEl.style.pointerEvents='none';sjAnimFlipInPlace(cardEl,cardVal,null);}
-    var ns=deepCopy(_gameState);
-    ns[key][idx].revealed=true;ns.must_flip=null;
-    checkAndRemoveColumns(ns[key]);
-    if(allRevealed(ns[key])){handleRoundClose(ns,_me);}
-    else if(ns.round_closer&&ns.last_player===_me){_finishRound(ns);}
-    else{nextTurn(ns);}
-    _mp.saveState(ns);
-  };
-
-  // ─── Fin de manche ────────────────────────────────────
-  function showRoundEnd(state){
-    if(_roundEndShown)return;
-    _roundEndShown=true;
-    // ✅ FIX freeze: vider la file d'animation en attente + reset flag
-    _sjAnimPlaying=false;
-    _sjPendingRenderRow=null;
-    _flipAllHiddenCards(state,function(){
-      var myTotEl=document.getElementById('skyjoMyTotal'),oppTotEl=document.getElementById('skyjoOppTotal');
-      [myTotEl,oppTotEl].forEach(function(el){
-        if(!el)return;
-        el.classList.remove('sj-score-pop');void el.offsetWidth;el.classList.add('sj-score-pop');
-      });
-      setTimeout(function(){_showRoundEndPopup(state);},2500);
-    });
-  }
-
-  function _flipAllHiddenCards(state,onDone){
-    var myKey=_me==='girl'?'girl_cards':'boy_cards',oppKey=_me==='girl'?'boy_cards':'girl_cards';
-    var myGrid=document.getElementById('skyjoMyGrid'),oppGrid=document.getElementById('skyjoOpponentGrid');
-    if(!myGrid||!oppGrid){if(onDone)onDone();return;}
-    var myCardEls=Array.from(myGrid.querySelectorAll('.skyjo-card'));
-    var oppCardEls=Array.from(oppGrid.querySelectorAll('.skyjo-card'));
-    var allEls=myCardEls.concat(oppCardEls);
-    var allData=(state[myKey]||[]).concat(state[oppKey]||[]);
-    allEls.forEach(function(el){el.onclick=null;el.classList.remove('skyjo-card-clickable');el.style.pointerEvents='none';});
-    var delay=0,maxEnd=0;
-    allEls.forEach(function(el,i){
-      var cardData=allData[i];
-      if(!cardData||cardData.removed)return;
-      if(!cardData.revealed){
-        (function(el,d,val){setTimeout(function(){sjAnimFlipInPlace(el,val,null);},d);})(el,delay,cardData.value);
-        maxEnd=delay+400+50;delay+=55;
-      }
-    });
-    setTimeout(function(){if(onDone)onDone();},maxEnd+100);
-  }
-
-  function _showRoundEndPopup(state){
-    var myTotEl=document.getElementById('skyjoMyTotal'),oppTotEl=document.getElementById('skyjoOppTotal');
-    [myTotEl,oppTotEl].forEach(function(el){if(el){el.classList.remove('sj-score-pop');}});
-    var rg=state.round_scores?state.round_scores.girl:0,rb=state.round_scores?state.round_scores.boy:0;
-    var tg=state.scores?state.scores.girl:0,tb=state.scores?state.scores.boy:0;
-    var winner=rg<rb?(typeof v2GetDisplayName==='function'?v2GetDisplayName('girl')+' gagne la manche !':'Elle gagne la manche !'):(rb<rg?(typeof v2GetDisplayName==='function'?v2GetDisplayName('boy')+' gagne la manche !':'Lui gagne la manche !'):null);
-    document.getElementById('skyjoRoundEndEmoji').textContent=!winner?'🤝':'🏆';
-    document.getElementById('skyjoRoundEndTitle').textContent=!winner?'Manche nulle !':winner;
-    document.getElementById('skyjoRoundEndSub').textContent='Manche '+(state.round||1);
-    var myR=_me==='girl'?rg:rb,oppR=_me==='girl'?rb:rg;
-    var myT=_me==='girl'?tg:tb,oppT=_me==='girl'?tb:tg;
-    var myName2=(typeof v2GetDisplayName==='function'?v2GetDisplayName('girl'):'Elle');
-    var oppName2=(typeof v2GetDisplayName==='function'?v2GetDisplayName('boy'):'Lui');
-    // Avatars — utilise yamAvatarSrc si dispo, sinon image par défaut
-    var _avSrc=typeof window.yamAvatarSrc==='function';
-    var mySrc  =_avSrc?window.yamAvatarSrc(_me)  :'assets/images/profil_'+_me+'.png';
-    var oppSrc =_avSrc?window.yamAvatarSrc(_other):'assets/images/profil_'+_other+'.png';
-    // Injecter les avatars dans les cartes
-    var avLeft=document.getElementById('skyjoRoundAvatarLeft');
-    var avRight=document.getElementById('skyjoRoundAvatarRight');
-    if(avLeft)  avLeft.innerHTML ='<img src="'+mySrc+'"  alt="" style="width:100%;height:100%;object-fit:cover;display:block;">';
-    if(avRight) avRight.innerHTML='<img src="'+oppSrc+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">';
-    var lblLeft=document.getElementById('skyjoRoundLabelLeft'),lblRight=document.getElementById('skyjoRoundLabelRight');
-    if(lblLeft)lblLeft.textContent=myName2;if(lblRight)lblRight.textContent=oppName2;
-    document.getElementById('skyjoRoundScoreGirl').textContent='+'+myR;
-    document.getElementById('skyjoRoundScoreBoy').textContent='+'+oppR;
-    document.getElementById('skyjoTotalScoreGirl').textContent=myT+' pts';
-    document.getElementById('skyjoTotalScoreBoy').textContent=oppT+' pts';
-    var btn=document.getElementById('skyjoNextRoundBtn'),msg=document.getElementById('skyjoWaitNextMsg');
-    if(btn){btn.disabled=false;btn.textContent='Manche suivante →';btn.style.display='block';}
-    if(msg)msg.style.display='none';
-    _waitingNextRound=true;
-    document.getElementById('skyjoRoundEnd').style.display='flex';
-  }
-
-  window.skyjoNextRound=function(){
-    if(!_mp)return;
-    var btn=document.getElementById('skyjoNextRoundBtn');
-    if(btn){btn.disabled=true;btn.textContent='Chargement…';}
-    _mp.stopPoll();
-    var deck=buildDeck(),gc=dealHand(deck),bc=dealHand(deck),top=deck.pop();
-    var ns={
-      deck:deck,discard:[top],girl_cards:gc,boy_cards:bc,
-      phase:'init1',
-      turn:_gameState?((_gameState.round_closer==='girl'?'boy':'girl')):'girl',
-      round:_gameState?(_gameState.round||1)+1:2,
-      scores:_gameState?_gameState.scores:{girl:0,boy:0},
-      round_history:_gameState?(_gameState.round_history||[]):[],
-      held_card:null,must_flip:null,last_player:null,round_closer:null,
-      ts_turn:Date.now()
-    };
-    var gameId=_mp.getGameId();
-    fetch(SB_URL+'/rest/v1/'+SKYJO_TABLE+'?id=eq.'+gameId,{
-      method:'PATCH',
-      headers:sb2Headers({'Prefer':'return=representation'}),
-      body:JSON.stringify({status:'playing',state:ns})
-    }).then(function(r){return r.json();}).then(function(rows){
-      if(Array.isArray(rows)&&rows[0]){
-        // ✅ FIX freeze: reset complet de l'état d'animation avant de reprendre
-        _sjAnimPlaying=false;
-        _sjPendingRenderRow=null;
-        _waitingNextRound=false;
-        _roundEndShown=false;
-        document.getElementById('skyjoRoundEnd').style.display='none';
-        _mp.startPoll();
-        renderState(rows[0]);
-      }
-    }).catch(function(){
-      // ✅ FIX: en cas d'erreur réseau, réactiver le bouton
-      if(btn){btn.disabled=false;btn.textContent='Manche suivante →';}
-      _mp.startPoll();
-    });
-  };
-
-  // ─── Timer auto-jeu (25s) ────────────────────────────
-  var SJ_TIMER_DURATION = 25000; // 25 secondes
-  var _sjTimerRAF       = null;  // ✅ FIX v3.7: setTimeout handle (était RAF 60fps)
-  var _sjTimerStart     = 0;     // timestamp de début du timer
-  var _sjTimerTurnKey   = null;  // clé unique du tour surveillé (turn+round+ts_turn)
-  var _sjTimerFired     = false; // a-t-on déjà joué pour ce tour ?
-
-  // Lance le timer pour MON tour
-  function _sjStartMyTimer(state){
-    _sjStopTimer();
-    _sjTimerFired  = false;
-    _sjTimerTurnKey= _sjMakeTurnKey(state);
-    // ✅ FIX désync : utiliser ts_turn comme référence (comme _sjStartOppTimer)
-    // évite que le timer reparte à 100% quand on revient sur l'app
-    var refTs = (state.ts_turn || 0);
-    var lagMs = refTs ? Math.min(Date.now() - refTs, SJ_TIMER_DURATION) : 0;
-    _sjTimerStart = Date.now() - lagMs;
-
-    var bar  = document.getElementById('sjTimerBar');
-    var fill = document.getElementById('sjTimerBarFill');
-    if(bar)  bar.classList.add('active');
-    if(bar)  bar.classList.remove('danger');
-
-    function tick(){
-      var elapsed = Date.now() - _sjTimerStart;
-      var ratio   = Math.max(0, 1 - elapsed / SJ_TIMER_DURATION);
-      if(fill) fill.style.transform = 'scaleX(' + ratio + ')';
-
-      // Danger rouge sous 7s
-      if(bar){
-        if(elapsed > SJ_TIMER_DURATION - 7000) bar.classList.add('danger');
-        else                                    bar.classList.remove('danger');
-      }
-
-      if(elapsed >= SJ_TIMER_DURATION){
-        _sjStopTimer();
-        if(!_sjTimerFired){ _sjTimerFired=true; _sjAutoPlay(); }
-        return;
-      }
-      _sjTimerRAF = setTimeout(tick, 100);
-    }
-    _sjTimerRAF = setTimeout(tick, 100);
-  }
-
-  // Lance le timer spectateur (juste la barre, pas d'action)
-  function _sjStartOppTimer(state){
-    _sjStopTimer();
-    _sjTimerFired  = false;
-    _sjTimerTurnKey= _sjMakeTurnKey(state);
-    // On utilise ts_turn comme référence pour rester synchronisé
-    var refTs = (state.ts_turn || 0);
-    var lagMs = refTs ? Math.min(Date.now() - refTs, SJ_TIMER_DURATION) : 0;
-    _sjTimerStart = Date.now() - lagMs;
-
-    var bar  = document.getElementById('sjTimerBar');
-    var fill = document.getElementById('sjTimerBarFill');
-    if(bar)  bar.classList.add('active');
-    if(bar)  bar.classList.remove('danger');
-
-    function tick(){
-      var elapsed = Date.now() - _sjTimerStart;
-      var ratio   = Math.max(0, 1 - elapsed / SJ_TIMER_DURATION);
-      if(fill) fill.style.transform = 'scaleX(' + ratio + ')';
-      if(bar){
-        if(elapsed > SJ_TIMER_DURATION - 7000) bar.classList.add('danger');
-        else                                    bar.classList.remove('danger');
-      }
-      if(elapsed >= SJ_TIMER_DURATION){ _sjStopTimer(); return; }
-      _sjTimerRAF = setTimeout(tick, 100);
-    }
-    _sjTimerRAF = setTimeout(tick, 100);
-  }
-
-  function _sjStopTimer(){
-    if(_sjTimerRAF){ clearTimeout(_sjTimerRAF); _sjTimerRAF=null; }
-    var bar  = document.getElementById('sjTimerBar');
-    var fill = document.getElementById('sjTimerBarFill');
-    if(bar){  bar.classList.remove('active','danger'); }
-    if(fill){ fill.style.transform='scaleX(1)'; }
-  }
-
-  // Clé unique par tour : empêche de rejouer si le state se re-poll
-  function _sjMakeTurnKey(state){
-    // En init1 : on inclut le nombre de cartes retournées pour relancer le timer après chaque flip
-    if(state.phase === 'init1'){
-      var myKey = _me + '_cards';
-      var flipped = state[myKey] ? state[myKey].filter(function(c){return c.revealed;}).length : 0;
-      return 'init1_' + _me + '_f' + flipped + '_r' + (state.round||1);
-    }
-    return (state.turn||'') + '_r' + (state.round||1) + '_ts' + (state.ts_turn||0);
-  }
-
-  // Gère le démarrage/arrêt du timer à chaque rendu
-  function _sjHandleTimer(state, isMyTurn){
-    if(!state) return;
-    var phase = state.phase;
-
-    // Hors phase active → pas de timer
-    if(phase !== 'play' && phase !== 'init1'){ _sjStopTimer(); return; }
-
-    // Phase init1 : timer pour MOI tant que je n'ai pas retourné mes 2 cartes
-    if(phase === 'init1'){
-      var myKey   = _me + '_cards';
-      var myFlipped = state[myKey] ? state[myKey].filter(function(c){return c.revealed;}).length : 0;
-      var key = _sjMakeTurnKey(state); // clé change à chaque flip (inclut le compte)
-      if(myFlipped < 2){
-        if(key !== _sjTimerTurnKey){ _sjStartMyTimer(state); }
-      } else {
-        _sjStopTimer();
-      }
-      return;
-    }
-
-    // Phase play
-    var key = _sjMakeTurnKey(state);
-    if(isMyTurn){
-      if(key !== _sjTimerTurnKey){ _sjStartMyTimer(state); }
-    } else {
-      if(key !== _sjTimerTurnKey){ _sjStartOppTimer(state); }
-    }
-  }
-
-  // Action automatique aléatoire complète
-  function _sjAutoPlay(){
-    if(!_gameState || !_mp) return;
-    var state = _gameState;
-    var phase = state.phase;
-
-    // Phase init1 : retourner UNE carte cachée aléatoire (le timer se relancera si il en manque encore)
-    if(phase === 'init1'){
-      var myKey = _me + '_cards';
-      var myFlipped = state[myKey] ? state[myKey].filter(function(c){return c.revealed;}).length : 0;
-      if(myFlipped >= 2) return; // déjà fait
-      var hidden = [];
-      (state[myKey]||[]).forEach(function(c,i){ if(!c.revealed && !c.removed) hidden.push(i); });
-      if(!hidden.length) return;
-      var idx = hidden[Math.floor(Math.random() * hidden.length)];
-      window.skyjoFlipInit(idx);
-      // Si on n'en avait retourné aucune, après ce flip il en manquera encore 1 →
-      // _doRenderState recevra le nouveau state avec flipped=1, _sjHandleTimer
-      // détectera la nouvelle clé et relancera un timer de 25s pour la 2e carte.
-      return;
-    }
-
-    if(phase !== 'play') return;
-
-    // Phase must_flip : retourner une carte cachée
-    if(state.must_flip === _me){
-      var key2 = _me + '_cards';
-      var hidden2 = [];
-      (state[key2]||[]).forEach(function(c,i){ if(!c.revealed && !c.removed) hidden2.push(i); });
-      if(!hidden2.length) return;
-      window.skyjoFlipReveal(hidden2[Math.floor(Math.random() * hidden2.length)]);
-      return;
-    }
-
-    if(state.turn !== _me) return;
-
-    // Étape 1 : si on tient déjà une carte → replace ou discard
-    if(state.held_card && state.held_card.holder === _me){
-      _sjAutoStep2(state);
-      return;
-    }
-
-    // Étape 1 : piocher depuis la pioche ou la défausse (50/50)
-    if(Math.random() < 0.5 && state.discard && state.discard.length > 0){
-      window.skyjoDrawFromDiscard();
-    } else {
-      window.skyjoDrawFromDeck();
-    }
-
-    // Étape 2 sera déclenchée à la mise à jour du state (held_card posé)
-    // On marque qu'on doit jouer l'étape 2 automatiquement
-    _sjAutoWaitHeld = true;
-  }
-
-  var _sjAutoWaitHeld = false; // flag : attendre held_card pour jouer étape 2
-  var _sjAutoWaitFlip = false; // flag : attendre must_flip après un discard auto
-
-  function _sjAutoStep2(state){
-    _sjAutoWaitHeld = false;
-    if(!state.held_card || state.held_card.holder !== _me) return;
-    var key = _me + '_cards';
-    var cards = state[key] || [];
-    var heldVal = state.held_card.value;
-
-    // Choisir : remplacer la carte avec la plus haute valeur, OU défausser
-    var bestIdx = -1, bestVal = -Infinity;
-    cards.forEach(function(c,i){
-      if(!c.removed && c.value > bestVal){ bestVal = c.value; bestIdx = i; }
-    });
-
-    if(bestIdx >= 0 && heldVal < bestVal){
-      window.skyjoReplaceCard(bestIdx);
-    } else {
-      // Défausse → after this state will have must_flip=_me, arm the flag
-      _sjAutoWaitFlip = true;
-      window.skyjoDiscardHeld();
-    }
-  }
-
-  function _sjAutoFlip(state){
-    _sjAutoWaitFlip = false;
-    var key = _me + '_cards';
-    var hidden = [];
-    (state[key]||[]).forEach(function(c,i){ if(!c.revealed && !c.removed) hidden.push(i); });
-    if(!hidden.length) return;
-    var idx = hidden[Math.floor(Math.random() * hidden.length)];
-    // Petit délai pour laisser l'animation de défausse se terminer
-    setTimeout(function(){ window.skyjoFlipReveal(idx); }, 350);
-  }
-
-  // ─── Réactions ───────────────────────────────────────
-  var _sjReactCooldown    = false;
-  var _sjLastReactTs      = 0;
-  var _sjMyBubbleTimer    = null;
-  var _sjOppBubbleTimer   = null;
-
-  window.skyjoToggleReactionPicker = function(e){
-    if(e) e.stopPropagation();
-    if(typeof _sjCloseMancheDropdown==='function') _sjCloseMancheDropdown();
-    var picker = document.getElementById('sjReactPicker');
-    if(!picker) return;
-    picker.classList.toggle('open');
-    if(picker.classList.contains('open')){
-      // fermer au prochain clic extérieur
-      setTimeout(function(){
-        document.addEventListener('click', _sjClosePicker, { once: true });
-      }, 0);
-    }
-  };
-
-  function _sjClosePicker(){
-    var picker = document.getElementById('sjReactPicker');
-    if(picker) picker.classList.remove('open');
-  }
-
-  window.skyjoSendReaction = function(idx){
-    _sjClosePicker();
-    if(_sjReactCooldown || !_mp || !_gameState) return;
-
-    // Afficher ma bulle immédiatement (optimiste)
-    _sjShowBubble('me', idx);
-
-    // Cooldown 3s
-    _sjReactCooldown = true;
-    var btn = document.getElementById('sjReactBtn');
-    if(btn) btn.classList.add('sj-react-cooldown');
-    setTimeout(function(){
-      _sjReactCooldown = false;
-      if(btn) btn.classList.remove('sj-react-cooldown');
-    }, 3000);
-
-    // Écrire dans le state Supabase
-    var ns = deepCopy(_gameState);
-    ns.reaction = { player: _me, idx: idx, ts: Date.now() };
-    _mp.saveState(ns);
-  };
-
-  function _sjShowBubble(who, idx){
-    var bubbleId = who === 'me' ? 'sjMyReactionBubble' : 'sjOppReactionBubble';
-    var bubble   = document.getElementById(bubbleId);
-    if(!bubble) return;
-    var img = bubble.querySelector('img');
-    if(!img) return;
-
-    // Réinitialiser animation
-    bubble.classList.remove('visible', 'hiding');
-    void bubble.offsetWidth;
-    img.src = 'assets/images/reaction_' + idx + '.png';
-    img.alt = 'reaction ' + idx;
-    // Forcer reflow pour rejouer l'animation
-    img.style.animation = 'none';
-    void img.offsetWidth;
-    img.style.animation = '';
-
-    bubble.classList.add('visible');
-
-    // Annuler le précédent timer si besoin
-    if(who === 'me'){
-      if(_sjMyBubbleTimer) clearTimeout(_sjMyBubbleTimer);
-      _sjMyBubbleTimer = setTimeout(function(){
-        bubble.classList.add('hiding');
-        setTimeout(function(){ bubble.classList.remove('visible','hiding'); }, 260);
-      }, 3000);
-    } else {
-      if(_sjOppBubbleTimer) clearTimeout(_sjOppBubbleTimer);
-      _sjOppBubbleTimer = setTimeout(function(){
-        bubble.classList.add('hiding');
-        setTimeout(function(){ bubble.classList.remove('visible','hiding'); }, 260);
-      }, 3000);
-    }
-  }
-
-  // Appelé dans _doRenderState pour détecter une réaction adverse
-  function _sjCheckIncomingReaction(state){
-    if(!state || !state.reaction) return;
-    var r = state.reaction;
-    if(!r.player || !r.idx || !r.ts) return;
-    if(r.player === _me) return; // ma propre réaction, ignorer
-    if(r.ts === _sjLastReactTs) return; // déjà affiché
-    _sjLastReactTs = r.ts;
-    _sjShowBubble('opp', r.idx);
-  }
-
-  // ─── Fin de partie ────────────────────────────────────
-  function showGameEnd(state){
-    if(_gameEndShown)return;
-    _gameEndShown=true;
-    _sjAnimPlaying=false;
-    _sjPendingRenderRow=null;
-    _flipAllHiddenCards(state,function(){
-      setTimeout(function(){_showGameEndPopup(state);},2000);
-    });
-  }
-
-  function _showGameEndPopup(state){
-    document.getElementById('skyjoRoundEnd').style.display='none';
-    var btn=document.getElementById('skyjoAbandonBtn');if(btn)btn.style.display='none';
-    var gg=state.scores.girl,gb=state.scores.boy;
-    var isDraw=gg===gb,girlWins=gg<gb;
-    var winnerName=girlWins?(typeof v2GetDisplayName==='function'?v2GetDisplayName('girl'):'Elle'):(typeof v2GetDisplayName==='function'?v2GetDisplayName('boy'):'Lui');
-    document.getElementById('skyjoGameEndEmoji').textContent=isDraw?'🤝':'🏆';
-    document.getElementById('skyjoGameEndTitle').textContent=isDraw?'Égalité !':winnerName+' gagne la partie !';
-    var myFinal=_me==='girl'?gg:gb,oppFinal=_me==='girl'?gb:gg;
-    document.getElementById('skyjoFinalScoreGirl').textContent=myFinal;
-    document.getElementById('skyjoFinalScoreBoy').textContent=oppFinal;
-    var fLblLeft=document.getElementById('skyjoFinalLabelLeft'),fLblRight=document.getElementById('skyjoFinalLabelRight');
-    if(fLblLeft)fLblLeft.textContent=(typeof v2GetDisplayName==='function'?v2GetDisplayName(_me):(_me==='girl'?'Elle':'Lui'));
-    if(fLblRight)fLblRight.textContent=(typeof v2GetDisplayName==='function'?v2GetDisplayName(_me==='girl'?'boy':'girl'):(_me==='girl'?'Lui':'Elle'));
-    // Avatars — remplace les emojis par les vraies photos
-    var _avSrc=typeof window.yamAvatarSrc==='function';
-    var mySrc  =_avSrc?window.yamAvatarSrc(_me)  :'assets/images/profil_'+_me+'.png';
-    var oppSrc =_avSrc?window.yamAvatarSrc(_other):'assets/images/profil_'+_other+'.png';
-    var fEmoLeft=document.getElementById('skyjoFinalEmojiLeft'),fEmoRight=document.getElementById('skyjoFinalEmojiRight');
-    if(fEmoLeft)  fEmoLeft.innerHTML ='<img src="'+mySrc+'"  alt="" style="width:100%;height:100%;object-fit:cover;display:block;">';
-    if(fEmoRight) fEmoRight.innerHTML='<img src="'+oppSrc+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">';
-    var cardG=document.getElementById('skyjoFinalScoreGirl').parentElement;
-    var cardB=document.getElementById('skyjoFinalScoreBoy').parentElement;
-    cardG.style.borderColor='';cardG.style.background='';
-    cardB.style.borderColor='';cardB.style.background='';
-    if(!isDraw){
-      if(myFinal<oppFinal){cardG.style.borderColor='var(--green)';cardG.style.background='rgba(0,201,167,0.1)';}
-      else{cardB.style.borderColor='var(--green)';cardB.style.background='rgba(0,201,167,0.1)';}
-    }
-    document.getElementById('skyjoGameEnd').style.display='flex';
-    // Flamme — partie Skyjo ensemble terminée
-    if(typeof window.yamFlameActivity==='function') window.yamFlameActivity('skyjo_together');
-    // ── Sauvegarde scores dans game_scores ──
-    // Uniquement côté 'girl' pour éviter la double écriture (showGameEnd tourne chez les deux joueurs)
-    if (_me === 'girl') {
-      var _sjUser = typeof yamGetUser==='function' ? yamGetUser() : null;
-      var _sjCoupleId = _sjUser ? _sjUser.couple_id : null;
-      var _sjDuration = _sjGameStartedAt ? Math.round((Date.now() - _sjGameStartedAt) / 1000) : 0;
-      var _sjWinnerRole = isDraw ? null : (girlWins ? 'girl' : 'boy');
-      if (_sjCoupleId) {
-        ['girl','boy'].forEach(function(role) {
-          var rawScore = role === 'girl' ? gg : gb;
-          // Score leaderboard inversé : à Skyjo le moins de points = meilleur
-          // On sauvegarde 1000 - scoreReel pour que le classement DESC soit cohérent
-          var lbScore = Math.max(0, 1000 - rawScore);
-          sb2Post('game_scores', {
-            couple_id:    _sjCoupleId,
-            game_id:      'skyjo',
-            player_role:  role,
-            score:        lbScore,
-            moves:        0,
-            time_seconds: _sjDuration,
-            winner_role:  _sjWinnerRole,
-            user_id:      _sjUser ? _sjUser.id : null
-          }).catch(function(){});
-        });
-      }
-    }
-  }
-
-  window.skyjoNewGame=function(){
-    if(!_mp)return;
-    _mp.stopPoll();
-    var gameId=_mp.getGameId();
-    if(!gameId)return;
-    fetch(SB_URL+'/rest/v1/'+SKYJO_TABLE+'?id=eq.'+gameId,{method:'DELETE',headers:sb2Headers()})
-    .then(function(){
-      document.getElementById('skyjoGameEnd').style.display='none';
-      _mp.enterLobby();
-    }).catch(function(){});
-  };
-
-  // ─── Expose pour bg-pause ─────────────────────────────
-  window._skyjoRefreshRates   = function(){ if(_mp) _mp.refreshRates(); };
-  window._skyjoDeletePresence = function(){ if(_mp) _mp.deletePresence(); };
-  window._skyjoUpsertPresence = function(){ if(_mp) _mp.upsertPresence(); };
-  window._skyjoMarkAbsence    = function(){ if(_mp) _mp.markAbsence(); };
-  window._sjStopTimer         = function(){ if(typeof _sjStopTimer==='function') _sjStopTimer(); };
-
-})();
-
-
-/* ══════════════════════════════════════════════════════════════
-   SKYJO — OPTIMISATION CPU : pause complète quand page cachée
-   v3.6
-══════════════════════════════════════════════════════════════ */
-(function(){
-  var _skyjoView=null;
-  function getSkyjoView(){return _skyjoView||(_skyjoView=document.getElementById('skyjoView'));}
-
-  var _skyjoViewObs=new MutationObserver(function(){
-    getSkyjoView();
-  });
-  var sv=document.getElementById('skyjoView');
-  if(sv) _skyjoViewObs.observe(sv,{attributes:true,attributeFilter:['class']});
-
-  function isSkyjoActive(){ return sv?sv.classList.contains('active'):false; }
-
-  function pauseSkyjo(){
-    document.body.classList.add('skyjo-bg-paused');
-    document.querySelectorAll('.sj-fly-clone, .sj-particle').forEach(function(el){el.style.animationPlayState='paused';});
-    // ✅ FIX v3.7 : stoppe le RAF du timer IA (évite 60fps en arrière-plan)
-    if(typeof window._sjStopTimer==='function') window._sjStopTimer();
-    if(typeof window._skyjoDeletePresence==='function') window._skyjoDeletePresence();
-    if(typeof window._skyjoRefreshRates==='function')   window._skyjoRefreshRates();
-  }
-
-  function resumeSkyjo(){
-    document.body.classList.remove('skyjo-bg-paused');
-    document.querySelectorAll('.sj-fly-clone, .sj-particle').forEach(function(el){el.style.animationPlayState='';});
-    if(typeof window._skyjoUpsertPresence==='function') window._skyjoUpsertPresence();
-    if(typeof window._skyjoRefreshRates==='function')   window._skyjoRefreshRates();
-    // ✅ FIX v3.7 : relance le timer IA si une partie est en cours (le prochain fetchState s'en chargera)
-  }
-
-  document.addEventListener('visibilitychange',function(){
-    if(!isSkyjoActive())return;
-    if(document.hidden){pauseSkyjo();}else{resumeSkyjo();}
-  });
-  window.addEventListener('pagehide',function(){if(!isSkyjoActive())return;pauseSkyjo();});
-  window.addEventListener('pageshow',function(e){if(!isSkyjoActive())return;if(!document.hidden)resumeSkyjo();});
-  window.addEventListener('blur',function(){if(!isSkyjoActive())return;pauseSkyjo();});
-  window.addEventListener('focus',function(){if(!isSkyjoActive())return;if(!document.hidden)resumeSkyjo();});
-
-  console.log('⚡ [v3.6] Skyjo bg-pause: visibilitychange+pagehide+blur/focus installés');
-  console.log('⚡ [v3.7] Skyjo perf: RAF timer→setTimeout 100ms, presencePoll core suspendu pendant la partie');
-  console.log('⚡ [v3.8] Skyjo perf: updateCounter suspendu pendant la partie');
+  page();   // dès le chargement : l'appli surveille les pages de jeu présentes au démarrage pour remettre la barre du bas
+  window.__skyjo=function(){return{S:S,vu:vu,occupe:occupe,file:file.length,cartes:Object.keys(cartes).length,ou:function(q){return q==='pioche'?pile():q==='def'?table():place(vu,moi,q);},controle:controle};};
 })();

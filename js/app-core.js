@@ -606,29 +606,6 @@ function v2ApplyDynamicNames() {
   var mgn = document.getElementById('memGenderGirlName'); if (mgn) mgn.textContent = girlName;
   var mbn = document.getElementById('memGenderBoyName');  if (mbn) mbn.textContent = boyName;
 
-  var sgn = document.getElementById('skyjoAuthGirlName'); if (sgn) sgn.textContent = girlName;
-  var sbn = document.getElementById('skyjoAuthBoyName');  if (sbn) sbn.textContent = boyName;
-
-  var skyjoOpp = document.getElementById('skyjoOpponentLabel');
-  var skyjoMy  = document.getElementById('skyjoMyLabel');
-  if (u.role === 'girl') {
-    if (skyjoMy)  skyjoMy.textContent  = girlName;
-    if (skyjoOpp) skyjoOpp.textContent = boyName;
-  } else {
-    if (skyjoMy)  skyjoMy.textContent  = boyName;
-    if (skyjoOpp) skyjoOpp.textContent = girlName;
-  }
-  var rlLeft  = document.getElementById('skyjoRoundLabelLeft');
-  var rlRight = document.getElementById('skyjoRoundLabelRight');
-  if (rlLeft)  rlLeft.textContent  = girlName;
-  if (rlRight) rlRight.textContent = boyName;
-  var flLeft  = document.getElementById('skyjoFinalLabelLeft');
-  var flRight = document.getElementById('skyjoFinalLabelRight');
-  if (flLeft)  flLeft.textContent  = girlName;
-  if (flRight) flRight.textContent = boyName;
-
-  var swg = document.getElementById('skyjoWaitNameGirl'); if (swg) swg.textContent = girlName;
-  var swb = document.getElementById('skyjoWaitNameBoy');  if (swb) swb.textContent = boyName;
 
   var sgGirl = document.getElementById('sgBtnGirlName'); if (sgGirl) sgGirl.textContent = girlName;
   var sgBoy  = document.getElementById('sgBtnBoyName');  if (sgBoy)  sgBoy.textContent  = boyName;
@@ -703,7 +680,7 @@ function applyThemeToggle() {
   document.documentElement.classList.toggle('light', goWarm);
   document.documentElement.setAttribute('data-theme', goWarm ? 'warm' : 'dark');
   var themeMeta = document.getElementById('themeColorMeta');
-  var _ochoActive = document.getElementById('ochoView') && (document.getElementById('ochoView').classList.contains('active') || document.getElementById('ochoView').style.display === 'block');
+  var _ochoActive = ['ochoView','skyjoView'].some(function(i){ var e = document.getElementById(i); return e && e.classList.contains('active'); });
   if (themeMeta && !_ochoActive) themeMeta.setAttribute('content', goWarm ? '#e2d9cf' : '#121212');
   localStorage.setItem('jayana_theme', goWarm ? 'light' : 'dark');
   var t1 = document.getElementById('themeToggle');

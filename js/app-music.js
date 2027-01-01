@@ -650,7 +650,7 @@ var particleActive = false;
   var mpIconPause = document.getElementById('mpIconPause');
   var mpModeBtn   = document.getElementById('mpModeBtn');
 
-  var _gameViews = ['memoryView','penduView','puzzleView','snakeView','skyjoView','gamesView','quizView'];
+  var _gameViews = ['memoryView','penduView','puzzleView','snakeView','gamesView','quizView'];
   function isGameActive(){
     return _gameViews.some(function(id){ var el=document.getElementById(id); return el&&el.classList.contains('active'); });
   }
@@ -794,8 +794,8 @@ var particleActive = false;
 
 // Patch openGames / closeGames
 (function(){
-  var patchOpen  = ['openGames','openMemoryGame','openPenduGame','openPuzzleGame','openSnakeGame','openSkyjoLock','openQuiz'];
-  var patchClose = ['closeGames','closeMemoryGame','closePenduGame','closePuzzleGame','closeSnakeGame','closeSkyjoGame','closeQuiz'];
+  var patchOpen  = ['openGames','openMemoryGame','openPenduGame','openPuzzleGame','openSnakeGame','openQuiz'];
+  var patchClose = ['closeGames','closeMemoryGame','closePenduGame','closePuzzleGame','closeSnakeGame','closeQuiz'];
   patchOpen.forEach(function(fn){ var orig=window[fn]; if(orig) window[fn]=function(){ orig.apply(this,arguments); if(window.mpCheckGameState) mpCheckGameState(); }; });
   patchClose.forEach(function(fn){ var orig=window[fn]; if(orig) window[fn]=function(){ orig.apply(this,arguments); setTimeout(function(){ if(window.mpCheckGameState) mpCheckGameState(); if(window.mpUpdate) mpUpdate(); },300); }; });
 })();

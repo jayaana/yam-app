@@ -32,7 +32,7 @@
   // « un » : depuis quand un joueur n'a plus qu'une carte ; « dit » : il l'a annoncé
   function veille(S){S.ordre.forEach(function(p){if(S.mains[p].length!==1){delete S.un[p];delete S.dit[p];}else if(!S.un[p])S.un[p]=S.tid;});return S;}
   function tourA(S,p){S.tour=p;S.pris=false;S.tid++;}
-  function ev(S,o){o.id=(S.ev?S.ev.id:0)+1;S.ev=o;}
+  function ev(S,o){o.id=(S.ev?S.ev.id:0)+1;o.u=Math.floor(Math.random()*1e6);S.ev=o;}   // u : distingue deux évènements créés au même instant par les deux téléphones
 
   function salon(patate){return{v:3,seq:1,phase:'salon',patate:!!patate,tid:1,ev:null,react:null,abandoned:false,abandonedBy:null};}
 

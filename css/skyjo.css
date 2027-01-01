@@ -1,0 +1,55 @@
+/* Skyjo : ce qui change par rapport à Ocho (classes communes oc- dans ocho.css). Aucun flou ni filtre, aucune boucle : tout bouge par transform. */
+#skyjoView{display:none;position:fixed;inset:0;z-index:200;overflow:hidden;background:linear-gradient(#152e40,rgba(21,46,64,0) 150px,rgba(21,46,64,0) calc(100% - 110px),#152e40),#152e40 radial-gradient(circle at 50% 46%,#24506b,#152e40 75%);font-family:Fredoka,system-ui,sans-serif;font-weight:700;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#skyjoView.active{display:block!important}
+#skyjoView.active ~ .bottom-nav{display:none!important}
+#skyjoView *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#skyjoView b{font-weight:700}
+#skyjoView button{font-family:inherit;font-weight:700;margin:0}
+#skScene{position:absolute;left:0;top:0;transform-origin:0 0}
+#skScene>*{position:absolute}
+#skManche{font-size:14px;line-height:16px;height:16px;font-weight:600;color:rgba(255,255,255,.65)}
+#skyjoView .oc-titre b{line-height:28px}
+
+/* cartes */
+#skJeu{left:0;top:0;width:100%;height:100%;z-index:0;isolation:isolate}
+#skJeu .oc-c i{inset:0;border:7px solid #ffd21f;border-radius:7px;background:none;opacity:0;transition:none}
+#skJeu .clic i{opacity:1}
+.sk-vide{border:3px dashed rgba(255,255,255,.17);border-radius:7px}
+.sk-anneau{border-radius:7px;box-shadow:0 0 0 6px #ffd21f;opacity:0;z-index:3;transition:opacity .15s;pointer-events:none}
+.choix .sk-anneau,.jeter .sk-anneau.def{opacity:1}
+
+/* joueurs */
+.sk-j{position:absolute;display:flex;align-items:center;gap:5px;transform:translateX(-50%);pointer-events:none}
+.sk-j .oc-av{flex:none}
+.sk-j .oc-nom{max-width:170px}
+.sk-pts{min-width:38px;height:24px;padding:0 9px;border-radius:12px;background:rgba(255,255,255,.15);font-size:15px;line-height:24px;text-align:center}
+.sk-j.duo{flex-direction:column;gap:3px;width:110px}.sk-j.duo .oc-nom{max-width:108px;padding:0 10px}.sk-j.duo .oc-nom b{font-size:15px}
+.sk-j.tri .oc-av{transform:scale(.6);margin:-11px -10px}.sk-j.tri .oc-nom{max-width:98px;padding:0 9px;height:24px}.sk-j.tri .oc-nom b{font-size:14px;line-height:24px}.sk-j.tri .sk-pts{min-width:30px;padding:0 7px;font-size:14px}
+#skyjoView .sk-j.duo .oc-bulle{left:38px;top:-34px}#skyjoView .sk-j.tri .oc-bulle{width:100px;height:100px;top:20px}
+
+#skSmile{right:14px;background:rgba(255,255,255,.14);color:#fff}
+#skArrive{display:none;left:307px;width:82px;top:92px;text-align:center;pointer-events:none}
+#skArrive span{position:relative;display:block;width:46px;height:46px;margin:0 auto 2px}#skArrive img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid #fff}
+#skArrive i{position:absolute;right:-2px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#1fd65f;border:3px solid #152e40}
+#skArrive b{display:block;font-size:14px;line-height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#skArrive.vue::after{content:'regarde';display:block;font-size:13px;line-height:15px;font-weight:500;opacity:.75}
+#skVue{display:none;left:0;right:0;text-align:center;font-size:17px;line-height:24px;color:rgba(255,255,255,.7);pointer-events:none}
+#skAnnonce{left:0;right:0;text-align:center;font-size:50px;line-height:66px;color:#fff;-webkit-text-stroke:9px #12283a;paint-order:stroke fill;pointer-events:none;opacity:0;white-space:nowrap}
+#skFx{left:0;top:0;width:0;height:0;pointer-events:none}#skFx i{position:absolute;left:0;top:0}
+#skReac{display:none;left:14px;right:14px;height:166px;border-radius:24px;background:#1d4058;padding:13px 14px;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px 14px}
+#skReac button{width:65px;height:65px;border:0;background:none;padding:0}#skReac img{width:65px;height:65px;display:block}#skReac button:active{transform:scale(.9)}
+
+/* écran d'attente */
+#skSalon{display:none;left:0;right:0;top:0;bottom:0}
+#skSalon>*{position:absolute}
+#skSalon .oc-deco{left:0;width:393px;height:420px;transform-origin:50% 0;pointer-events:none}
+#skSalon .oc-deco img{transform-origin:50% 50%}
+#skSalon .accueil{left:0;top:0;width:393px;height:420px}#skSalon .logo{left:31px;top:206px;width:330px;height:150px}
+#skLancer,#skInviter{left:84px;width:225px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:48px;border-radius:24px;font-size:17px}
+
+/* fenêtres */
+#skyjoView .oc-voile{background:rgba(6,16,25,.78)}#skyjoView .oc-boite{background:#1d4058}
+#skyjoView .oc-scores div{width:88px}.oc-scores small{display:block;font-size:13px;line-height:17px;font-weight:500;opacity:.7;min-height:17px}
+
+/* iPhone : la zone de l'heure est peinte par le fond de <html>, même couleur que le bord de la table */
+html[data-yam-tab][data-yam-skyjo][data-yam-skyjo]{background:#152e40!important;transition:none!important;min-height:var(--ouv-vh,100vh)!important}
+html[data-yam-tab][data-yam-skyjo][data-yam-skyjo] body{background:#152e40!important;transition:none!important}

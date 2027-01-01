@@ -718,27 +718,6 @@ document.addEventListener('DOMContentLoaded', function(){
   // — NE PAS les rebinder ici par querySelectorAll(.snake-btn) car le bouton centre (.snake-btn-center)
   // décale les index et provoque des directions erronées (bas → game over, droite → bas).
 
-  // ── Skyjo ──
-  _on('skyjoBackBtn',       'click', function(){ window.closeSkyjoGame && window.closeSkyjoGame(); });
-  _on('skyjoAbandonBtn',    'click', function(){ window.skyjoAbandon && window.skyjoAbandon(); });
-  _on('skyjoLeaveWaitBtn',  'click', function(){ window.skyjoLeaveWait && window.skyjoLeaveWait(); });
-  _on('skyjoDiscardBtn',    'click', function(){ window.skyjoDiscardHeld && window.skyjoDiscardHeld(); });
-  _on('skyjoDeckCard',      'click', function(){ window.skyjoDrawFromDeck && window.skyjoDrawFromDeck(); });
-  _on('skyjoDiscardCard',   'click', function(){ window.skyjoDrawFromDiscard && window.skyjoDrawFromDiscard(); });
-  _on('sjReactBtn',         'click', function(e){ window.skyjoToggleReactionPicker && window.skyjoToggleReactionPicker(e); });
-  _on('skyjoNextRoundBtn',  'click', function(){ window.skyjoNextRound && window.skyjoNextRound(); });
-  _on('skyjoNewGameBtn',    'click', function(){ window.skyjoNewGame && window.skyjoNewGame(); });
-  _on('skyjoCloseBtn2',     'click', function(){ window.closeSkyjoGame && window.closeSkyjoGame(); });
-  _on('skyjoAuthGirl', 'click', function(){ window.skyjoAuthSelect && window.skyjoAuthSelect('girl'); });
-  _on('skyjoAuthBoy',  'click', function(){ window.skyjoAuthSelect && window.skyjoAuthSelect('boy'); });
-  _on('skyjoAuthCloseLink', 'click', function(){ window.skyjoAuthClose && window.skyjoAuthClose(); });
-  (function(){
-    var reacts = document.querySelectorAll('.sj-react-option');
-    reacts.forEach(function(btn, idx){
-      (function(n, b){ b.addEventListener('click', function(){ window.skyjoSendReaction && window.skyjoSendReaction(n); }); })(idx+1, btn);
-    });
-  })();
-
   // ── Bêtises ──
   _on('prankMenuBackBtn',   'click', function(){ window.closePrankMenu && window.closePrankMenu(); });
   _on('themeTogglePranks',  'click', function(){ window.applyThemeToggle && window.applyThemeToggle(); });

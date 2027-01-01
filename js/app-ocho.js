@@ -185,7 +185,8 @@
     if(s.phase==='salon'){if(a&&a.phase!=='salon'||!a)nettoyer();return 0;}
     $('ocSalon').style.display='none';document.querySelector('#ochoView .oc-titre b').style.visibility='';joueurs(s);
     var nv=!a||!a.ev||a.partie!==s.partie||a.phase==='salon',e=s.ev;
-    if(!nv&&a.ev.id===e.id&&a.ev.k===e.k&&a.ev.p===e.p&&a.ev.c===e.c){vu=s;return 0;}      // réaction, présence : rien à bouger
+    if(!nv&&a.ev.id===e.id&&a.ev.k===e.k&&a.ev.p===e.p&&a.ev.c===e.c&&a.ev.u===e.u){vu=s;return 0;}      // réaction, présence : rien à bouger
+    if(e.k==='donne'&&!nv&&a.ev.id===e.id){vu=s;placerTout();return 0;}      // les deux ont lancé au même instant : l'autre jeu a été gardé
     if(e.k==='donne'){if(nv)nettoyer();return donne(s);}
     if(nv||e.id!==a.ev.id+1){vu=s;placerTout();return 0;}
     vu=s;sel=null;
@@ -354,7 +355,7 @@
     if(m.e==='entre'){if(S&&S.vue){clearTimeout(vueT);vueT=setTimeout(finVue,15000);soloAutre=0;entree=true;message('Tu entres dans la partie',[]);}return;}
     if(m.e==='fin'&&S&&S.vue){finVue();return;}
     if(m.e==='fin'&&reprise){seulFinalement();return;}
-    if(m.e==='ici'){if(solo||sans)dire(monEtat());if(soloAutre){soloAutre=invite=0;autreSans=false;salon2();}}
+    if(m.e==='ici'){if(mp&&!S)mp.activerLobby();if(solo||sans)dire(monEtat());if(soloAutre){soloAutre=invite=0;autreSans=false;salon2();}}
     else if(m.e==='solo'||m.e==='sans'){if(solo)return;var su=ailleurs()&&!autreSans;soloAutre=Date.now();autreSans=m.e==='sans';if(!su&&!autreSans)dire(monEtat());if(!autreSans)enLigne=false;salon2();setTimeout(salon2,22100);}
     else if(m.e==='fin'){soloAutre=invite=0;autreSans=false;salon2();if(appele){appele=false;$('ocMsg').style.display='none';}}
     else if(m.e==='non'){invite=2;salon2();setTimeout(function(){if(invite===2){invite=0;salon2();}},30000);}
