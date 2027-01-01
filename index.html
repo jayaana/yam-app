@@ -108,7 +108,9 @@
 <link rel="stylesheet" href="css/cuisine-piece.css">
 <link rel="stylesheet" href="css/da-jeux.css">
 <link rel="stylesheet" href="css/ocho.css">
+<link rel="stylesheet" href="css/reactions.css">
 <link rel="stylesheet" href="css/skyjo.css">
+<link rel="stylesheet" href="css/duel.css">
 <link rel="stylesheet" href="css/da-musique.css">
 <link rel="stylesheet" href="css/da-messages.css">
 <link rel="stylesheet" href="css/da-parametres.css">
@@ -507,6 +509,7 @@ body.dm-chat-active .bottom-nav {
 #puzzleView.active ~ .bottom-nav,
 #snakeView.active ~ .bottom-nav,
 #skyjoView.active ~ .bottom-nav,
+#duelView.active ~ .bottom-nav,
 #ochoView.active ~ .bottom-nav,
 #prankMenu.active ~ .bottom-nav {
   display: none !important;
@@ -4352,6 +4355,9 @@ svg.yi{display:block;width:100%;height:100%;fill:none;stroke:var(--yi-ol);stroke
 <!-- ════ VUE SKYJO (remplie par app-skyjo.js) ════ -->
 <div id="skyjoView"></div>
 
+<!-- ════ VUE MEMORY, DUEL (remplie par app-duel.js) ════ -->
+<div id="duelView"></div>
+
 <div id="prankOverlay">
   <div class="prank-emoji">🤡👉</div>
   <div class="prank-text">Je t'ai prank c'est pas ça haha<br>bon je suis gentil je te donne un indice</div>
@@ -4727,8 +4733,11 @@ svg.yi{display:block;width:100%;height:100%;fill:none;stroke:var(--yi-ol);stroke
 <script src="js/app-multiplayer.js"></script>
 <script src="js/app-books.js"></script>
 <script src="js/app-cowatch.js"></script>
+<script src="js/app-reactions.js"></script>
 <script src="js/app-skyjo-regles.js"></script>
 <script src="js/app-skyjo.js"></script>
+<script src="js/app-duel-regles.js"></script>
+<script src="js/app-duel.js"></script>
 <script src="js/app-ocho-regles.js"></script>
 <script src="js/app-ocho.js"></script>
 <script src="js/app-pranks.js"></script>

@@ -595,7 +595,7 @@ document.addEventListener('DOMContentLoaded', function(){
     // Accès rapide depuis l'onglet jeux (jx-rows avec id connus)
     var map = {
       'openSkyjoLock': function(){ window.openSkyjoLock && window.openSkyjoLock(); },
-      'openMemoryGame': function(){ window.openMemoryGame && window.openMemoryGame(); },
+      'openMemoryGame': function(){ window.openDuel && window.openDuel(); },
       'openPenduGame': function(){ window.openPenduGame && window.openPenduGame(); },
       'openCowatchModal': function(){ window.openCowatchModal && window.openCowatchModal(); },
       'openWheelModal': function(){ window.openWheelModal && window.openWheelModal(); },
@@ -616,7 +616,7 @@ document.addEventListener('DOMContentLoaded', function(){
     else if(txt.indexOf('Skyjo') !== -1 || row.querySelector('#skyjoCard'))
       row.addEventListener('click', function(){ window.openSkyjoLock && window.openSkyjoLock(); });
     else if(txt.indexOf('Memory') !== -1)
-      row.addEventListener('click', function(){ window.openMemoryGame && window.openMemoryGame(); });
+      row.addEventListener('click', function(){ window.openDuel && window.openDuel(); });
     else if(txt.indexOf('Pendu') !== -1)
       row.addEventListener('click', function(){ window.openPenduGame && window.openPenduGame(); });
     else if(txt.indexOf('Regarder') !== -1 || txt.indexOf('Watch') !== -1 || txt.indexOf('Co-watch') !== -1)
@@ -658,7 +658,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
   // ── Jeux — vues ──
   _on('gamesBackBtn',  'click', function(){ window.closeGames && window.closeGames(); });
-  _on('gvMemoryCard',  'click', function(){ window.openMemoryGame && window.openMemoryGame(); });
+  _on('gvMemoryCard',  'click', function(){ window.openDuel && window.openDuel(); });
   _on('gvPenduCard',   'click', function(){ window.openPenduGame && window.openPenduGame(); });
   _on('gvPuzzleCard',  'click', function(){ window.openPuzzleGame && window.openPuzzleGame(); });
   _on('gvSnakeCard',   'click', function(){ window.openSnakeGame && window.openSnakeGame(); });

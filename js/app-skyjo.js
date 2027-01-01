@@ -6,7 +6,7 @@
 (function(){
   'use strict';
   var R=window.SkyjoRegles,IMG='assets/ocho/',CARTES='assets/skyjo/',W=393,DUREE=25000,VIT=.8;   // VIT : durée des animations de cartes (plus petit = plus rapide)
-  var REAC=['rire','sourire','cool','bisou','calme','triste','diable'],TOUTES=['#2f55ff','#1fb0ff','#18c271','#ffc21a','#ff3b3b'];
+  var TOUTES=['#2f55ff','#1fb0ff','#18c271','#ffc21a','#ff3b3b'];
   var mp=null,moi=null,autre=null,S=null,vu=null,enLigne=false,patateVoulue=false;
   var H=793,ech=1,G=null,file=[],occupe=false,cartes={},tap=null,tourVu=null,minuT=null,ouvert=false;
   var photos={},boiteFin='',reacVu=0,reacA=0,robotT=null,robotTid=0,horsT=0,themeAvant=null,sans=false,soloAutre=0,autreSans=false,invite=0,appele=false,canal=null,battement=null;
@@ -29,7 +29,7 @@
     var v=$('skyjoView');
     v.innerHTML='<div id="skScene"><div id="skLueur"></div><div id="skJeu"></div><div id="skJoueurs"></div><button id="skSmile" class="oc-rond" aria-label="Réagir">'+ICO.visage+'</button>'+
       '<div id="skVue">Tu entres à la prochaine manche</div><div id="skArrive"><span><img alt=""><i></i></span><b></b></div><div id="skAnnonce"></div><div id="skFx"></div>'+
-      '<div id="skReac">'+REAC.map(function(r){return '<button data-r="'+r+'" aria-label="'+r+'"><img alt="" loading="lazy" src="'+IMG+'r-'+r+'.webp"></button>';}).join('')+'</div>'+
+      '<div id="skReac" class="oc-reac">'+window.YamReactions.boutons()+'</div>'+
       '<div id="skSalon"><div class="oc-deco"></div><div class="oc-sieges"></div><button id="skInviter" class="oc-btn bleu"></button><button id="skLancer" class="oc-btn"></button></div>'+
       '<div class="oc-tete"><button id="skRetour" class="oc-rond" aria-label="Retour">'+ICO.retour+'</button><div class="oc-titre"><b>Skyjo</b><div id="skManche"></div></div><button id="skAbandon" class="oc-rond" aria-label="Abandonner">'+ICO.drapeau+'</button></div>'+
       '<div id="skFin" class="oc-voile"><div class="oc-boite"></div></div><div id="skMsg" class="oc-voile"><div class="oc-boite"></div></div></div>';
@@ -58,7 +58,7 @@
     var l=v.clientWidth,q=v.getBoundingClientRect(),h=(navigator.standalone===true?Math.min(v.clientHeight,Math.max(screen.width,screen.height)-Math.max(0,q.top)):v.clientHeight)-ht-bas;if(!l||!h)return;
     var avant=H;ech=Math.min(l/W,h/660);H=h/ech;G=null;
     sc.style.width=W+'px';sc.style.height=H+'px';sc.style.transform='translate('+(l-W*ech)/2+'px,'+ht+'px)'+(Math.abs(ech-1)<.004?'':' scale('+ech+')');
-    $('skSmile').style.top=(H-57)+'px';$('skVue').style.top=(H-230)+'px';$('skReac').style.top=(H-236)+'px';
+    $('skSmile').style.top=(H-57)+'px';$('skVue').style.top=(H-230)+'px';$('skReac').style.top=(H-258)+'px';
     var d=$('skSalon');var ec=Math.min(1,H/793),dc=d.querySelector('.oc-deco').style;dc.top=(H*.5-350*ec)+'px';dc.transform='scale('+ec+')';d.querySelector('.oc-sieges').style.top=H*.56+'px';$('skInviter').style.top=Math.min(H-96,H*.78)+'px';if(d.style.display==='block')salon();
     if(vu&&vu.mains&&H!==avant){joueurs(vu);tourVu=null;placerTout();temps(vu);}
   }
@@ -214,14 +214,8 @@
     b.style.cssText='width:'+t+'px;height:'+t+'px;border-radius:'+(i%2?'50%':'3px')+';background:'+cols[i%cols.length];$('skFx').appendChild(b);
     b.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate('+(x+Math.cos(a)*q)+'px,'+(y+Math.sin(a)*q)+'px) rotate(160deg)',offset:.6,easing:'ease-in'},{transform:'translate('+(x+Math.cos(a)*q*1.1)+'px,'+(y+Math.sin(a)*q+40)+'px) scale(0) rotate(300deg)'}],{duration:620+Math.random()*260,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=function(){b.remove();};})(i);}
   function secouer(e,f){if(e)e.animate([0,-1,1,-.7,.6,-.3,0].map(function(v){return{translate:v*f+'px 0'};}),{duration:360});}
-  // L'image est décodée avant de bouger, et chaque étape a les mêmes transformations : pas d'à-coup
-  function bulle(p,r){
-    var e=$('skJ-'+p);if(!e||REAC.indexOf(r)<0)return;var o=e.querySelector('.oc-bulle');if(o)o.remove();
-    var b=nouveau('div','oc-bulle','<img alt="" src="'+IMG+'r-'+r+'.webp">'),m=b.firstChild;b.style.opacity=0;e.querySelector('.oc-av').appendChild(b);
-    function k(s,a,t,o,z){return{transform:'scale('+s+') rotate('+a+'deg)',offset:t,opacity:o,easing:z||'ease-in-out'};}
-    function va(){if(!b.isConnected)return;b.animate([k(.2,-14,0,0,'cubic-bezier(.2,.8,.3,1)'),k(1.14,5,.11,1),k(1,0,.2,1),k(1,-7,.34,1),k(1,7,.5,1),k(1,-4,.64,1),k(1,0,.76,1),k(1,0,.9,1,'ease-in'),k(.5,0,1,0)],{duration:2400}).onfinish=function(){b.remove();};}
-    (m.decode?m.decode():Promise.resolve()).then(va,va);
-  }
+  function grille(p){if(!S||!S.ordre||S.ordre.indexOf(p)<0)return null;var a=place(S,p,0),b=place(S,p,11);return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}   // centre de ses cartes : sa réaction s'y pose
+  function bulle(p,r){var e=$('skJ-'+p);if(e)window.YamReactions.jouer(e.querySelector('.oc-av'),r,grille(p));}
 
   // ── Passer d'un état à l'autre, dans l'ordre, sans en sauter ──
   function recevoir(s){
@@ -441,7 +435,7 @@
   }
 
   // ── Ouverture, fermeture ──────────────────────────────
-  function charger(){[].forEach.call($('skReac').querySelectorAll('img'),function(m){m.loading='eager';if(m.decode)m.decode().catch(function(){});});for(var v=-2;v<=12;v++){var n=String(v).replace('-','m');new Image().src=CARTES+'g'+n+'.webp';new Image().src=CARTES+'p'+n+'.webp';}new Image().src=fichier('dos');}
+  function charger(){window.YamReactions.charger($('skReac'));for(var v=-2;v<=12;v++){var n=String(v).replace('-','m');new Image().src=CARTES+'g'+n+'.webp';new Image().src=CARTES+'p'+n+'.webp';}new Image().src=fichier('dos');}
   function mesPhotos(){
     var u=typeof yamGetUser==='function'?yamGetUser():null;if(!u||!u.couple_id||photos.ok)return;photos.ok=1;
     fetch(SB_URL+'/rest/v1/profiles?couple_id=eq.'+u.couple_id+'&select=id,role',{headers:sb2Headers()}).then(function(r){return r.ok?r.json():[];}).then(function(l){

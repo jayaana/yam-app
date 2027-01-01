@@ -214,8 +214,8 @@ var LIEUX={
  page:function(){apres(320,function(){clic('homeDiaryCard')})},maison:function(){apres(60,function(){clic('homeMaisonBtn')})},
  betise:function(){apres(320,function(){window.openPrankMenu()})},events:function(){apres(320,function(){window.openEventsModal()})},
  jeux:function(){onglet('jeux')},
- jeu:function(c){onglet('jeux');apres(450,function(){if(c.sujet===1)window.openSkyjoLock();else if(c.sujet===2)window.openOcho();else window.openMemoryGame()})},
- memory:function(){onglet('jeux');apres(450,function(){window.openMemoryGame()})},
+ jeu:function(c){onglet('jeux');apres(450,function(){if(c.sujet===1)window.openSkyjoLock();else if(c.sujet===2)window.openOcho();else if(c.sujet>2)window.openMemoryGame();else window.openDuel()})},
+ memory:function(){onglet('jeux');apres(450,function(){window.openMemoryGame()})},   // Hanabi, The Mind : ancien écran tant qu'ils ne sont pas refaits
  quiz:function(){onglet('jeux');apres(450,function(){window.openQuiz()})},
  video:function(){onglet('jeux');apres(450,function(){window.openCowatchModal()})},
  souvenirs:function(){nous('souvenirsSection')},activites:function(){nous('activitesSection')},histoire:function(){nous('timelineSection')},livres:function(){nous('Books')}};

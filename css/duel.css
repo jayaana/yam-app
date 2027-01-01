@@ -1,0 +1,78 @@
+/* Memory (Duel) : ce qui change par rapport à Ocho (classes communes oc- dans ocho.css). Aucun flou ni filtre, aucune boucle : tout bouge par transform. */
+#duelView{display:none;position:fixed;inset:0;z-index:200;overflow:hidden;background:#ffd5cd url(../assets/duel/fond.webp) 0 0/100% 100%;font-family:Fredoka,system-ui,sans-serif;font-weight:700;color:#4b1f2c;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#duelView.active{display:block!important}
+#duelView.active ~ .bottom-nav{display:none!important}
+#duelView *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#duelView b{font-weight:700}
+#duelView button{font-family:inherit;font-weight:700;margin:0}
+#duScene{position:absolute;left:0;top:0;transform-origin:0 0}
+#duScene>*{position:absolute}
+#duelView .oc-rond{color:#4b1f2c}
+#duelView .oc-titre b{line-height:28px}
+#duManche{display:flex;gap:5px;justify-content:center;margin-top:5px;height:7px}
+#duManche i{width:20px;height:7px;border-radius:4px;background:rgba(75,31,44,.18)}#duManche .on{background:#ee4a63}
+
+/* cartes */
+#duJeu,#duJoueurs{left:0;top:0;width:100%;height:100%;isolation:isolate}#duJoueurs{pointer-events:none}
+.du-c{position:absolute;left:0;top:0;width:82px;height:94px;margin:-47px 0 0 -41px}
+.du-c>div,.du-c img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.du-c::before{content:'';position:absolute;inset:4px 0 -4px;border-radius:14px;background:#cf868b}
+.du-c>div{transition:translate .18s ease-out}
+.attend .du-c>div{translate:0 2px}
+.du-c.prise::before{opacity:0}
+.cible .du-c>div{translate:0 -5px}#duJeu .haut>div{translate:0 -13px;scale:1.05}
+
+/* joueurs */
+.du-j{position:absolute;height:56px;display:flex;align-items:center;gap:6px}
+#duelView .oc-av{flex:none}#duelView .actif .oc-an{background:rgba(75,31,44,.13)}
+.du-j .oc-nom{background:rgba(255,255,255,.62);max-width:104px;padding:0 11px;transition:background .2s}
+#duelView .actif .oc-nom{background:#ee4a63;color:#fff}#duelView .gel .oc-nom{background:#1f8bff;color:#fff}
+.du-j.duo .oc-nom{max-width:140px}
+.du-sc{position:relative;min-width:30px;text-align:center;font-size:25px;line-height:30px}.du-sc span{display:block}
+.du-sc em{position:absolute;left:1px;top:-17px;height:22px;border-radius:11px;padding:0 7px;background:#ffc93c;color:#5a2a10;font-size:14px;line-height:22px;font-style:normal;opacity:0;z-index:2}.du-sc em.on{opacity:1}
+.du-pouv{display:flex;gap:4px;margin-left:3px;pointer-events:auto}.du-pouv>*{display:block;border:0;background:none;padding:0;width:38px;height:44px;position:relative;transition:translate .15s}.du-pouv img{width:100%;height:100%;display:block}
+.du-pouv button::before{content:'';position:absolute;inset:-7px -2px}.du-pouv .on{translate:0 -9px}
+.du-j.duo .du-pouv>*{width:30px;height:34px}
+/* à trois : les pouvoirs des adversaires passent sous leur nom */
+.du-j.tri{display:grid;grid-template-columns:46px auto auto;align-content:center;justify-content:start;gap:3px 4px;width:182px}
+.du-j.tri .oc-av{grid-row:1/span 2;transform:scale(.8);margin:0 -5px;align-self:center}.du-j.tri .oc-nom{max-width:78px;padding:0 9px;height:24px;gap:4px}.du-j.tri .oc-nom b{font-size:13px;line-height:24px}
+.du-j.tri .du-sc{font-size:20px;line-height:24px;min-width:24px}.du-j.tri .du-sc em{height:19px;line-height:19px;font-size:13px;padding:0 6px;left:calc(100% + 1px);top:2px}
+.du-j.tri .du-pouv{grid-column:2/4;gap:4px;margin:0}.du-j.tri .du-pouv:empty{display:none}.du-j.tri .du-pouv>*{width:22px;height:25px}
+#duelView .oc-bulle{left:38px;top:-4px;z-index:5}#duelView .moi .oc-bulle{top:-58px}
+
+#duSmile{right:12px;color:#4b1f2c}
+#duArrive{display:none;right:10px;top:62px;width:72px;text-align:center;pointer-events:none}
+#duArrive span{position:relative;display:block;width:40px;height:40px;margin:0 auto}#duArrive img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #fff}
+#duArrive i{position:absolute;right:-2px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#1fd65f;border:2.5px solid #fff}
+#duArrive b{display:block;font-size:13px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#duArrive.vue b{display:none}#duArrive.vue::after{content:'regarde';display:block;font-size:13px;line-height:16px}
+#duVue{display:none;left:0;right:0;text-align:center;font-size:17px;line-height:24px;pointer-events:none}
+#duFx{left:0;top:0;width:0;height:0;pointer-events:none}#duFx i{position:absolute;left:0;top:0}
+#duReac{display:none;left:10px;right:10px;height:188px;border-radius:24px;background:#fff;box-shadow:0 5px 0 #e59a9c;padding:8px;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 6px}
+#duReac button{width:83px;height:79px;border:0;background:none;padding:0}#duReac button:active{transform:scale(.9)}
+
+/* écran d'attente */
+#duSalon{display:none;left:0;right:0;top:0;bottom:0}
+#duSalon>*{position:absolute}
+#duSalon .oc-deco{left:0;width:393px;height:420px;transform-origin:50% 0;pointer-events:none}
+#duSalon .accueil{left:0;top:0;width:393px;height:420px}#duSalon .logo{left:16px;top:216px;width:360px;height:130px}#duSalon .oc-deco img{transform-origin:50% 50%}
+#duelView .oc-siege{color:#4b1f2c}#duelView .oc-siege small{color:rgba(75,31,44,.72)}
+#duelView .oc-siege.absent span{background:rgba(255,255,255,.5)}
+#duelView .oc-siege.vide span{border-color:rgba(75,31,44,.35)}#duelView .oc-siege.vide svg{stroke:#4b1f2c}
+#duChoix{left:28px;right:28px;display:flex;gap:13px}
+#duChoix button{position:relative;flex:1;height:94px;border:0;border-radius:20px;background:rgba(255,255,255,.55);color:#4b1f2c;padding:0}
+#duChoix .oui{background:#fff;box-shadow:0 0 0 3.5px #ee4a63,0 6px 0 3px rgba(190,60,85,.28)}
+#duChoix span{display:flex;justify-content:center;height:50px;margin-top:3px}#duChoix b{display:block;font-size:16px;line-height:22px}
+#duChoix img{height:46px;width:auto;margin:0 -3px}#duChoix .oui img{transform:rotate(-8deg)}#duChoix .oui img+img{transform:rotate(8deg) translateY(2px)}
+#duChoix .non img{height:38px;margin:5px 2px 0;opacity:.6}#duChoix .non b{opacity:.65}
+#duChoix em{position:absolute;right:-5px;top:-9px;height:21px;padding:0 9px;border-radius:11px;background:#4b1f2c;color:#fff;font-size:11.5px;line-height:21px;font-weight:600;font-style:normal}
+#duLancer,#duInviter{left:84px;width:225px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:48px;border-radius:24px;font-size:17px}
+#duelView .oc-btn{border:0;background:#ee4a63}#duelView .oc-btn.bleu{background:#1f8bff}#duelView .oc-btn.sobre{background:rgba(75,31,44,.1);color:#4b1f2c}
+#duelView .oc-btn[disabled]{background:rgba(75,31,44,.1);color:rgba(75,31,44,.62)}
+
+/* fenêtres */
+#duelView .oc-voile{background:rgba(75,31,44,.5);inset:-120px -40px}#duelView .oc-boite{background:#fff}
+#duelView .oc-scores div{width:88px}#duelView .oc-scores img{border-color:rgba(75,31,44,.12)}#duelView .oc-scores .g img{border-color:#ffc93c}
+
+/* iPhone : la zone de l'heure est peinte par le fond de <html>, même couleur que le haut de la table ; en bas, celle du bas de la table */
+html[data-yam-tab][data-yam-duel][data-yam-duel]{background:#ffefe1 linear-gradient(#ffefe1 50%,#fea1a7 50%) no-repeat!important;transition:none!important;min-height:var(--ouv-vh,100vh)!important}
+html[data-yam-tab][data-yam-duel][data-yam-duel] body{background:none!important;transition:none!important}

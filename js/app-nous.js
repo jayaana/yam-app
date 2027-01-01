@@ -5227,6 +5227,7 @@ window.nousLoad = function(){
       quiz_done      : 'Quiz terminé 🔥',
       petit_mot      : 'Petit mot écrit 🔥',
       skyjo_together : 'Partie Skyjo ensemble 🔥',
+      memory_together: 'Partie Memory ensemble 🔥',
       mood_change    : 'Humeur mise à jour 🔥',
       histoire_new   : "Nouvelle page d'histoire 🔥",
       elle_lui_update: 'Section Elle/Lui mise à jour 🔥',

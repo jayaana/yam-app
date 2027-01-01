@@ -43,8 +43,7 @@
 .oc-nom b{font-size:16px;line-height:27px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .actif .oc-nom{background:#1f8bff}
 .oc-dot{width:9px;height:9px;border-radius:50%;background:#1fd65f;flex:none}.off .oc-dot{background:#8b979e}
-.oc-bulle{position:absolute;will-change:transform,opacity;left:50px;top:-26px;width:74px;height:74px;pointer-events:none}
-.oc-bulle img{width:100%;height:100%}
+.oc-bulle{left:40px;top:-50px}
 .moi .oc-bulle{top:-50px}
 
 #ocOcho{display:none;right:14px;width:150px;height:60px;border:4px solid #fff;border-radius:30px;padding:0;overflow:hidden;font-size:27px;line-height:52px;color:#fff}
@@ -62,8 +61,8 @@
 #ocArrive.vue b::after{content:' regarde'}#ocArrive b{display:block;font-size:13px;line-height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ocAnnonce{left:0;right:0;text-align:center;font-size:58px;line-height:70px;color:#fff;-webkit-text-stroke:9px #1b262c;paint-order:stroke fill;pointer-events:none;opacity:0;white-space:nowrap}
 #ocFx{left:0;top:0;width:0;height:0;pointer-events:none}#ocFx i{position:absolute;left:0;top:0}
-#ocReac{display:none;left:14px;right:14px;height:166px;border-radius:24px;background:#26343c;padding:13px 14px;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px 14px}
-#ocReac button{width:65px;height:65px;border:0;background:none;padding:0}#ocReac img{width:65px;height:65px;display:block}#ocReac button:active{transform:scale(.9)}
+#ocReac{display:none;left:10px;right:10px;height:188px;border-radius:24px;background:#26343c;padding:8px;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 6px}
+#ocReac button{width:83px;height:79px;border:0;background:none;padding:0}#ocReac button:active{transform:scale(.9)}
 
 /* écran d'attente */
 #ocSalon{background:url(../assets/ocho/pattes.webp) 50% 0/120px;display:none;left:0;right:0;top:0;bottom:0}

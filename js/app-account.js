@@ -3693,7 +3693,7 @@ window.yamToggleAccountModal = function() {
 // MutationObserver sur les subviews — maintient subview-active en sync avec la réalité
 // ← manquait dans la migration du BLOC 9
 (function() {
-  var SUBVIEW_IDS = ['gamesView','quizView','memoryView','penduView','puzzleView','snakeView','skyjoView','ochoView','prankMenu'];
+  var SUBVIEW_IDS = ['gamesView','quizView','memoryView','penduView','puzzleView','snakeView','skyjoView','duelView','ochoView','prankMenu'];
   function updateSubviewState() {
     var anyActive = SUBVIEW_IDS.some(function(id) {
       var el = document.getElementById(id);
@@ -3730,7 +3730,7 @@ window.yamToggleAccountModal = function() {
         window.closePrankMenu = function() {
           _origClose.apply(this, arguments);
           setTimeout(function() {
-            var SUBVIEW_IDS = ['gamesView','quizView','memoryView','penduView','puzzleView','snakeView','skyjoView','ochoView','prankMenu'];
+            var SUBVIEW_IDS = ['gamesView','quizView','memoryView','penduView','puzzleView','snakeView','skyjoView','duelView','ochoView','prankMenu'];
             var anyActive = SUBVIEW_IDS.some(function(id) {
               var el = document.getElementById(id);
               return el && (el.classList.contains('active') || el.classList.contains('show') || el.style.display === 'flex' || el.style.display === 'block');

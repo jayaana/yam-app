@@ -40,7 +40,7 @@
 .sk-pts{min-width:38px;height:24px;padding:0 9px;border-radius:12px;background:rgba(255,255,255,.15);font-size:15px;line-height:24px;text-align:center}
 .sk-j.duo{flex-direction:column;gap:3px;width:110px}.sk-j.duo .oc-nom{max-width:108px;padding:0 10px}.sk-j.duo .oc-nom b{font-size:15px}
 .sk-j.tri .oc-av{transform:scale(.6);margin:-11px -10px}.sk-j.tri .oc-nom{max-width:98px;padding:0 9px;height:24px}.sk-j.tri .oc-nom b{font-size:14px;line-height:24px}.sk-j.tri .sk-pts{min-width:30px;padding:0 7px;font-size:14px}
-#skyjoView .sk-j.duo .oc-bulle{left:38px;top:-34px}#skyjoView .sk-j.tri .oc-bulle{width:100px;height:100px;top:20px}
+#skJoueurs .sk-j:has(.oc-bulle){z-index:6}
 
 #skSmile{right:14px;background:rgba(255,255,255,.14);color:#fff}
 #skArrive{display:none;left:307px;width:82px;top:92px;text-align:center;pointer-events:none}
@@ -50,8 +50,8 @@
 #skVue{display:none;left:0;right:0;text-align:center;font-size:17px;line-height:24px;color:rgba(255,255,255,.7);pointer-events:none}
 #skAnnonce{left:0;right:0;text-align:center;font-size:50px;line-height:66px;color:#fff;-webkit-text-stroke:9px #12283a;paint-order:stroke fill;pointer-events:none;opacity:0;white-space:nowrap}
 #skFx{left:0;top:0;width:0;height:0;pointer-events:none}#skFx i{position:absolute;left:0;top:0}
-#skReac{display:none;left:14px;right:14px;height:166px;border-radius:24px;background:#1d4058;padding:13px 14px;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px 14px}
-#skReac button{width:65px;height:65px;border:0;background:none;padding:0}#skReac img{width:65px;height:65px;display:block}#skReac button:active{transform:scale(.9)}
+#skReac{display:none;left:10px;right:10px;height:188px;border-radius:24px;background:#1d4058;padding:8px;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 6px}
+#skReac button{width:83px;height:79px;border:0;background:none;padding:0}#skReac button:active{transform:scale(.9)}
 
 /* écran d'attente */
 #skSalon{display:none;left:0;right:0;top:0;bottom:0}

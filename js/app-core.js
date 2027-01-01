@@ -680,7 +680,7 @@ function applyThemeToggle() {
   document.documentElement.classList.toggle('light', goWarm);
   document.documentElement.setAttribute('data-theme', goWarm ? 'warm' : 'dark');
   var themeMeta = document.getElementById('themeColorMeta');
-  var _ochoActive = ['ochoView','skyjoView'].some(function(i){ var e = document.getElementById(i); return e && e.classList.contains('active'); });
+  var _ochoActive = ['ochoView','skyjoView','duelView'].some(function(i){ var e = document.getElementById(i); return e && e.classList.contains('active'); });
   if (themeMeta && !_ochoActive) themeMeta.setAttribute('content', goWarm ? '#e2d9cf' : '#121212');
   localStorage.setItem('jayana_theme', goWarm ? 'light' : 'dark');
   var t1 = document.getElementById('themeToggle');
@@ -1300,7 +1300,7 @@ window.yamPushNotify = async function(opts) {
 // Variables globales partagées (compat avec les autres modules)
 // ═════════════════════════════════════════════════════════════════
 
-var _subviewIds = ['gamesView','memoryView','penduView','puzzleView','snakeView','skyjoView','ochoView','quizView','hiddenPage','prankMenu','bookView'];
+var _subviewIds = ['gamesView','memoryView','penduView','puzzleView','snakeView','skyjoView','duelView','ochoView','quizView','hiddenPage','prankMenu','bookView'];
 
 function updateFloatingThemeBtn() {
   var open = _subviewIds.some(function(id) {

@@ -70,8 +70,16 @@ var PIECE = [['fenetre', 84, 318], ['horloge', 196, 288], ['lampe', 310, 294], [
 function vue(n, st) { return '<img loading="lazy" src="assets/nouveautes/' + n + '.webp" alt="" style="left:0;width:100%;height:auto;' + (st || 'bottom:0') + '">'; }
 /* cartes d'Ocho en ligne sur la table sombre : w = largeur d'une carte, e = écart */
 function skyjo(l, w, e) { return ocho(l, w, e).replace(/assets\/ocho/g, 'assets/skyjo').replace('#1b2830', '#1f4459'); }
+function memo(l, w, e) { return ocho(l, w, e).replace(/assets\/ocho/g, 'assets/duel').replace('#1b2830', '#ffc9c6'); }
 function ocho(l, w, e) { return '<div class="pan" style="background:#1b2830">' + l.map(function (n, i) { return '<img loading="lazy" src="assets/ocho/' + n + '.webp" alt="" style="left:calc(50% + ' + (i - (l.length - 1) / 2) * e + 'px);top:50%;width:' + w + 'px;transform:translate(-50%,-50%)' + (n === 'patate' ? ';border-radius:50%' : '') + '">'; }).join('') + '</div>'; }
 var MAJ = [
+  { m: 'Janvier', d: '1er janvier', t: 'Le nouveau Memory', r: 'Des chaînes, des pouvoirs, la patate, et de nouvelles réactions dans trois jeux.',
+    img: memo(['k1', 'k6', 'k6', 'k8'], 82, 88), mini: memo(['k6', 'k8'], 46, 50), porte: memo(['k1', 'k6', 'k6', 'k8'], 76, 82),
+    intro: 'Memory est entièrement refait, en trois manches, à deux ou à trois.',
+    blocs: [['Enchaîner les paires', 'Chaque paire trouvée à la suite rapporte plus que la précédente.', haute(130, '', memo(['k4', 'k4'], 92, 84))],
+      ['Les pouvoirs', 'Regarder, échanger ou geler des cartes.', haute(130, '', memo(['k12', 'k13', 'k14'], 84, 96))],
+      ['Huit nouvelles réactions', 'Dans Ocho, Skyjo et Memory.', haute(130, '', ocho(['rire', 'bisou', 'dort', 'rage'], 84, 84).replace(/assets\/ocho/g, 'assets/reactions'))]],
+    plus: ['Jouer seul contre la patate', 'Rejoindre la partie en cours à la manche suivante'] },
   { m: 'Janvier', d: '1er janvier', t: 'Le nouveau Skyjo', r: 'De nouvelles cartes, des réactions et la patate en troisième joueur.',
     img: skyjo(['gm2', 'g3', 'g7', 'g12'], 82, 88), mini: skyjo(['g3', 'g12'], 46, 50), porte: skyjo(['gm2', 'g3', 'g7', 'g12'], 76, 82),
     intro: 'Skyjo est entièrement refait, plus fluide et plus rapide à rejoindre.',
@@ -84,7 +92,7 @@ var MAJ = [
     intro: 'Ocho est entièrement refait, plus fluide et plus rapide à rejoindre.',
     blocs: [
       ['Jouer avec la patate', 'Dans la salle d\'attente, touchez le + pour l\'inviter. Elle annonce sa dernière carte et vous contre si vous oubliez la vôtre.', haute(170, '', ocho(['patate'], 110, 0))],
-      ['Les réactions', 'Le bouton visage envoie une réaction pendant la partie.', haute(110, '', ocho(['r-rire', 'r-cool', 'r-bisou', 'r-diable', 'r-triste'], 52, 62))]],
+      ['Les réactions', 'Le bouton visage envoie une réaction pendant la partie.', haute(110, '', ocho(['rire', 'cool', 'bisou', 'rage', 'pleure'], 62, 66).replace(/assets\/ocho/g, 'assets/reactions'))]],
     plus: ['La partie commence quand vous touchez Jouer', 'Jouer seul contre la patate, et se faire inviter par l\'autre en pleine partie', 'Votre main est rangée par couleur', 'À trois, l\'échange laisse choisir avec qui'],
     fix: ['Deux gestes faits en même temps ne s\'effacent plus', 'Les scores ne sont plus inversés', 'L\'échange garde la couleur en cours', 'Chacun peut lancer la manche suivante'] },
   { m: 'Décembre', d: '30 décembre', g: 1, t: 'La boutique et les quêtes', r: 'Une boutique, des quêtes à deux, de nouveaux meubles et la tenue de chef.',
