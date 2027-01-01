@@ -2,7 +2,7 @@
 // Cache les assets statiques pour un chargement rapide
 // Ne met PAS en cache les requêtes Supabase (données toujours fraîches)
 
-var CACHE_NAME = 'yam-v809';
+var CACHE_NAME = 'yam-v810';
 
 // Patate 3D (assets/patate3d/), photos du menu Tenue (assets/tenue/) et bibliotheque 3D (js/vendor/) : cache durable, telechargees UNE fois. Fichier modifie = nouveau nom.
 // A l'activation, les anciens modeles (absents de PATATE) et l'ancienne patate en images en sont retires.
@@ -67,6 +67,7 @@ var STATIC_ASSETS = [
   '/yam-app/assets/ocho/club-block.webp',
   '/yam-app/assets/ocho/club-p1.webp',
   '/yam-app/assets/ocho/club-p2.webp',
+  '/yam-app/assets/ocho/club-rev.webp',
   '/yam-app/assets/ocho/club-swap.webp',
   '/yam-app/assets/ocho/diamond-10.webp',
   '/yam-app/assets/ocho/diamond-2.webp',
@@ -81,6 +82,7 @@ var STATIC_ASSETS = [
   '/yam-app/assets/ocho/diamond-block.webp',
   '/yam-app/assets/ocho/diamond-p1.webp',
   '/yam-app/assets/ocho/diamond-p2.webp',
+  '/yam-app/assets/ocho/diamond-rev.webp',
   '/yam-app/assets/ocho/diamond-swap.webp',
   '/yam-app/assets/ocho/dos.webp',
   '/yam-app/assets/ocho/heart-10.webp',
@@ -96,6 +98,7 @@ var STATIC_ASSETS = [
   '/yam-app/assets/ocho/heart-block.webp',
   '/yam-app/assets/ocho/heart-p1.webp',
   '/yam-app/assets/ocho/heart-p2.webp',
+  '/yam-app/assets/ocho/heart-rev.webp',
   '/yam-app/assets/ocho/heart-swap.webp',
   '/yam-app/assets/ocho/jeton-club.webp',
   '/yam-app/assets/ocho/jeton-diamond.webp',
@@ -122,6 +125,7 @@ var STATIC_ASSETS = [
   '/yam-app/assets/ocho/spade-block.webp',
   '/yam-app/assets/ocho/spade-p1.webp',
   '/yam-app/assets/ocho/spade-p2.webp',
+  '/yam-app/assets/ocho/spade-rev.webp',
   '/yam-app/assets/ocho/spade-swap.webp',
   '/yam-app/assets/ocho/swap-swap.webp',
   '/yam-app/assets/ocho/pattes.webp',

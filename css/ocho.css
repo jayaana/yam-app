@@ -53,6 +53,13 @@
 #ocOcho.contre{background:#33424b}#ocOcho.attend{border-color:rgba(255,255,255,.45);color:rgba(255,255,255,.75)}#ocOcho.attend i{opacity:.55}
 #ocPasser{display:none;left:14px}
 #ocSmile{right:14px;background:rgba(255,255,255,.14);color:#fff}
+#ocArrive{display:none;left:10px;width:84px;text-align:center;pointer-events:none}
+#ocArrive span{position:relative;display:block;width:46px;height:46px;margin:0 auto 4px}#ocArrive img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid #fff}
+#ocArrive i{position:absolute;right:-2px;bottom:-1px;width:15px;height:15px;border-radius:50%;background:#1fd65f;border:3px solid #172127}
+#ocSens{display:none;left:36px;width:320px;height:228px;fill:none;stroke:#fff;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;opacity:.17;pointer-events:none}
+#ocVue{display:none;left:0;right:0;text-align:center;font-size:17px;line-height:24px;color:rgba(255,255,255,.7);pointer-events:none}
+.oc-boite p{margin:6px 0 0;font-size:15px;line-height:20px;font-weight:500;opacity:.7}.oc-duo:empty{display:none}
+#ocArrive.vue b::after{content:' regarde'}#ocArrive b{display:block;font-size:13px;line-height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ocAnnonce{left:0;right:0;text-align:center;font-size:58px;line-height:70px;color:#fff;-webkit-text-stroke:9px #1b262c;paint-order:stroke fill;pointer-events:none;opacity:0;white-space:nowrap}
 #ocFx{left:0;top:0;width:0;height:0;pointer-events:none}#ocFx i{position:absolute;left:0;top:0}
 #ocReac{display:none;left:14px;right:14px;height:166px;border-radius:24px;background:#26343c;padding:13px 14px;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px 14px}

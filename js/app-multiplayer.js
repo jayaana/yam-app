@@ -59,6 +59,7 @@
     var _rtChannel     = null;  // channel Realtime game state
     var _oppGoneTimer  = null;
     var OPP_GRACE_MS   = 20000;
+    var _signes = window._mpSignes = window._mpSignes || {}; // dernier signe de vie envoyé, par table
     var _presenceActive = false; // verrou : bloque upsertPresence après stopAll/leave
 
     var _waitingForReconnect = false;
@@ -130,7 +131,7 @@
       if(!_presenceActive) return; // stopAll/leave a désactivé la présence
       if(!_me) return;
       if(document.hidden) return;
-      _lastPresenceSent = Date.now();
+      _lastPresenceSent = _signes[PRESENCE_TABLE] = Date.now();
       var coupleId = _getCoupleId();
       if(!coupleId) return;
       var _presUid = yamGetUser ? yamGetUser().id : null;
@@ -145,18 +146,23 @@
 
     function deletePresence(){
       if(!_me) return;
-      var coupleId = _getCoupleId();
+      var coupleId = _getCoupleId(), me = _me, t0 = Date.now();
       if(!coupleId) return;
-      // 1) Patch updated_at dans le passé (-60s) : ainsi même si le DELETE race-conditionne
-      //    avec un dernier heartbeat, fetchState() voit un timestamp trop vieux → isOnline=false immédiat
-      var staleTime = new Date(Date.now() - 60000).toISOString();
-      fetch(SB_URL+'/rest/v1/'+PRESENCE_TABLE+'?couple_id=eq.'+coupleId+'&role=eq.'+_me, {
-        method:'PATCH', headers:sb2Headers({'Prefer':'return=minimal'}),
-        body: JSON.stringify({last_seen: staleTime})
-      }).catch(function(){});
-      // 2) Puis DELETE pour nettoyer la ligne
-      fetch(SB_URL+'/rest/v1/'+PRESENCE_TABLE+'?couple_id=eq.'+coupleId+'&role=eq.'+_me, {
-        method:'DELETE', headers:sb2Headers(), keepalive:true
+      _effacerPresence(coupleId, me);
+      // Un signe de vie déjà parti peut arriver après l'effacement : second passage, sauf si on est revenu entre-temps
+      setTimeout(function(){ if((_signes[PRESENCE_TABLE]||0) <= t0) _effacerPresence(coupleId, me); }, 2500);
+    }
+    function _effacerPresence(coupleId, me){
+      // 1) last_seen loin dans le passé : l'autre téléphone est prévenu par cet UPDATE (le DELETE filtré ne lui arrive pas)
+      var url = SB_URL+'/rest/v1/'+PRESENCE_TABLE+'?couple_id=eq.'+coupleId+'&role=eq.'+me;
+      fetch(url, {
+        method:'PATCH', headers:sb2Headers({'Prefer':'return=minimal'}), keepalive:true,
+        body: JSON.stringify({last_seen: new Date(Date.now() - 600000).toISOString()})
+      }).catch(function(){}).then(function(){
+        // 2) Puis DELETE, seulement si la ligne est toujours périmée (on a pu revenir)
+        return fetch(url+'&last_seen=lt.'+encodeURIComponent(new Date(Date.now() - 300000).toISOString()), {
+          method:'DELETE', headers:sb2Headers(), keepalive:true
+        });
       }).catch(function(){});
     }
 
@@ -197,7 +203,7 @@
 
       Promise.all([
         fetch(SB_URL+'/rest/v1/'+GAME_TABLE+'?couple_id=eq.'+coupleId+'&status=eq.playing&order=created_at.desc&limit=1&select=id,status,state,created_by,updated_at', {headers:sb2Headers()}).then(function(r){return r.json();}),
-        fetch(SB_URL+'/rest/v1/'+PRESENCE_TABLE+'?couple_id=eq.'+coupleId+'&select=role', {headers:sb2Headers()}).then(function(r){return r.json();})
+        fetch(SB_URL+'/rest/v1/'+PRESENCE_TABLE+'?couple_id=eq.'+coupleId+'&last_seen=gt.'+encodeURIComponent(new Date(Date.now() - 580000).toISOString())+'&select=role', {headers:sb2Headers()}).then(function(r){return r.json();})
       ])
       .then(function(results){
         var rows     = results[0];

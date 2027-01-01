@@ -493,6 +493,7 @@
 
     var _rtChannels  = [];   /* canaux Realtime ouverts */
     var _pollTimer   = null; /* fallback poll si RT indispo */
+    var _recheck     = null; /* revérification tant qu'un jeu est signalé */
     var _activeChip  = null; /* chip actuellement marqué */
     var _activeEntry = null; /* entry LOBBY_TABLES active */
 
@@ -591,6 +592,9 @@
         pending--;
         if (pending !== 0) return;
         if (best) _activate(best.entry); else _deactivate();
+        /* Tant que « Viens ! » est affiché, on revérifie : l'autre a pu partir sans que rien ne nous l'annonce */
+        clearTimeout(_recheck);
+        if (best) _recheck = setTimeout(_checkLobbies, 10000);
       }
 
       LOBBY_TABLES.forEach(function (entry) {
@@ -693,6 +697,8 @@
     if (typeof getProfile === 'function' && getProfile()) {
       setTimeout(_init, 800);
     }
+
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && _activeEntry) _checkLobbies(); });
 
     /* Expose pour debug console */
     window._jxLobbyPresence = { check: _checkLobbies, init: _init };
