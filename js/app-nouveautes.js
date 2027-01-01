@@ -68,7 +68,17 @@ var PIECE2 = [['fenC', 84, 318], ['horC', 196, 288], ['boules', 310, 296], ['eta
 var PIECE = [['fenetre', 84, 318], ['horloge', 196, 288], ['lampe', 310, 294], ['etagere', 83, 372], ['tapis', 196, 600], ['plan', 83, 497], ['miel', 55, 418], ['table', 310, 497]];
 /* vue(image, style) : grande image d'une pièce ou de la façade, toute la largeur (faites depuis la vraie appli) */
 function vue(n, st) { return '<img loading="lazy" src="assets/nouveautes/' + n + '.webp" alt="" style="left:0;width:100%;height:auto;' + (st || 'bottom:0') + '">'; }
+/* cartes d'Ocho en ligne sur la table sombre : w = largeur d'une carte, e = écart */
+function ocho(l, w, e) { return '<div class="pan" style="background:#1b2830">' + l.map(function (n, i) { return '<img loading="lazy" src="assets/ocho/' + n + '.webp" alt="" style="left:calc(50% + ' + (i - (l.length - 1) / 2) * e + 'px);top:50%;width:' + w + 'px;transform:translate(-50%,-50%)' + (n === 'patate' ? ';border-radius:50%' : '') + '">'; }).join('') + '</div>'; }
 var MAJ = [
+  { m: 'Janvier', d: '1er janvier', t: 'Le nouvel Ocho', r: 'De nouvelles cartes, des réactions et la patate en troisième joueur.',
+    img: ocho(['heart-block', 'diamond-p1', 'club-p2', 'spade-7'], 82, 88), mini: ocho(['heart-block', 'club-p2'], 46, 50), porte: ocho(['heart-block', 'diamond-p1', 'club-p2', 'spade-7'], 76, 82),
+    intro: 'Ocho est entièrement refait, plus fluide et plus rapide à rejoindre.',
+    blocs: [
+      ['Jouer avec la patate', 'Dans la salle d\'attente, touchez le + pour l\'inviter. Elle annonce sa dernière carte et vous contre si vous oubliez la vôtre.', haute(170, '', ocho(['patate'], 110, 0))],
+      ['Les réactions', 'Le bouton visage envoie une réaction pendant la partie.', haute(110, '', ocho(['r-rire', 'r-cool', 'r-bisou', 'r-diable', 'r-triste'], 52, 62))]],
+    plus: ['La partie commence quand vous touchez Jouer', 'Votre main est rangée par couleur', 'À trois, l\'échange laisse choisir avec qui'],
+    fix: ['Deux gestes faits en même temps ne s\'effacent plus', 'Les scores ne sont plus inversés', 'L\'échange garde la couleur en cours', 'Chacun peut lancer la manche suivante'] },
   { m: 'Décembre', d: '30 décembre', g: 1, t: 'La boutique et les quêtes', r: 'Une boutique, des quêtes à deux, de nouveaux meubles et la tenue de chef.',
     img: pan('rose', vue('tete-boutique', 'top:0;height:100%;object-fit:cover')), mini: pan('rose', vue('tete-boutique-mini', 'top:0;height:100%;object-fit:cover')), porte: pan('rose', vue('tete-boutique-porte', 'top:0;height:100%;object-fit:cover')),
     intro: 'Gagnez des pièces à deux avec les quêtes, puis dépensez-les à la boutique.',

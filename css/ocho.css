@@ -1,0 +1,86 @@
+/* Ocho : table de jeu, écran d'attente, réactions. Préfixe oc-. Aucun flou ni filtre : tout bouge par transform. */
+#ochoView{display:none;position:fixed;inset:0;z-index:200;overflow:hidden;background:#1c272e radial-gradient(circle at 50% 46%,#2a3a43,#141d23 75%);font-family:Fredoka,system-ui,sans-serif;font-weight:700;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#ochoView.active{display:block!important}
+#ochoView.active ~ .bottom-nav{display:none!important}
+#ochoView *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#ochoView b{font-weight:700}
+#ochoView button{font-family:inherit;font-weight:700;margin:0}
+#ocScene{position:absolute;left:0;top:0;transform-origin:0 0}
+#ocScene>*{position:absolute}
+.oc-tete{left:0;right:0;top:12px;height:46px;display:flex;justify-content:space-between;align-items:center;padding:0 14px}
+.oc-rond{width:46px;height:46px;border-radius:50%;border:0;background:#fff;padding:0;display:grid;place-items:center;color:#2f3150}
+.oc-rond svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.oc-rond:active,.oc-btn:active{transform:scale(.94)}
+.oc-titre{text-align:center}.oc-titre b{display:block;font-size:29px;line-height:30px}
+.oc-manches{display:flex;gap:5px;justify-content:center;margin-top:5px;height:8px}
+.oc-manches i{width:20px;height:8px;border-radius:4px;background:rgba(255,255,255,.3)}
+.oc-manches .girl{background:#ff5a70}.oc-manches .boy{background:#2b86ff}.oc-manches .patate{background:#ffb35c}
+.oc-btn{height:50px;padding:0 24px;border:3px solid #fff;border-radius:25px;color:#fff;font-size:19px;background:linear-gradient(#ff5c48,#ea2d31)}
+.oc-btn.bleu{background:linear-gradient(#3aa5ff,#126ce6)}.oc-btn.sobre{background:none;border-color:rgba(255,255,255,.35)}
+.oc-btn[disabled]{background:none;border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.55)}
+
+/* cartes */
+#ocJeu{left:0;top:0;width:100%;height:100%;z-index:0;isolation:isolate}
+.oc-c{position:absolute;left:0;top:0;width:100px;height:134px;margin:-67px 0 0 -50px}
+.oc-c div,.oc-c img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.oc-c i{position:absolute;inset:8px;border-radius:6.5px;background:#070c10;opacity:0;transition:opacity .2s;pointer-events:none}
+.oc-c.non i{opacity:.72}
+.oc-pioche::after{content:'';position:absolute;inset:3px 3px 5px;border:5px solid #3aa5ff;border-radius:12px;opacity:0;transition:opacity .2s}
+.piocher .oc-pioche::after{opacity:1}
+
+/* joueurs */
+.oc-j{width:180px;margin-left:-90px;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+.oc-av{position:relative;width:56px;height:56px}
+.oc-av>img{position:absolute;inset:5px;width:46px;height:46px;border-radius:50%;object-fit:cover;background:#fff}
+.off .oc-av>img{filter:grayscale(1);opacity:.7}
+.oc-an{position:absolute;inset:0;border-radius:50%;overflow:hidden}.actif .oc-an{background:rgba(255,255,255,.18)}
+.oc-h{position:absolute;top:0;width:28.2px;height:56px;overflow:hidden;opacity:0}.actif .oc-h{opacity:1}
+.oc-h.d{left:27.8px}.oc-h.g{left:0}.oc-h i{position:absolute;top:0;width:56px;height:56px;--k:#00c281}
+.oc-h.d i{left:-27.8px;background:linear-gradient(90deg,transparent 49.7%,var(--k) 49.7%)}.oc-h.g i{left:0;background:linear-gradient(90deg,var(--k) 50.3%,transparent 50.3%)}
+.bas .oc-h i{--k:#ffb000}.fin .oc-h i{--k:#ff3b30}
+.oc-sec{position:absolute;right:-9px;top:-3px;width:27px;height:27px;border-radius:50%;background:#ff3b30;border:2.5px solid #fff;font-size:15px;line-height:22px;text-align:center;opacity:0}.fin .oc-sec{opacity:1}
+.oc-nom{height:27px;border-radius:14px;padding:0 13px;display:flex;align-items:center;gap:6px;max-width:180px}
+.oc-nom b{font-size:16px;line-height:27px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actif .oc-nom{background:#1f8bff}
+.oc-dot{width:9px;height:9px;border-radius:50%;background:#1fd65f;flex:none}.off .oc-dot{background:#8b979e}
+.oc-bulle{position:absolute;left:50px;top:-26px;width:74px;height:74px;pointer-events:none}
+.oc-bulle img{width:100%;height:100%}
+.moi .oc-bulle{top:-50px}
+
+#ocOcho{display:none;right:14px}#ocPasser{display:none;left:14px}
+#ocSmile{right:14px;background:rgba(255,255,255,.14);color:#fff}
+#ocAnnonce{left:0;right:0;text-align:center;font-size:58px;line-height:70px;color:#fff;-webkit-text-stroke:9px #1b262c;paint-order:stroke fill;pointer-events:none;opacity:0;white-space:nowrap}
+#ocFx{left:0;top:0;width:0;height:0;pointer-events:none}#ocFx i{position:absolute;left:0;top:0}
+#ocReac{display:none;left:14px;right:14px;height:166px;border-radius:24px;background:#26343c;padding:13px 14px;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px 14px}
+#ocReac button{width:65px;height:65px;border:0;background:none;padding:0}#ocReac img{width:65px;height:65px;display:block}#ocReac button:active{transform:scale(.9)}
+
+/* écran d'attente */
+#ocSalon{display:none;left:0;right:0;top:0;bottom:0}
+#ocSalon>*{position:absolute}
+.oc-deco{left:50%;width:0}.oc-deco img{position:absolute;width:130px;height:174px;left:-65px;top:0;transform-origin:50% 130%}
+.oc-sieges{left:0;right:0;display:flex;justify-content:center;gap:12px}
+.oc-siege{width:112px;border:0;background:none;color:#fff;padding:0;text-align:center}
+.oc-siege span{position:relative;display:block;width:88px;height:88px;margin:0 auto 8px;border-radius:50%;background:#fff;padding:5px}
+.oc-siege img{width:78px;height:78px;border-radius:50%;object-fit:cover;display:block}
+.oc-siege.absent span{background:rgba(255,255,255,.25)}.oc-siege.absent img{filter:grayscale(1);opacity:.55}
+.oc-siege b{display:block;font-size:17px;line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc-siege small{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;line-height:18px;font-weight:500;color:rgba(255,255,255,.65)}
+.oc-siege small i{width:8px;height:8px;border-radius:50%;background:#1fd65f}.oc-siege.absent small i{background:#8b979e}
+.oc-siege.vide span{background:none;border:3px dashed rgba(255,255,255,.35);display:grid;place-items:center}.oc-siege.vide svg{width:34px;height:34px;stroke:#fff;stroke-width:2.6;stroke-linecap:round;fill:none}
+.oc-siege em{position:absolute;right:-2px;top:-2px;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center}.oc-siege em svg{width:14px;height:14px;stroke:#2f3150;stroke-width:3.4;stroke-linecap:round;fill:none}
+#ocLancer{left:66px;width:261px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:58px;border-radius:29px;font-size:21px}
+
+/* fenêtres : choix, fin de manche, messages */
+.oc-voile{display:none;inset:0;background:rgba(7,12,16,.8);place-items:center}
+#ocRoue{position:relative;width:236px;height:236px}#ocRoue img{position:absolute;width:104px;height:104px}
+#ocCible{display:flex;gap:26px}#ocCible button{border:0;background:none;color:#fff;font-size:18px;padding:0;width:112px}#ocCible img{width:96px;height:96px;border-radius:50%;border:4px solid #fff;object-fit:cover;display:block;margin:0 auto 8px}
+.oc-boite{width:316px;border-radius:28px;background:#26343c;padding:26px 20px 22px;text-align:center}
+.oc-boite>b{display:block;font-size:23px;line-height:29px}
+.oc-scores{display:flex;justify-content:center;gap:16px;margin:20px 0 22px}.oc-scores div{width:80px;font-size:15px}
+.oc-scores img{width:66px;height:66px;border-radius:50%;object-fit:cover;border:4px solid rgba(255,255,255,.25);display:block;margin:0 auto 4px}.oc-scores .g img{border-color:#ffd012}
+.oc-scores b{display:block;font-size:34px;line-height:38px}.oc-scores span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.oc-boite .oc-btn{width:100%;margin-top:10px}.oc-duo{display:flex;gap:10px;margin-top:12px}.oc-duo .oc-btn{padding:0}
+
+/* rien ne s'anime derrière la table */
+body.oc-plein .oc-cache{display:none!important}
+@media (prefers-reduced-motion:reduce){.oc-c i{transition:none}}

@@ -51,6 +51,7 @@
     var _launched      = false;
     var _saving        = false;  // verrou pendant PATCH
     var _pendingState  = null;   // dernier state en attente si PATCH en cours
+    var _actes         = [];     // actions en attente (act)
 
     var _presTimer     = null;
     var _lobbyTimer    = null;
@@ -84,6 +85,7 @@
       _launched  = false;
       _saving    = false;
       _pendingState = null;
+      _actes = [];
       _bothAbsentHandled = false;
       _lastPresenceSent  = 0;
       _absenceStart      = 0;
@@ -210,7 +212,7 @@
         }
 
         if(Array.isArray(rows) && rows[0]){
-          if(presenceEmpty || isStale){
+          if(presenceEmpty || isStale || (rows[0].state && rows[0].state.abandoned===true)){
             // Partie fantôme → supprimer
             fetch(SB_URL+'/rest/v1/'+GAME_TABLE+'?id=eq.'+rows[0].id, {
               method:'DELETE', headers:sb2Headers()
@@ -218,6 +220,7 @@
           } else {
             // Partie valide → rejoindre directement
             _gameId   = rows[0].id;
+            _gameState = rows[0].state;
             _launched = true;
             startPresence();
             if(cfg.onMatchFound) cfg.onMatchFound(rows[0]);
@@ -252,7 +255,7 @@
     // ─── Lobby Poll ───────────────────────────────────
     function startLobbyPoll(){
       lobbyTick();
-      _lobbyTimer = setInterval(lobbyTick, 2500);
+      _lobbyTimer = setInterval(lobbyTick, cfg.lobbyInterval || 2500);
     }
 
     function lobbyTick(){
@@ -327,10 +330,12 @@
             return;
           }
         }
-        if(!game) createNewGame();
+        // Avec lobbyInterval, un seul des deux crée en priorité : jamais deux parties à la fois
+        if(!game && (!cfg.lobbyInterval || _me==='girl' || ++_toursSansPartie>3)) createNewGame();
       }).catch(function(){});
     }
 
+    var _toursSansPartie = 0;
     function createNewGame(){
       if(_launched||_gameId) return;
       var coupleId = _getCoupleId();
@@ -352,6 +357,7 @@
       if(_launched) return;
       _launched = true;
       _gameId   = gameRow.id;
+      _gameState = gameRow.state;
       if(_lobbyTimer){ clearInterval(_lobbyTimer); _lobbyTimer = null; }
       if(_pollTimer)  { clearInterval(_pollTimer);  _pollTimer  = null; }
       if(!_presTimer){ upsertPresence(); _presTimer = setInterval(upsertPresence, 4000); }
@@ -502,6 +508,7 @@
         // ── Partie introuvable ────────────────────────────
         if(!Array.isArray(rows)||!rows[0]){
           if(_waitingForReconnect) return;
+          if(cfg.onGone && Array.isArray(rows) && _launched) cfg.onGone();
           return;
         }
 
@@ -515,7 +522,11 @@
         }
 
         // ── Notifier le jeu ───────────────────────────────
-        if(rows[0] && rows[0].state) _gameState = rows[0].state;
+        if(rows[0] && rows[0].state){
+          // Lecture partie avant ma dernière écriture : trop vieille, ignorée
+          if(_gameState && _gameState.seq && rows[0].state.seq < _gameState.seq) return;
+          _gameState = rows[0].state;
+        }
         if(cfg.onStateUpdate) cfg.onStateUpdate(rows[0]);
       }).catch(function(){});
     }
@@ -571,34 +582,93 @@
       });
     }
 
+    // ─── act : action sûre ────────────────────────────
+    // fn(copie de l'état) renvoie le nouvel état, ou null si l'action n'est plus possible.
+    // L'écriture n'est acceptée que si personne n'a écrit entre-temps (state.seq) ;
+    // sinon on relit et on rejoue fn sur l'état à jour : aucun coup n'est jamais effacé.
+    // Réservé aux jeux dont l'état porte un numéro « seq ».
+    function act(fn, cb){
+      if(!_gameId) return;
+      if(_saving){ _actes.push([fn,cb]); return; }
+      _essai(fn, cb, 0);
+    }
+    function _acteSuivant(){
+      _saving = false;
+      var a = _actes.shift();
+      if(a) _essai(a[0], a[1], 0);
+    }
+    function _essai(fn, cb, n){
+      var gid = _gameId, base = _gameState;
+      var ns = base ? fn(JSON.parse(JSON.stringify(base))) : null;
+      if(!ns){ _acteSuivant(); return; }
+      ns.seq = (base.seq||0)+1;
+      ns.sig = _me+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      _gameState = ns; _saving = true;
+      if(cfg.onStateUpdate) cfg.onStateUpdate({id:gid, state:ns});
+      function relire(){
+        return fetch(SB_URL+'/rest/v1/'+GAME_TABLE+'?id=eq.'+gid+'&select=id,status,state', {headers:sb2Headers()})
+        .then(function(r){ if(!r.ok) throw new Error('lecture '+r.status); return r.json(); })
+        .then(function(rows){
+          if(gid!==_gameId) return;
+          if(!rows[0]){ _saving=false; _actes=[]; if(cfg.onGone) cfg.onGone(); return; }
+          var st = rows[0].state;
+          if(st.sig===ns.sig){ fini(); return; }          // l'écriture était bien passée
+          _gameState = st;
+          if(cfg.onStateUpdate) cfg.onStateUpdate(rows[0]);
+          if(st.abandoned){ _saving=false; _actes=[]; fetchState(); return; }
+          if(n>=6){ _acteSuivant(); return; }
+          _saving = false; _essai(fn, cb, n+1);
+        });
+      }
+      function fini(){ if(cb) cb(ns); _acteSuivant(); }
+      function rate(){
+        if(gid!==_gameId) return;
+        setTimeout(function(){ if(gid===_gameId) relire().catch(rate); }, 1200);
+      }
+      fetch(SB_URL+'/rest/v1/'+GAME_TABLE+'?id=eq.'+gid+'&state-%3E%3Eseq=eq.'+(base.seq||0), {
+        method:'PATCH',
+        headers: sb2Headers({'Prefer':'return=representation'}),
+        body: JSON.stringify({state:ns})
+      })
+      .then(function(r){ if(!r.ok) throw new Error('ecriture '+r.status); return r.json(); })
+      .then(function(rows){
+        if(gid!==_gameId) return;
+        if(rows[0]){ fini(); return; }
+        return relire();
+      })
+      .catch(rate);
+    }
+
     // ─── Abandon volontaire ───────────────────────────
     function abandon(onConfirm){
       showChoice(
         '🏳️', 'Abandonner ?', 'La partie sera supprimée, l\'autre joueur en sera informé.',
         'Annuler', null,
-        'Confirmer', function(){
-          stopAll(); stopReconnectWait(); _waitingForReconnect = false;
-          deletePresence();
-          if(_gameId){
-            var gid = _gameId;
-            // Écrire abandoned:true dans le state JSON — status n'accepte que waiting/playing
-            // Le Realtime notifie l'adversaire instantanément via l'UPDATE
-            var abandonedState = Object.assign({}, _gameState||{}, {abandoned:true, abandonedBy:_me});
-            fetch(SB_URL+'/rest/v1/'+GAME_TABLE+'?id=eq.'+gid, {
-              method:'PATCH',
-              headers: sb2Headers({'Prefer':'return=minimal'}),
-              body: JSON.stringify({state: abandonedState})
-            }).catch(function(){});
-            // Supprimer après 5s — l'adversaire reçoit le Realtime bien avant
-            setTimeout(function(){
-              fetch(SB_URL+'/rest/v1/'+GAME_TABLE+'?id=eq.'+gid, {method:'DELETE', headers:sb2Headers()}).catch(function(){});
-            }, 5000);
-          }
-          resetState();
-          if(onConfirm) onConfirm();
-          else _doLeave();
-        }
+        'Confirmer', function(){ abandonNow(onConfirm); }
       );
+    }
+    function abandonNow(onConfirm){
+      stopAll(); stopReconnectWait(); _waitingForReconnect = false;
+      deletePresence();
+      if(_gameId){
+        var gid = _gameId;
+        // Écrire abandoned:true dans le state JSON — status n'accepte que waiting/playing
+        // Le Realtime notifie l'adversaire instantanément via l'UPDATE
+        var abandonedState = Object.assign({}, _gameState||{}, {abandoned:true, abandonedBy:_me});
+        if(abandonedState.seq) abandonedState.seq++;   // fait échouer un coup joué au même instant (act)
+        fetch(SB_URL+'/rest/v1/'+GAME_TABLE+'?id=eq.'+gid, {
+          method:'PATCH',
+          headers: sb2Headers({'Prefer':'return=minimal'}),
+          body: JSON.stringify({state: abandonedState})
+        }).catch(function(){});
+        // Supprimer après 5s — l'adversaire reçoit le Realtime bien avant
+        setTimeout(function(){
+          fetch(SB_URL+'/rest/v1/'+GAME_TABLE+'?id=eq.'+gid, {method:'DELETE', headers:sb2Headers()}).catch(function(){});
+        }, 5000);
+      }
+      resetState();
+      if(onConfirm) onConfirm();
+      else _doLeave();
     }
 
     // ─── Quitter proprement ───────────────────────────
@@ -770,6 +840,8 @@
       enter:          enter,
       enterLobby:     enterLobby,
       saveState:      saveState,
+      act:            act,
+      abandonNow:     abandonNow,
       startPoll:      startPoll,
       stopAll:        stopAll,
       stopPoll:       stopPoll,
