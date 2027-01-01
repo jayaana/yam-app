@@ -1,5 +1,5 @@
 /* Ocho : table de jeu, écran d'attente, réactions. Préfixe oc-. Aucun flou ni filtre : tout bouge par transform. */
-#ochoView{display:none;position:fixed;inset:0;z-index:200;overflow:hidden;background:#1c272e radial-gradient(circle at 50% 46%,#2a3a43,#141d23 75%);font-family:Fredoka,system-ui,sans-serif;font-weight:700;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#ochoView{display:none;position:fixed;inset:0;z-index:200;overflow:hidden;background:linear-gradient(#172127,rgba(23,33,39,0) 150px,rgba(23,33,39,0) calc(100% - 110px),#172127),#172127 radial-gradient(circle at 50% 46%,#2a3a43,#141d23 75%);font-family:Fredoka,system-ui,sans-serif;font-weight:700;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #ochoView.active{display:block!important}
 #ochoView.active ~ .bottom-nav{display:none!important}
 #ochoView *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -81,6 +81,8 @@
 .oc-scores b{display:block;font-size:34px;line-height:38px}.oc-scores span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .oc-boite .oc-btn{width:100%;margin-top:10px}.oc-duo{display:flex;gap:10px;margin-top:12px}.oc-duo .oc-btn{padding:0}
 
+/* iPhone : la zone de l'heure est peinte par le fond de <html>, même couleur que le bord de la table */
+html[data-yam-tab][data-yam-ocho][data-yam-ocho]{background:#172127!important;transition:none!important}
 /* rien ne s'anime derrière la table */
 body.oc-plein .oc-cache{display:none!important}
 @media (prefers-reduced-motion:reduce){.oc-c i{transition:none}}

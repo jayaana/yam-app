@@ -82,28 +82,26 @@
     var chip = el.closest ? el.closest('.jx-chip') : el;
     if (!chip || !chip.dataset || !chip.dataset.game) return;
     var card = _el(_TILE_CARD[chip.dataset.game]);
-    if (card) { window._jxTileLaunch = true; card.click(); }
+    if (card) card.click();
   }
-  /* Un jeu lancé depuis une tuile prend la place de l'onglet Jeux (comme l'ancienne liste des jeux) et, au « Retour », l'onglet revient (au lieu de la liste des jeux). Tous les jeux passent par _yamSlide. */
+  /* L'ancienne liste des jeux (gamesView) ne s'affiche plus jamais : elle ne garde que ses cartes, cliquées par les tuiles.
+     Tout jeu, d'où qu'il soit lancé (tuile, quête, badge), part de l'onglet Jeux et y revient. Tous les jeux passent par _yamSlide. */
   (function () {
     var orig = window._yamSlide;
     if (typeof orig !== 'function') return;
     window._yamSlide = function (incoming, outgoing, dir) {
-      if (window._jxTileLaunch) {
-        var tab = document.getElementById('yamJeuxTab');
-        if (dir === 'forward' && outgoing && outgoing.id === 'gamesView') {
-          outgoing = tab;
-          document.body.classList.add('subview-active');
-        } else if (dir === 'backward' && incoming && incoming.id === 'gamesView') {
-          incoming = tab;
-          window._jxTileLaunch = false;
-          document.body.classList.remove('subview-active');
-        } else if (dir === 'forward' && incoming && incoming.id === 'gamesView') {
-          window._jxTileLaunch = false;
-        }
+      var tab = document.getElementById('yamJeuxTab');
+      if (dir === 'forward' && outgoing && outgoing.id === 'gamesView') {
+        outgoing = tab;
+        document.body.classList.add('subview-active');
+      } else if (dir === 'backward' && incoming && incoming.id === 'gamesView') {
+        if (document.documentElement.getAttribute('data-yam-tab') !== 'jeux' && window.yamSwitchTab) window.yamSwitchTab('jeux');
+        incoming = tab;
+        document.body.classList.remove('subview-active');
       }
       return orig.call(this, incoming, outgoing, dir);
     };
+    window.openGames = function () { if (window.yamSwitchTab) window.yamSwitchTab('jeux'); };
   })();
   window.jxSelChip = jxSelChip;
 

@@ -42,10 +42,11 @@
     tourA(S,premier);ev(S,{k:'donne'});
     return S;
   }
-  function lancer(S){
+  // seul : rôle du joueur qui joue sans son partenaire, contre la patate
+  function lancer(S,seul){
     if(S.phase!=='salon')return null;
-    S.ordre=S.patate?['girl','boy','patate']:['girl','boy'];S.victoires={};S.ordre.forEach(function(p){S.victoires[p]=0;});S.hist=[];S.partie=(S.partie||0)+1;S.debut=Date.now();
-    return donner(S,Math.random()<.5?'girl':'boy');
+    S.solo=!!seul;S.ordre=seul?[seul,'patate']:S.patate?['girl','boy','patate']:['girl','boy'];S.victoires={};S.ordre.forEach(function(p){S.victoires[p]=0;});S.hist=[];S.partie=(S.partie||0)+1;S.debut=Date.now();
+    return donner(S,S.ordre[Math.random()<.5?0:1]);
   }
   function suite(S){return S.phase==='manche'?donner(S,S.gagnant):null;}
   function rejouer(S){if(S.phase!=='fin')return null;S.phase='salon';S.tid++;S.ev=null;return S;}

@@ -77,7 +77,7 @@ var MAJ = [
     blocs: [
       ['Jouer avec la patate', 'Dans la salle d\'attente, touchez le + pour l\'inviter. Elle annonce sa dernière carte et vous contre si vous oubliez la vôtre.', haute(170, '', ocho(['patate'], 110, 0))],
       ['Les réactions', 'Le bouton visage envoie une réaction pendant la partie.', haute(110, '', ocho(['r-rire', 'r-cool', 'r-bisou', 'r-diable', 'r-triste'], 52, 62))]],
-    plus: ['La partie commence quand vous touchez Jouer', 'Votre main est rangée par couleur', 'À trois, l\'échange laisse choisir avec qui'],
+    plus: ['La partie commence quand vous touchez Jouer', 'Jouer seul contre la patate, et se faire inviter par l\'autre en pleine partie', 'Votre main est rangée par couleur', 'À trois, l\'échange laisse choisir avec qui'],
     fix: ['Deux gestes faits en même temps ne s\'effacent plus', 'Les scores ne sont plus inversés', 'L\'échange garde la couleur en cours', 'Chacun peut lancer la manche suivante'] },
   { m: 'Décembre', d: '30 décembre', g: 1, t: 'La boutique et les quêtes', r: 'Une boutique, des quêtes à deux, de nouveaux meubles et la tenue de chef.',
     img: pan('rose', vue('tete-boutique', 'top:0;height:100%;object-fit:cover')), mini: pan('rose', vue('tete-boutique-mini', 'top:0;height:100%;object-fit:cover')), porte: pan('rose', vue('tete-boutique-porte', 'top:0;height:100%;object-fit:cover')),
