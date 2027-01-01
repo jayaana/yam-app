@@ -10,7 +10,7 @@
   var mp=null,moi=null,autre=null,S=null,vu=null,enLigne=false,patateVoulue=false;
   var H=793,ech=1,G=null,file=[],occupe=false,cartes={},tap=null,tourVu=null,minuT=null,ouvert=false;
   var photos={},boiteFin='',reacVu=0,reacA=0,robotT=null,robotTid=0,horsT=0,themeAvant=null,sans=false,soloAutre=0,autreSans=false,invite=0,appele=false,canal=null,battement=null;
-  var iciT=null,spect=false,vueT=null,reprise=null,entreT=null,entree=false;
+  var iciT=null,revT=null,spect=false,vueT=null,reprise=null,entreT=null,entree=false;
   function $(i){return document.getElementById(i);}
   function fichier(id,petit){if(id==='dos')return CARTES+'dos.webp';return CARTES+(petit?'p':'g')+String(R.V[id]).replace('-','m')+'.webp';}
   function plus(s,ms,f){setTimeout(function(){if(ouvert&&vu===s)f();},ms*VIT);}
@@ -42,17 +42,20 @@
     $('skInviter').onclick=inviterAutre;
     $('skSalon').addEventListener('click',function(e){if(e.target.closest('button.'+autre)){vibre();sansAutre(!sans);salon();return;}if(!e.target.closest('.patate'))return;vibre();var oui=S?!S.patate:!patateVoulue;patateVoulue=oui;if(!oui)sansAutre(false);if(S)agir(function(s){return R.inviter(s,oui);});else salon();});
     v.addEventListener('click',function(e){if($('skReac').dataset.o==='1'&&!e.target.closest('#skReac'))tiroir(false);});
-    window.addEventListener('resize',function(){if(ouvert)taille();});
+    window.addEventListener('resize',revoir);if(window.visualViewport)visualViewport.addEventListener('resize',revoir);
     document.addEventListener('visibilitychange',function(){if(!ouvert||!mp)return;if(document.hidden)mp.deletePresence();else mp.upsertPresence();mp.refreshRates();});
     window.addEventListener('pagehide',function(){if(ouvert&&mp)mp.deletePresence();});
     window.addEventListener('pageshow',function(){if(ouvert&&mp&&!document.hidden){mp.upsertPresence();mp.refreshRates();}});
   }
   // La scène fait toujours 393 de large ; seule la hauteur varie.
+  // l'iPhone change de hauteur (852/793) parfois sans prévenir : on remesure tout de suite, puis une fois posé
+  function revoir(){if(!ouvert)return;taille();clearTimeout(revT);revT=setTimeout(function(){if(ouvert)taille();},400);}
   function taille(){
     var v=$('skyjoView'),sc=$('skScene'),ins=nouveau('div');
     ins.style.cssText='position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';v.appendChild(ins);
-    var st=getComputedStyle(ins),ht=parseFloat(st.paddingTop)||0,bas=parseFloat(st.paddingBottom)||0;ins.remove();
-    var l=v.clientWidth,h=v.clientHeight-ht-bas;if(!l||!h)return;
+    var st=getComputedStyle(ins),ht=parseFloat(st.paddingTop)||0,bas=Math.max(34,parseFloat(st.paddingBottom)||0)+8;ins.remove();
+    // Comme partout dans l'appli : 34 px au moins en bas, la marge annoncée par l'iPhone peut valoir 0. Et jamais plus bas que l'écran réel.
+    var l=v.clientWidth,q=v.getBoundingClientRect(),h=(navigator.standalone===true?Math.min(v.clientHeight,Math.max(screen.width,screen.height)-Math.max(0,q.top)):v.clientHeight)-ht-bas;if(!l||!h)return;
     var avant=H;ech=Math.min(l/W,h/660);H=h/ech;G=null;
     sc.style.width=W+'px';sc.style.height=H+'px';sc.style.transform='translate('+(l-W*ech)/2+'px,'+ht+'px)'+(Math.abs(ech-1)<.004?'':' scale('+ech+')');
     $('skSmile').style.top=(H-57)+'px';$('skVue').style.top=(H-230)+'px';$('skReac').style.top=(H-236)+'px';
@@ -461,7 +464,7 @@
     var nav=document.querySelector('.bottom-nav');if(nav)nav.style.display='none';
     var m=$('themeColorMeta');if(m){themeAvant=m.getAttribute('content');m.setAttribute('content','#152e40');}
     if(typeof window._corePresenceSuspend==='function')window._corePresenceSuspend();
-    taille();mesPhotos();salon();setTimeout(function(){if(ouvert){taille();charger();}},300);
+    taille();mesPhotos();salon();setTimeout(function(){if(ouvert){taille();charger();}},300);setTimeout(revoir,1000);
     connecter();ecouter();
   };
   function connecter(){

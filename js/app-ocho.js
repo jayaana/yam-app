@@ -4,7 +4,7 @@
 // rien n'est recréé à chaque lecture, aucune boucle requestAnimationFrame, aucun flou.
 (function(){
   'use strict';
-  var ATTENTE=2000,contreT=null,iciT=null,spect=false,vueT=null,reprise=null,entreT=null,entree=false,TITRE=[[-117,6,-6],[-39,-8,3],[39,4,-3],[117,-6,6]].map(function(t){return 'translate('+t[0]+'px,'+t[1]+'px) rotate('+t[2]+'deg)';});
+  var ATTENTE=2000,contreT=null,iciT=null,revT=null,spect=false,vueT=null,reprise=null,entreT=null,entree=false,TITRE=[[-117,6,-6],[-39,-8,3],[39,4,-3],[117,-6,6]].map(function(t){return 'translate('+t[0]+'px,'+t[1]+'px) rotate('+t[2]+'deg)';});
   var R=window.OchoRegles,IMG='assets/ocho/',W=393,DUREE=20000,VIT=.8;   // VIT : durée des animations de cartes (1 = d'origine, plus petit = plus rapide)
   var REAC=['rire','sourire','cool','bisou','calme','triste','diable'];
   var COUL={heart:'#ff4238',diamond:'#ffd012',club:'#0bcdab',spade:'#1f8bff'},TOUTES=R.COUL.map(function(s){return COUL[s];});
@@ -48,17 +48,20 @@
     $('ocSalon').addEventListener('click',function(e){if(e.target.closest('button.'+autre)){vibre();sansAutre(!sans);salon();return;}if(!e.target.closest('.patate'))return;vibre();var oui=S?!S.patate:!patateVoulue;patateVoulue=oui;if(!oui)sansAutre(false);if(S)agir(function(s){return R.inviter(s,oui);});else salon();});
     v.addEventListener('click',function(e){if($('ocReac').dataset.o==='1'&&!e.target.closest('#ocReac'))tiroir(false);if(sel!==null&&!e.target.closest('.oc-c')){sel=null;ranger(180);}});
     glissement($('ocJeu'));
-    window.addEventListener('resize',function(){if(ouvert)taille();});
+    window.addEventListener('resize',revoir);if(window.visualViewport)visualViewport.addEventListener('resize',revoir);
     document.addEventListener('visibilitychange',function(){if(!ouvert||!mp)return;if(document.hidden)mp.deletePresence();else mp.upsertPresence();mp.refreshRates();});
     window.addEventListener('pagehide',function(){if(ouvert&&mp)mp.deletePresence();});
     window.addEventListener('pageshow',function(){if(ouvert&&mp&&!document.hidden){mp.upsertPresence();mp.refreshRates();}});
   }
   // La scène fait toujours 393 de large ; seule la hauteur varie.
+  // l'iPhone change de hauteur (852/793) parfois sans prévenir : on remesure tout de suite, puis une fois posé
+  function revoir(){if(!ouvert)return;taille();clearTimeout(revT);revT=setTimeout(function(){if(ouvert)taille();},400);}
   function taille(){
     var v=$('ochoView'),sc=$('ocScene'),st=getComputedStyle(document.documentElement),ins=nouveau('div');
     ins.style.cssText='position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';v.appendChild(ins);
-    st=getComputedStyle(ins);var ht=parseFloat(st.paddingTop)||0,bas=Math.max(0,(parseFloat(st.paddingBottom)||0)-16);ins.remove();
-    var l=v.clientWidth,h=v.clientHeight-ht-bas;if(!l||!h)return;
+    st=getComputedStyle(ins);var ht=parseFloat(st.paddingTop)||0,bas=Math.max(34,parseFloat(st.paddingBottom)||0)-16;ins.remove();
+    // Comme partout dans l'appli : 34 px au moins en bas, la marge annoncée par l'iPhone peut valoir 0. Et jamais plus bas que l'écran réel.
+    var l=v.clientWidth,q=v.getBoundingClientRect(),h=(navigator.standalone===true?Math.min(v.clientHeight,Math.max(screen.width,screen.height)-Math.max(0,q.top)):v.clientHeight)-ht-bas;if(!l||!h)return;
     var avant=H;ech=Math.min(l/W,h/660);H=h/ech;
     sc.style.width=W+'px';sc.style.height=H+'px';sc.style.transform='translate('+(l-W*ech)/2+'px,'+ht+'px)'+(Math.abs(ech-1)<.004?'':' scale('+ech+')');
     $('ocOcho').style.top=$('ocPasser').style.top=(H-345)+'px';$('ocSmile').style.top=(H-106)+'px';$('ocArrive').style.top=(H-109)+'px';$('ocVue').style.top=(H-205)+'px';$('ocSens').style.top=(H*.444-114)+'px';$('ocReac').style.top=(H-284)+'px';$('ocAnnonce').style.top=(H*.444-36)+'px';
@@ -450,7 +453,7 @@
     var nav=document.querySelector('.bottom-nav');if(nav)nav.style.display='none';
     var m=$('themeColorMeta');if(m){themeAvant=m.getAttribute('content');m.setAttribute('content','#172127');}
     if(typeof window._corePresenceSuspend==='function')window._corePresenceSuspend();
-    taille();mesPhotos();salon();setTimeout(function(){if(ouvert){taille();charger();}},300);
+    taille();mesPhotos();salon();setTimeout(function(){if(ouvert){taille();charger();}},300);setTimeout(revoir,1000);
     connecter();ecouter();
   };
   function connecter(){
