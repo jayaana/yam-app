@@ -12,10 +12,25 @@
 
 /* cartes */
 #skJeu{left:0;top:0;width:100%;height:100%;z-index:0;isolation:isolate}
-#skJeu .oc-c i{inset:0;border:7px solid #ffd21f;border-radius:7px;background:none;opacity:0;transition:none}
-#skJeu .clic i{opacity:1}
+/* lumière de chaque terrain : image fixe, seule l'opacité change */
+#skLueur{left:0;top:0;width:0;height:0;pointer-events:none}
+#skLueur div{position:absolute;opacity:0;background:radial-gradient(closest-side,rgba(96,200,255,.5),rgba(70,170,240,.28) 55%,rgba(60,160,235,0));transition:opacity .35s ease}
+#skLueur .on{opacity:1}
+/* mon tour : mes cartes sont en pleine taille et bordées de lumière ; les terrains qui attendent reculent et s'assombrissent */
+#skJeu .veille>div{scale:.9}
+#skJeu .vive>div{box-shadow:0 0 15px 5px rgba(122,218,255,.7);border-radius:7px}
+#skJeu .veille i{opacity:.42}
+/* cartes à toucher : soulevées, avec leur ombre ; les autres s'assombrissent */
+#skJeu .oc-c>div,#skJeu .oc-pile img{transition:translate .2s ease-out,scale .2s ease-out}
+#skJeu .oc-c i{inset:0;background:#0b1c2b;border-radius:7px;opacity:0;transition:opacity .2s}
+#skJeu .eteint i{opacity:.5}
+#skJeu .leve::before{content:'';position:absolute;inset:6px 2px -7px;border-radius:12px;background:rgba(4,14,24,.42)}
+#skJeu .leve>div{translate:0 -5px;scale:1.025}
+#skJeu.choix .oc-pile img{translate:0 -9px;scale:1.04}#skJeu.choix .leve>div,#skJeu.jeter .leve>div{translate:0 -9px;scale:1.04}
+.sk-vide{transition:opacity .25s}.sk-vide.pris{opacity:0}
 .sk-vide{border:3px dashed rgba(255,255,255,.17);border-radius:7px}
-.sk-anneau{border-radius:7px;box-shadow:0 0 0 6px #ffd21f;opacity:0;z-index:3;transition:opacity .15s;pointer-events:none}
+.sk-anneau{border-radius:50%;background:radial-gradient(closest-side,rgba(190,238,255,.85),rgba(130,215,255,.4) 55%,rgba(110,205,255,0));opacity:0;z-index:-1;transition:opacity .25s;pointer-events:none}
+#skJeu .sk-anneau{width:190px;height:220px;margin:-110px 0 0 -95px}
 .choix .sk-anneau,.jeter .sk-anneau.def{opacity:1}
 
 /* joueurs */

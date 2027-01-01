@@ -121,7 +121,7 @@
       if(!document.hidden && _presTimer){
         clearInterval(_presTimer); _presTimer = null;
         setTimeout(function(){
-          if(!_me) return;
+          if(!_me || !_presenceActive || _presTimer) return;
           upsertPresence();
           _presTimer = setInterval(upsertPresence, 4000);
         }, 3000);
@@ -239,7 +239,7 @@
         if(cfg.lobbyInterval) startPresence();   // visible tout de suite, sans attendre le ménage
         cleanMyOldGames(function(){
           if(!cfg.lobbyInterval) startPresence();
-          else if(!_presTimer || _launched) return;   // page quittée entre-temps
+          else if(!_presenceActive || _launched || _lobbyTimer) return;   // page quittée entre-temps (_presTimer est vide 3 s au retour au premier plan)
           startLobbyPoll();
         });
         if(cfg.onWaiting) cfg.onWaiting(_me, _other);

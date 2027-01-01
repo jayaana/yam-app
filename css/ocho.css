@@ -43,7 +43,7 @@
 .oc-nom b{font-size:16px;line-height:27px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .actif .oc-nom{background:#1f8bff}
 .oc-dot{width:9px;height:9px;border-radius:50%;background:#1fd65f;flex:none}.off .oc-dot{background:#8b979e}
-.oc-bulle{position:absolute;left:50px;top:-26px;width:74px;height:74px;pointer-events:none}
+.oc-bulle{position:absolute;will-change:transform,opacity;left:50px;top:-26px;width:74px;height:74px;pointer-events:none}
 .oc-bulle img{width:100%;height:100%}
 .moi .oc-bulle{top:-50px}
 
