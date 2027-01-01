@@ -82,7 +82,8 @@
 .oc-boite .oc-btn{width:100%;margin-top:10px}.oc-duo{display:flex;gap:10px;margin-top:12px}.oc-duo .oc-btn{padding:0}
 
 /* iPhone : la zone de l'heure est peinte par le fond de <html>, même couleur que le bord de la table */
-html[data-yam-tab][data-yam-ocho][data-yam-ocho]{background:#172127!important;transition:none!important}
+html[data-yam-tab][data-yam-ocho][data-yam-ocho]{background:#172127!important;transition:none!important;min-height:var(--ouv-vh,100vh)!important}   /* page aussi haute que l'écran : plus courte, l'iPhone décale la fenêtre */
+html[data-yam-tab][data-yam-ocho][data-yam-ocho] body{background:#172127!important;transition:none!important}
 /* rien ne s'anime derrière la table */
 body.oc-plein .oc-cache{display:none!important}
 @media (prefers-reduced-motion:reduce){.oc-c i{transition:none}}

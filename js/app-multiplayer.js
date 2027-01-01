@@ -266,11 +266,12 @@
         .then(function(r){return r.json();})
         .then(function(rows){
           if(_launched) return;
-          if(!Array.isArray(rows)||!rows[0]) return;
+          if(!Array.isArray(rows)) return;
+          if(!rows[0]){ if(cfg.lobbyInterval) _gameId = null; return; }   // partie supprimée : on en refera une
           if(rows[0].status==='playing') launchGame(rows[0]);
-          if(cfg.onLobbyTick) cfg.onLobbyTick(true, true);
+          if(cfg.onLobbyTick && !cfg.lobbyInterval) cfg.onLobbyTick(true, true);
         }).catch(function(){});
-        return;
+        if(!cfg.lobbyInterval) return;   // avec lobbyInterval, la présence est revérifiée : l'autre a pu repartir
       }
 
       var coupleId = _getCoupleId();
@@ -289,7 +290,7 @@
           }
         });
         if(cfg.onLobbyTick) cfg.onLobbyTick(girlOk, boyOk);
-        if(girlOk && boyOk) doMatchmaking();
+        if(girlOk && boyOk && !_gameId) doMatchmaking();
       }).catch(function(){});
     }
 
