@@ -1,5 +1,5 @@
 /* Memory (Duel) : ce qui change par rapport à Ocho (classes communes oc- dans ocho.css). Aucun flou ni filtre, aucune boucle : tout bouge par transform. */
-#duelView{display:none;position:fixed;inset:0;z-index:200;overflow:hidden;background:#ffd5cd url(../assets/duel/fond.webp) 0 0/100% 100%;font-family:Fredoka,system-ui,sans-serif;font-weight:700;color:#4b1f2c;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#duelView{display:none;position:fixed;inset:0;z-index:200;overflow:hidden;background:#ffefe2 url(../assets/duel/fond.webp) 0 0/100% 100%;font-family:Fredoka,system-ui,sans-serif;font-weight:700;color:#4b1f2c;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #duelView.active{display:block!important}
 #duelView.active ~ .bottom-nav{display:none!important}
 #duelView *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -74,5 +74,5 @@
 #duelView .oc-scores div{width:88px}#duelView .oc-scores img{border-color:rgba(75,31,44,.12)}#duelView .oc-scores .g img{border-color:#ffc93c}
 
 /* iPhone : la zone de l'heure est peinte par le fond de <html>, même couleur que le haut de la table ; en bas, celle du bas de la table */
-html[data-yam-tab][data-yam-duel][data-yam-duel]{background:#ffefe1 linear-gradient(#ffefe1 50%,#fea1a7 50%) no-repeat!important;transition:none!important;min-height:var(--ouv-vh,100vh)!important}
-html[data-yam-tab][data-yam-duel][data-yam-duel] body{background:none!important;transition:none!important}
+html[data-yam-tab][data-yam-duel][data-yam-duel]{background:#ffefe2 linear-gradient(#ffefe2 50%,#fea1a7 50%) no-repeat!important;transition:none!important;min-height:var(--ouv-vh,100vh)!important}
+html[data-yam-tab][data-yam-duel][data-yam-duel] body{background:#ffefe2 linear-gradient(#ffefe2 50%,#fea1a7 50%) no-repeat!important;transition:none!important}   /* l'iPhone teinte la zone de l'heure avec ces couleurs de fond : toutes égales au haut de fond.webp */

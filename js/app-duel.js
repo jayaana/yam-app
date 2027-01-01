@@ -399,7 +399,7 @@
     sans=patateVoulue=entree=false;reprise=null;soloAutre=invite=0;autreSans=false;page();moi=p;autre=p==='girl'?'boy':'girl';ouvert=true;enLigne=false;$('duMsg').style.display='none';raz();
     var v=$('duelView');derriere(true);v.classList.add('active');window.scrollTo({top:0,behavior:'instant'});$('duScene').animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'});
     var nav=document.querySelector('.bottom-nav');if(nav)nav.style.display='none';
-    var m=$('themeColorMeta');if(m){themeAvant=m.getAttribute('content');m.setAttribute('content','#ffefe1');}
+    var m=$('themeColorMeta');if(m){themeAvant=m.getAttribute('content');m.setAttribute('content','#ffefe2');}
     if(typeof window._corePresenceSuspend==='function')window._corePresenceSuspend();
     taille();mesPhotos();salon();setTimeout(function(){if(ouvert){taille();charger();}},300);setTimeout(revoir,1000);
     connecter();ecouter();
