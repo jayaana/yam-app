@@ -19,7 +19,7 @@
   var photos={},boiteFin='',reacVu=0,reacA=0,robotT=null,robotTid=0,horsT=0,themeAvant=null,sans=false,soloAutre=0,autreSans=false,invite=0,appele=false,canal=null,battement=null;
   var jeuVoulu='paires',jeuChoisi=false,iciT=null,revT=null,spect=false,vueT=null,reprise=null,entreT=null,entree=false;
   function $(i){return document.getElementById(i);}
-  function fichier(k){return CARTES+'k'+k+'.webp';}
+  function fichier(k){return CARTES+(k>=20?'p'+(k-20):'k'+k)+'.webp';}      // p : fausse jumelle de « À la chaîne »
   function plus(s,ms,f){setTimeout(function(){if(ouvert&&vu===s)f();},ms*VIT);}
   function dodo(ms){return new Promise(function(r){setTimeout(r,ms);});}
   function nom(p){return p==='patate'?'Patate':(typeof v2GetDisplayName==='function'?v2GetDisplayName(p):p);}
@@ -357,7 +357,8 @@
   }
   // Spectateur : je suis ajouté à la partie reçue avec une main vide ; rien ne part d'ici.
   function regarder(s){
-    if(!s||s.v!==20&&s.v!==21||!s.ordre||entree||S&&!S.vue)return;
+    if(!s||s.v!==20&&s.v!==21||!s.ordre||entree||S&&!S.vue&&(S.solo||S.phase!=='salon'))return;
+    if(S&&!S.vue){mp.leave();raz();connecter();}      // on attendait ensemble : ma salle d'attente repart à neuf, prête pour la manche suivante
     clearTimeout(vueT);vueT=setTimeout(finVue,22000);if(S&&s.debut===S.debut&&s.seq<=S.seq)return;
     s.solo=false;s.vue=true;s.ordre.push(moi);s.pts[moi]=0;s.pouv[moi]=[];s.totaux[moi]=0;invite=0;soloAutre=Date.now();recevoir(s);
   }
@@ -399,7 +400,7 @@
   }
 
   // ── Ouverture, fermeture ──────────────────────────────
-  function charger(){window.YamReactions.charger($('duReac'));for(var v=0;v<15;v++)new Image().src=fichier(v);new Image().src=DOS;}
+  function charger(){window.YamReactions.charger($('duReac'));for(var v=0;v<15;v++)new Image().src=fichier(v);for(v=20;v<32;v++)new Image().src=fichier(v);new Image().src=DOS;}
   function mesPhotos(){
     var u=typeof yamGetUser==='function'?yamGetUser():null;if(!u||!u.couple_id||photos.ok)return;photos.ok=1;
     fetch(SB_URL+'/rest/v1/profiles?couple_id=eq.'+u.couple_id+'&select=id,role',{headers:sb2Headers()}).then(function(r){return r.ok?r.json():[];}).then(function(l){

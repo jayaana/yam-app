@@ -76,7 +76,7 @@ var MAJ = [
   { m: 'Janvier', d: '1er janvier', t: 'Le nouveau Memory', r: 'Des chaînes, des pouvoirs, la patate, et de nouvelles réactions dans trois jeux.',
     img: memo(['k1', 'k6', 'k6', 'k8'], 82, 88), mini: memo(['k6', 'k8'], 46, 50), porte: memo(['k1', 'k6', 'k6', 'k8'], 76, 82),
     intro: 'Memory est entièrement refait, avec deux jeux, à deux ou à trois.',
-    blocs: [['À la chaîne', 'Refaites la suite de cartes, puis ajoutez la vôtre.', haute(130, '', memo(['k1', 'k8', 'k4', 'k2'], 78, 86))],
+    blocs: [['À la chaîne', 'Refaites la suite de cartes, puis ajoutez la vôtre. Attention aux fausses jumelles !', haute(130, '', memo(['k1', 'k8', 'k4', 'k2'], 78, 86))],
       ['Enchaîner les paires', 'Chaque paire trouvée à la suite rapporte plus que la précédente.', haute(130, '', memo(['k4', 'k4'], 92, 84))],
       ['Les pouvoirs', 'Regarder, échanger ou geler des cartes.', haute(130, '', memo(['k12', 'k13', 'k14'], 84, 96))],
       ['Huit nouvelles réactions', 'Dans Ocho, Skyjo et Memory.', haute(130, '', ocho(['rire', 'bisou', 'dort', 'rage'], 84, 84).replace(/assets\/ocho/g, 'assets/reactions'))]],

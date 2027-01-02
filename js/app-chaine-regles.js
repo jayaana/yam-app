@@ -1,10 +1,11 @@
 // app-chaine-regles.js — règles de « À la chaîne » (Memory), sans affichage ni réseau (chargé avant app-duel.js)
 // On refait la chaîne dans l'ordre, puis on ajoute une carte. Une erreur sort de la manche ; le dernier qui reste la gagne.
 // Un tour = une seule écriture : les cartes touchées sont comptées sur le téléphone du joueur, puis envoyées ensemble.
-// pl : dessin posé à chaque place (9) ; suite : la chaîne ; out : sortis de la manche ; totaux : manches gagnées.
+// Quand la chaîne atteint 3, 6 puis 9 cartes, une fausse jumelle (dessin + PIEGE) d'une carte de la chaîne arrive : la toucher est une erreur.
+// pl : dessin posé à chaque place (9, puis jusqu'à 12 avec les pièges) ; suite : la chaîne ; out : sortis de la manche ; totaux : manches gagnées.
 (function(root){
   'use strict';
-  var GAGNE=3,BOUGE=4,DESSINS=12;   // BOUGE : deux cartes échangent leur place toutes les 4 cartes ajoutées
+  var GAGNE=3,BOUGE=4,DESSINS=12,PIEGE=20,ARRIVE=[3,6,9];   // BOUGE : deux cartes échangent leur place toutes les 4 cartes ajoutées
   function melange(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
   function ev(S,o){o.id=(S.ev?S.ev.id:0)+1;o.u=Math.floor(Math.random()*1e6);o.t=S.tid;S.ev=o;S.tid++;return S;}
   function restent(S){return S.ordre.filter(function(p){return S.out.indexOf(p)<0;});}
@@ -35,12 +36,19 @@
     if(!aMain(S,p)||!l.length)return null;var n=S.suite.length,i;
     for(i=0;i<l.length;i++){if(S.pl.indexOf(l[i])<0)return null;if(i<n&&l[i]!==S.suite[i])return i===l.length-1?faute(S,p,l,S.suite[i]):null;}
     if(l.length!==n+1)return null;
+    if(l[n]>=PIEGE)return faute(S,p,l,l[n]-PIEGE);
     var e={k:'ajout',p:p,l:l};S.suite.push(l[n]);
-    if(S.suite.length%BOUGE===0){var a=Math.floor(Math.random()*9),b=(a+1+Math.floor(Math.random()*8))%9,t=S.pl[a];S.pl[a]=S.pl[b];S.pl[b]=t;e.bouge=[a,b];}
+    if(S.suite.length%BOUGE===0){var c=S.pl.length,a=Math.floor(Math.random()*c),b=(a+1+Math.floor(Math.random()*(c-1)))%c,t=S.pl[a];S.pl[a]=S.pl[b];S.pl[b]=t;e.bouge=[a,b];}
+    if(ARRIVE.indexOf(S.suite.length)>=0)e.arrive=pieger(S);
     S.tour=apres(S,p);return ev(S,e);
   }
+  // La vraie et la fausse se séparent : l'une garde la place, l'autre prend la nouvelle, au hasard
+  function pieger(S){
+    var l=S.suite.filter(function(k){return S.pl.indexOf(k+PIEGE)<0;});if(!l.length)return null;
+    var k=l[Math.floor(Math.random()*l.length)],t=k+PIEGE;if(Math.random()<.5)S.pl.push(t);else{S.pl[S.pl.indexOf(k)]=t;S.pl.push(k);}return t;
+  }
   function faute(S,p,l,bon){
-    var e={k:'faute',p:p,l:l,bon:bon,temps:!l.length},r;S.out.push(p);r=restent(S);
+    var e={k:'faute',p:p,l:l,bon:bon,temps:!l.length,piege:l[l.length-1]>=PIEGE},r;S.out.push(p);r=restent(S);
     if(r.length>1)S.tour=apres(S,p);
     else{S.pts[r[0]]=1;S.totaux[r[0]]++;S.hist.push(S.pts);S.tour=null;e.fin=true;S.phase=S.totaux[r[0]]>=GAGNE?'fin':'manche';}
     return ev(S,e);
@@ -49,9 +57,9 @@
   // La patate est sûre d'elle jusqu'à 3 cartes, puis un peu moins à chaque carte
   function robot(S){
     var p='patate',n=S.suite.length;if(!aMain(S,p))return null;var l=S.suite.slice();
-    if(n>3&&Math.random()<Math.min(.5,.04*(n-3))){var i=1+Math.floor(Math.random()*(n-1));l=l.slice(0,i);l.push(S.pl.filter(function(k){return k!==S.suite[i];})[Math.floor(Math.random()*8)]);return jouer(S,p,l);}
-    l.push(S.pl[Math.floor(Math.random()*9)]);return jouer(S,p,l);
+    if(n>3&&Math.random()<Math.min(.5,.04*(n-3))){var i=1+Math.floor(Math.random()*(n-1)),x=l[i]+PIEGE;l=l.slice(0,i);if(S.pl.indexOf(x)<0){var w=S.pl.filter(function(k){return k!==S.suite[i];});x=w[Math.floor(Math.random()*w.length)];}l.push(x);return jouer(S,p,l);}
+    var v=S.pl.filter(function(k){return k<PIEGE;});l.push(v[Math.floor(Math.random()*v.length)]);return jouer(S,p,l);
   }
-  var api={GAGNE:GAGNE,peutJouer:aMain,lancer:lancer,reprendre:reprendre,suite:suite,jouer:jouer,expirer:expirer,robot:robot};
+  var api={GAGNE:GAGNE,PIEGE:PIEGE,peutJouer:aMain,lancer:lancer,reprendre:reprendre,suite:suite,jouer:jouer,expirer:expirer,robot:robot};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChaineRegles=api;
 })(typeof window!=='undefined'?window:this);
