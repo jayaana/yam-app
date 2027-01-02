@@ -235,3 +235,10 @@ html[data-decor="noel"][data-theme="dark"] #jxDecor .jx-noel.jx-nuit { display: 
 .jx-noel .aur { animation: jxn-au 9s ease-in-out infinite; } .jx-noel .a2 { animation-delay: -4s; }
 @keyframes jxn-au { 50% { transform: translateY(5px); opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .jx-noel *, .jx-noel { animation: none !important; } }
+
+/* partenaire en train de jouer (app-jeux-presence.js) */
+.pj-dot { position: absolute; z-index: 7; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; border: 2px solid #fff; background: #1fd65f; pointer-events: none; }
+.pj-dot::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 50%; background: inherit; opacity: 0; }
+.gj-tile .pj-dot { top: -5px; right: -5px; width: 18px; height: 18px; border-width: 3px; }
+html .bottom-nav-inner #navJeux { position: relative; }
+#navJeux .pj-dot { left: calc(50% + 5px); top: 1px; }

@@ -12,7 +12,7 @@
   var _GAME_ICON = { memory:'memory', memory_classic:'classic', memory_echo:'echo', memory_archi:'archi', memory_all:'bolt', pendu:'pendu', puzzle:'puzzle', snake:'snake', ocho:'ocho', skyjo:'skyjo' };
   var _GAME_LABEL = {
     ocho:'Ocho', skyjo:'Skyjo',
-    memory:'Memory', memory_classic:'Les paires', memory_echo:'Écho', memory_archi:'Architecte', memory_all:'ALL',
+    memory:'Memory', memory_classic:'Les paires', memory_echo:'À la chaîne', memory_archi:'Architecte', memory_all:'ALL',
     pendu:'Pendu', puzzle:'Puzzle', snake:'Snake'
   };
 

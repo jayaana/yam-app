@@ -81,7 +81,7 @@ W19:['rep',CUI,'Cuisine du monde','Cuisiner un plat {s} et envoyer la photo','me
 W30:['pag',BRUN,'Lire deux fois','Lire le même livre, deux jours différents','livres',1],
 S11:['coe','#d99a00','Saint-Valentin','Écrire un petit mot à {n}','mot']};
 /* l'ordre compte : le serveur tire le numéro (quetes-1-catalogue.sql, colonne sujets ; jeux : quetes_nb) */
-var SUJ={F07:['rouge','bleu','vert','jaune','rose','orange','blanc','noir'],M01:['de Memory','de Skyjo','d’Ocho','de Hanabi','de The Mind','d’Echo'],
+var SUJ={F07:['rouge','bleu','vert','jaune','rose','orange','blanc','noir'],M01:['de Memory','de Skyjo','d’Ocho','de Hanabi','de The Mind','« À la chaîne »'],
 M21:['un chat à chapeau','une maison sur la lune','un gâteau géant','un poisson à moustache','une licorne en bottes','un robot amoureux','un escargot de course','un cactus en vacances','un monstre gentil','un pingouin qui danse','une fusée en fromage','un dragon qui dort'],
 W19:['du Mexique','d’Italie','du Japon','d’Inde','de Grèce','du Maroc','de Thaïlande','du Liban','d’Espagne','de Corée','du Vietnam','du Brésil']};
 var PARJOUR={W01:1,W02:1,W07:1,W08:1,W30:1};
@@ -214,7 +214,7 @@ var LIEUX={
  page:function(){apres(320,function(){clic('homeDiaryCard')})},maison:function(){apres(60,function(){clic('homeMaisonBtn')})},
  betise:function(){apres(320,function(){window.openPrankMenu()})},events:function(){apres(320,function(){window.openEventsModal()})},
  jeux:function(){onglet('jeux')},
- jeu:function(c){onglet('jeux');apres(450,function(){if(c.sujet===1)window.openSkyjoLock();else if(c.sujet===2)window.openOcho();else if(c.sujet>2)window.openMemoryGame();else window.openDuel()})},
+ jeu:function(c){onglet('jeux');apres(450,function(){if(c.sujet===1)window.openSkyjoLock();else if(c.sujet===2)window.openOcho();else if(c.sujet===3||c.sujet===4)window.openMemoryGame();else window.openDuel()})},
  memory:function(){onglet('jeux');apres(450,function(){window.openMemoryGame()})},   // Hanabi, The Mind : ancien écran tant qu'ils ne sont pas refaits
  quiz:function(){onglet('jeux');apres(450,function(){window.openQuiz()})},
  video:function(){onglet('jeux');apres(450,function(){window.openCowatchModal()})},

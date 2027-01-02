@@ -62,12 +62,28 @@
 #duChoix button{position:relative;flex:1;height:94px;border:0;border-radius:20px;background:rgba(255,255,255,.55);color:#4b1f2c;padding:0}
 #duChoix .oui{background:#fff;box-shadow:0 0 0 3.5px #ee4a63,0 6px 0 3px rgba(190,60,85,.28)}
 #duChoix span{display:flex;justify-content:center;height:50px;margin-top:3px}#duChoix b{display:block;font-size:16px;line-height:22px}
-#duChoix img{height:46px;width:auto;margin:0 -3px}#duChoix .oui img{transform:rotate(-8deg)}#duChoix .oui img+img{transform:rotate(8deg) translateY(2px)}
-#duChoix .non img{height:38px;margin:5px 2px 0;opacity:.6}#duChoix .non b{opacity:.65}
-#duChoix em{position:absolute;right:-5px;top:-9px;height:21px;padding:0 9px;border-radius:11px;background:#4b1f2c;color:#fff;font-size:11.5px;line-height:21px;font-weight:600;font-style:normal}
+#duChoix img{height:46px;width:auto;margin:0 -3px;transform:rotate(-8deg)}#duChoix img+img{transform:rotate(8deg) translateY(2px)}
+#duChoix [data-j=chaine] img{height:38px;margin:5px 2px 0;transform:none}#duChoix button:not(.oui) img{opacity:.6}#duChoix button:not(.oui) b{opacity:.7}
 #duLancer,#duInviter{left:84px;width:225px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:48px;border-radius:24px;font-size:17px}
 #duelView .oc-btn{border:0;background:#ee4a63}#duelView .oc-btn.bleu{background:#1f8bff}#duelView .oc-btn.sobre{background:rgba(75,31,44,.1);color:#4b1f2c}
 #duelView .oc-btn[disabled]{background:rgba(75,31,44,.1);color:rgba(75,31,44,.62)}
+
+/* À la chaîne */
+.ch-c{position:absolute;left:0;top:0;width:104px;height:119px;margin:-59.5px 0 0 -52px;touch-action:none}
+.ch-c::before{content:'';position:absolute;inset:5px 0 -5px;border-radius:18px;background:#cf868b}
+.ch-c img,.ch-c span{position:absolute;pointer-events:none}.ch-c img{inset:0;width:100%;height:100%}.ch-c span{inset:-5px;border-radius:22px;border:5px solid #fff;opacity:0}
+#chPerles{position:absolute;left:18px;right:18px;top:124px;height:52px;border-radius:26px;background:rgba(255,255,255,.66);display:flex;align-items:center;justify-content:center;padding:0 16px}
+#chPerles div{position:relative;flex:0 1 31px;min-width:0;height:32px;display:grid;place-items:center}
+#chPerles div+div::before{content:'';position:absolute;right:50%;width:100%;height:4px;top:14px;background:#f6bcc0}
+#chPerles i{position:relative;z-index:1;width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid #f0a3ab}
+#chPerles .ok i{background:#ee4a63;border-color:#ee4a63}#chPerles .ok+.ok::before{background:#ee4a63}#chPerles .neuf i{border:3px dashed #ee4a63;width:24px;height:24px}
+#chPerles img{position:relative;z-index:1;width:28px;height:32px}#chPerles .faux img{outline:3px solid #ee4a63;border-radius:7px}
+#chPerles.serre i{width:12px;height:12px;border-width:3px}#chPerles.serre .neuf i{width:18px;height:18px}#chPerles.serre img{width:21px;height:24px}
+#chDit{position:absolute;left:0;right:0;height:34px;text-align:center;pointer-events:none}
+#chDit span{display:inline-block;height:34px;line-height:34px;border-radius:17px;padding:0 17px;font-size:16px;background:rgba(255,255,255,.72)}#chDit .moi{background:#ee4a63;color:#fff}#chDit span:empty{visibility:hidden}
+.du-j.ch .du-sc span{display:flex;gap:4px}.du-j.ch .du-sc i{width:13px;height:13px;border-radius:50%;background:rgba(75,31,44,.18)}.du-j.ch .du-sc .g{background:#ffc93c;box-shadow:inset 0 0 0 2px #e59a12}
+.du-j.ch.tri .du-sc i{width:10px;height:10px}.du-j.ch.sorti{opacity:.45}
+#duelView .ch-n{margin:0 0 8px;font-weight:500}.ch-l{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-bottom:12px}.ch-l img{width:32px;height:37px}
 
 /* fenêtres */
 #duelView .oc-voile{background:rgba(75,31,44,.5);inset:-120px -40px}#duelView .oc-boite{background:#fff}

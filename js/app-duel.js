@@ -1,16 +1,23 @@
-// app-duel.js — Memory, mode Duel : paires, chaînes et pouvoirs, à deux, à trois ou contre la patate
-// Version 1 — Dépendances : app-core.js, app-account.js, app-multiplayer.js, app-duel-regles.js ; style : css/ocho.css (classes oc- communes) puis css/duel.css
+// app-duel.js — Memory : page commune et jeu « Les paires » ; « À la chaîne » (état jeu:'chaine') s'affiche par app-chaine.js
+// Version 1 — Dépendances : app-core.js, app-account.js, app-multiplayer.js, app-duel-regles.js, app-chaine-regles.js, app-chaine.js ; style : css/ocho.css (classes oc- communes) puis css/duel.css
 // Images : assets/duel/ (cartes, table), assets/ocho/ (réactions, patate).
 // Performances : chaque carte est une image posée une fois puis seulement déplacée (transform) ;
 // aucun SVG animé, aucune boucle requestAnimationFrame, aucun flou, rien ne tourne quand personne ne joue.
 (function(){
   'use strict';
-  var R=window.DuelRegles,IMG='assets/ocho/',CARTES='assets/duel/',DOS=CARTES+'dos.webp',NOMS={12:'Regarder',13:'Échanger',14:'Geler'},W=393,DUREE=20000,VIT=.8;   // VIT : durée des animations de cartes (plus petit = plus rapide)
+  // Règles du jeu en cours : « Les paires » par défaut, « À la chaîne » si l'état porte jeu:'chaine'
+  var PA=window.DuelRegles,CH=window.ChaineRegles,R=Object.assign({},PA);
+  function regles(s){return s&&s.jeu==='chaine'?CH:PA;}
+  ['lancer','suite','peutJouer','expirer','robot'].forEach(function(f){R[f]=function(s){return regles(s)[f].apply(null,arguments);};});
+  R.reprendre=function(s,seul,g){if(s.phase!=='salon')return null;s.jeu=g.jeu;return regles(s).reprendre(s,seul,g);};
+  R.rejouer=function(s){s=PA.rejouer(s);if(s)s.v=20;return s;};
+  R.choisir=function(s,j){if(s.phase!=='salon'||(s.jeu||'paires')===j)return null;s.jeu=j;return s;};
+  var IMG='assets/ocho/',CARTES='assets/duel/',DOS=CARTES+'dos.webp',NOMS={12:'Regarder',13:'Échanger',14:'Geler'},W=393,DUREE=20000,TOUCHE=7000,VIT=.8;   // VIT : durée des animations de cartes (plus petit = plus rapide)
   var TOUTES=['#ee4a63','#ff8fa6','#ffc93c','#3a9bf0','#ffffff'];
   var mp=null,moi=null,autre=null,S=null,vu=null,enLigne=false,patateVoulue=false;
   var H=793,ech=1,G=null,file=[],occupe=false,cartes={},tap=null,mode=null,choix=[],tourJoue=null,tourVu=null,minuT=null,ouvert=false;
   var photos={},boiteFin='',reacVu=0,reacA=0,robotT=null,robotTid=0,horsT=0,themeAvant=null,sans=false,soloAutre=0,autreSans=false,invite=0,appele=false,canal=null,battement=null;
-  var iciT=null,revT=null,spect=false,vueT=null,reprise=null,entreT=null,entree=false;
+  var jeuVoulu='paires',jeuChoisi=false,iciT=null,revT=null,spect=false,vueT=null,reprise=null,entreT=null,entree=false;
   function $(i){return document.getElementById(i);}
   function fichier(k){return CARTES+'k'+k+'.webp';}
   function plus(s,ms,f){setTimeout(function(){if(ouvert&&vu===s)f();},ms*VIT);}
@@ -31,7 +38,7 @@
     v.innerHTML='<div id="duScene"><div id="duJeu"></div><div id="duJoueurs"></div><button id="duSmile" class="oc-rond" aria-label="Réagir">'+ICO.visage+'</button>'+
       '<div id="duVue">Tu entres à la prochaine manche</div><div id="duArrive"><span><img alt=""><i></i></span><b></b></div><div id="duFx"></div>'+
       '<div id="duReac" class="oc-reac">'+window.YamReactions.boutons()+'</div>'+
-      '<div id="duSalon"><div class="oc-deco"></div><div class="oc-sieges"></div><div id="duChoix"><button class="oui" aria-pressed="true"><span>'+vignette([6,6])+'</span><b>Les paires</b></button><button class="non" aria-disabled="true"><span>'+vignette([1,8,4])+'</span><b>À la chaîne</b><em>Bientôt</em></button></div><button id="duInviter" class="oc-btn bleu"></button><button id="duLancer" class="oc-btn"></button></div>'+
+      '<div id="duSalon"><div class="oc-deco"></div><div class="oc-sieges"></div><div id="duChoix"><button data-j="paires"><span>'+vignette([6,6])+'</span><b>Les paires</b></button><button data-j="chaine"><span>'+vignette([1,8,4])+'</span><b>À la chaîne</b></button></div><button id="duInviter" class="oc-btn bleu"></button><button id="duLancer" class="oc-btn"></button></div>'+
       '<div class="oc-tete"><button id="duRetour" class="oc-rond" aria-label="Retour">'+ICO.retour+'</button><div class="oc-titre"><b>Memory</b><div id="duManche"></div></div><button id="duAbandon" class="oc-rond" aria-label="Abandonner">'+ICO.drapeau+'</button></div>'+
       '<div id="duFin" class="oc-voile"><div class="oc-boite"></div></div><div id="duMsg" class="oc-voile"><div class="oc-boite"></div></div></div>';
     $('duRetour').onclick=function(){if(S&&S.solo&&S.phase!=='salon'&&S.phase!=='fin')message('Quitter la partie ?',[['Annuler','sobre'],['Quitter','',quitter]]);else quitter();};
@@ -41,7 +48,7 @@
     $('duReac').onclick=function(e){var b=e.target.closest('button');if(b)reagir(b.dataset.r);};
     $('duLancer').onclick=function(){if(contrePatate())jouerSeul(null);else if(S)agir(function(s){return R.lancer(s);});};
     $('duInviter').onclick=inviterAutre;
-    $('duChoix').querySelector('.non').onclick=function(){vibre();this.animate([0,-5,5,-3,0].map(function(x){return {transform:'translateX('+x+'px)'};}),{duration:240});};   // second jeu pas encore fait
+    $('duChoix').onclick=function(e){var b=e.target.closest('button');if(!b||b.dataset.j===jeu())return;vibre();jeuVoulu=b.dataset.j;jeuChoisi=true;b.animate([{transform:'scale(.95)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:220});if(S)agir(function(s){return R.choisir(s,jeuVoulu);});else salon();};
     $('duSalon').addEventListener('click',function(e){if(e.target.closest('button.'+autre)){vibre();sansAutre(!sans);salon();return;}if(!e.target.closest('.patate'))return;vibre();var oui=S?!S.patate:!patateVoulue;patateVoulue=oui;if(!oui)sansAutre(false);if(S)agir(function(s){return R.inviter(s,oui);});else salon();});
     v.addEventListener('click',function(e){if($('duReac').dataset.o==='1'&&!e.target.closest('#duReac'))tiroir(false);});
     window.addEventListener('resize',revoir);if(window.visualViewport)visualViewport.addEventListener('resize',revoir);
@@ -62,7 +69,7 @@
     sc.style.width=W+'px';sc.style.height=H+'px';sc.style.transform='translate('+(l-W*ech)/2+'px,'+ht+'px)'+(Math.abs(ech-1)<.004?'':' scale('+ech+')');
     $('duSmile').style.top=(H-54)+'px';$('duVue').style.top=(H-44)+'px';$('duReac').style.top=(H-256)+'px';
     var d=$('duSalon');var ec=Math.min(1,H/793),dc=d.querySelector('.oc-deco').style,hs=Math.min(H-372,H*.52);dc.top=(hs-28*ec-350*ec)+'px';dc.transform='scale('+ec+')';d.querySelector('.oc-sieges').style.top=hs+'px';$('duChoix').style.top=(hs+131)+'px';$('duInviter').style.top=(hs+240)+'px';if(d.style.display==='block')salon();
-    if(vu&&vu.pl&&H!==avant){G=null;joueurs(vu);tourVu=null;placerTout();temps(vu);}
+    if(vu&&vu.pl&&vu.phase!=='salon'&&H!==avant){G=null;joueurs(vu);tourVu=null;if(vu.jeu==='chaine')C.poser(vu);else placerTout();temps(vu);}
   }
 
   // ── Cartes ────────────────────────────────────────────
@@ -93,23 +100,24 @@
   }
   // Aide de test : chaque carte est-elle à sa place et du bon côté ?
   function controle(){
+    if(vu.jeu==='chaine')return C.controle();
     var s=vu,r=[];s.pl.forEach(function(id,i){if(id===null)return;var c=cartes[id],q=place(s,i);if(!c)r.push('absente '+id);else if(c.e.style.transform!==tr(q)&&Math.abs(c.p.x-q.x)+Math.abs(c.p.y-q.y)>.5)r.push('place '+id);else if(c.face!==(s.vis.indexOf(id)>=0))r.push('face '+id);});
     if(Object.keys(cartes).length!==R.posees(s).length)r.push('nombre '+Object.keys(cartes).length);return r.length?r.join():'ok';
   }
 
   // ── Joueurs, tour et temps ────────────────────────────
   function joueurs(s){
-    var z=$('duJoueurs'),cle=s.ordre.join()+H;if(z.dataset.cle===cle&&z.firstChild)return;z.dataset.cle=cle;z.innerHTML='';var a=adversaires(s);
+    var z=$('duJoueurs'),cle=s.ordre.join()+H+s.jeu;if(z.dataset.cle===cle&&z.firstChild)return;z.dataset.cle=cle;z.innerHTML='';var a=adversaires(s);
     [moi].concat(a).forEach(function(p){
       var e=nouveau('div','du-j '+(p===moi?'moi':a.length>1?'tri':'duo'),'<div class="oc-av"><div class="oc-an"><div class="oc-h d"><i></i></div><div class="oc-h g"><i></i></div></div><img alt=""><span class="oc-sec"></span></div><div class="oc-nom">'+(p===autre?'<span class="oc-dot"></span>':'')+'<b></b></div><div class="du-sc"><span>0</span><em></em></div><div class="du-pouv"></div>');
-      e.id='duJ-'+p;e.style.left=(p!==moi&&p===a[1]?200:12)+'px';e.style.top=(p===moi?H-56:64)+'px';
+      e.id='duJ-'+p;e.classList.toggle('ch',s.jeu==='chaine');e.style.left=(p!==moi&&p===a[1]?200:12)+'px';e.style.top=(p===moi?H-56:64)+'px';
       e.querySelector('img').src=photo(p);e.querySelector('b').textContent=nom(p);z.appendChild(e);if(s.vue&&p===moi)e.style.display='none';
     });
     presence();
   }
   function presence(){var e=$('duJ-'+autre);if(e)e.classList.toggle('off',!enLigne&&!(S&&S.vue));if(!S||S.phase==='salon')salon();}
   function bulleNom(p,t){var e=$('duJ-'+p),b=e&&e.querySelector('.oc-nom b');if(!b||b.textContent===t)return;b.textContent=t;b.parentNode.animate([{transform:'scale(.85)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:240,easing:'ease-out'});}
-  function score(s,p){var n=$('duJ-'+p).querySelector('.du-sc span'),t=String(s.pts[p]);if(n.textContent===t)return;n.textContent=t;n.animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:280});}
+  function score(s,p){if(s.jeu==='chaine'){C.points($('duJ-'+p).querySelector('.du-sc span'),s.totaux[p]);return;}var n=$('duJ-'+p).querySelector('.du-sc span'),t=String(s.pts[p]);if(n.textContent===t)return;n.textContent=t;n.animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:280});}
   function chaine(p,n){
     [].forEach.call(document.querySelectorAll('#duJoueurs .du-sc em'),function(b){
       var o=n>1&&b.closest('.du-j').id==='duJ-'+p;b.classList.toggle('on',o);if(!o||b.textContent==='x'+n)return;
@@ -124,20 +132,20 @@
   function stopTemps(){if(minuT)minuT();minuT=null;}
   function aMoi(s){return !!s&&!s.vue&&R.peutJouer(s,moi);}
   function texte(s,p){return s.phase==='jeu'&&s.tour===p?(p===moi?(mode!==null?'2 cartes':'À toi !'):nom(p)):s.gel.indexOf(p)>=0?'Gelé':nom(p);}
-  function vague(h){vu.pl.forEach(function(id,i){var c=cartes[id],g=geo(vu);if(c&&!c.face)c.t.animate([{translate:'0 0'},{translate:'0 '+-h+'px'},{translate:'0 0'}],{duration:320,delay:(i%g.co+Math.floor(i/g.co))*30,easing:'ease-in-out'});});}
+  function vague(h){if(vu.jeu==='chaine'){C.vague(h);return;}vu.pl.forEach(function(id,i){var c=cartes[id],g=geo(vu);if(c&&!c.face)c.t.animate([{translate:'0 0'},{translate:'0 '+-h+'px'},{translate:'0 0'}],{duration:320,delay:(i%g.co+Math.floor(i/g.co))*30,easing:'ease-in-out'});});}
   // Le décompte part du moment où CE téléphone voit le tour commencer : aucune horloge à comparer.
   function temps(s){
-    var A=[],T=[],tid=s.tid,m=aMoi(s),p=s.phase==='jeu'?s.tour:null;
-    s.ordre.forEach(function(q){var e=$('duJ-'+q);e.classList.toggle('actif',q===p);e.classList.toggle('gel',s.gel.indexOf(q)>=0);if(q!==p)e.classList.remove('bas','fin');bulleNom(q,texte(s,q));score(s,q);});
-    chaine(s.tour,s.chaine);pouvoirs(s);$('duJeu').classList.toggle('attend',!m);
-    var cle=p?s.partie+'/'+tid:null;if(cle===tourVu)return;var debut=p&&tourJoue!==s.partie+'/'+s.hist.length+p;tourVu=cle;tourJoue=p?s.partie+'/'+s.hist.length+p:null;stopTemps();if(!p)return;
-    if(m){if(debut){vibre('medium');vague(8);}[6000,11000,15000].forEach(function(t,i){T.push(setTimeout(function(){if(vu&&vu.tid===tid&&aMoi(vu)&&!occupe)vague(7+i*3);},t));});}
+    var A=[],T=[],tid=s.tid,m=aMoi(s),p=s.phase==='jeu'?s.tour:null,cha=s.jeu==='chaine',DU=cha?TOUCHE:DUREE;
+    s.ordre.forEach(function(q){var e=$('duJ-'+q);e.classList.toggle('actif',q===p);e.classList.toggle('gel',s.gel.indexOf(q)>=0);e.classList.toggle('sorti',cha&&s.out.indexOf(q)>=0);if(q!==p)e.classList.remove('bas','fin');bulleNom(q,texte(s,q));score(s,q);});
+    if(cha)C.tour(s);else{chaine(s.tour,s.chaine);pouvoirs(s);}$('duJeu').classList.toggle('attend',!m);
+    var cle=p?s.partie+'/'+tid+(cha?'/'+C.n():''):null;if(cle===tourVu)return;var debut=p&&tourJoue!==s.partie+'/'+s.hist.length+p;tourVu=cle;tourJoue=p?s.partie+'/'+s.hist.length+p:null;stopTemps();if(!p)return;
+    if(m){if(debut){vibre('medium');vague(8);}(cha?[3000,5000]:[6000,11000,15000]).forEach(function(t,i){T.push(setTimeout(function(){if(vu&&vu.tid===tid&&aMoi(vu)&&!occupe)vague(7+i*3);},t));});}
     var e=$('duJ-'+p),sec=e.querySelector('.oc-sec'),d=e.querySelectorAll('.oc-h i'),k=[{transform:'rotate(0deg)'},{transform:'rotate(180deg)'}];e.classList.remove('bas','fin');
     function si(f){return function(){if(vu&&vu.tid===tid)f();};}
-    A.push(d[0].animate(k,{duration:DUREE/2,fill:'forwards'}),d[1].animate(k,{duration:DUREE/2,delay:DUREE/2,fill:'forwards'}));
-    T.push(setTimeout(si(function(){e.classList.add('bas');}),DUREE/2));
-    for(var n=5;n>0;n--)(function(n){T.push(setTimeout(si(function(){e.classList.add('fin');sec.textContent=n;}),DUREE-n*1000));})(n);
-    if(p===moi)T.push(setTimeout(si(function(){agir(function(x){return R.expirer(x,moi,tid);});}),DUREE));
+    A.push(d[0].animate(k,{duration:DU/2,fill:'forwards'}),d[1].animate(k,{duration:DU/2,delay:DU/2,fill:'forwards'}));
+    T.push(setTimeout(si(function(){e.classList.add('bas');}),DU/2));
+    for(var n=cha?3:5;n>0;n--)(function(n){T.push(setTimeout(si(function(){e.classList.add('fin');sec.textContent=n;}),DU-n*1000));})(n);
+    if(p===moi)T.push(setTimeout(si(function(){agir(function(x){return R.expirer(x,moi,tid);});}),DU));
     minuT=function(){A.forEach(function(a){a.cancel();});T.forEach(clearTimeout);e.classList.remove('bas','fin');};
   }
 
@@ -151,9 +159,9 @@
   // ── Passer d'un état à l'autre, dans l'ordre, sans en sauter ──
   function recevoir(s){
     if(!s||!ouvert)return;
-    if(s.v!==20){mp.deleteGame();mp.stopAll();mp.enterLobby();return;}      // partie d'une ancienne version
+    if(s.v!==20&&s.v!==21){mp.deleteGame();mp.stopAll();mp.enterLobby();return;}      // partie d'une ancienne version
     if(S&&s.sig===S.sig&&s.seq===S.seq)return;
-    S=s;if(s.phase!=='salon')sans=autreSans=false;
+    S=s;if(s.phase!=='salon')sans=autreSans=false;jeuVoulu=s.jeu||'paires';
     if(s.react&&s.react.id!==reacVu){var neuf=reacVu||Date.now()-s.react.id<6000;reacVu=s.react.id;if(neuf&&s.react.p!==moi)bulle(s.react.p,s.react.r);}
     if(s.solo&&spect)dire('etat',s);
     file.push(s);if(file.length>4)file=file.slice(-1);
@@ -166,7 +174,7 @@
   }
   // Durée d'un évènement avant le suivant (ms, avant VIT) : sert à l'affichage et au rythme de la patate
   function duree(s){
-    var e=s.ev;if(!e)return 0;if(e.k==='donne')return s.pl.length*(s.pl.length>20?19:28)+420;
+    var e=s.ev;if(!e)return 0;if(s.jeu==='chaine')return C.duree(s);if(e.k==='donne')return s.pl.length*(s.pl.length>20?19:28)+420;
     var t={tourne:230,rate:1750,paire:1250,passe:e.l&&e.l.length?300:60,gel:520,oeil:e.p===moi?2100:1500,echange:900}[e.k]||0;if(e.saute)t+=800*e.saute.length;if(e.fin)t+=450;return t;
   }
   function dessiner(a,s){
@@ -175,6 +183,12 @@
     var nv=!a||!a.ev||a.partie!==s.partie||a.phase==='salon',e=s.ev;
     if(!nv&&a.ev.id===e.id&&a.ev.u===e.u){vu=s;return 0;}      // réaction, présence : rien à bouger
     vu=s;mode=null;choix=[];
+    if(s.jeu==='chaine'){
+      if(e.k==='donne'&&(nv||a.ev.id!==e.id)){if(entree){entree=false;$('duMsg').style.display='none';}nettoyer();joueurs(s);C.poser(s,true);return duree(s);}
+      if(e.k==='donne')nettoyer();
+      joueurs(s);stopTemps();tourVu=null;if(nv||e.k==='donne'||e.id!==a.ev.id+1){C.poser(s);return 0;}
+      return C.evenement(s);
+    }
     if(e.k==='donne'&&!nv&&a.ev.id===e.id){nettoyer();joueurs(s);placerTout();return 0;}      // les deux ont lancé au même instant : l'autre jeu a été gardé
     if(e.k==='donne'){donne(s);return duree(s);}
     joueurs(s);choisies();stopTemps();tourVu=null;
@@ -213,14 +227,14 @@
     nettoyer();G=null;joueurs(s);s.pl.forEach(function(id,i){if(id===null)return;var c=carte(s,id),p=c.p=place(s,i);c.e.style.transform=tr(p);
       c.e.animate([{transform:tr({x:196,y:H+90,r:20,k:p.k})},{transform:tr(p)}],{duration:380*VIT,delay:i*(s.pl.length>20?19:28)*VIT,fill:'backwards',easing:'cubic-bezier(.2,.9,.3,1)'});});
   }
-  function nettoyer(){stopTemps();tourVu=tourJoue=null;tap=null;mode=null;choix=[];cartes={};$('duJeu').innerHTML='';$('duJeu').className='';$('duFx').innerHTML='';$('duJoueurs').innerHTML='';}
+  function nettoyer(){stopTemps();tourVu=tourJoue=null;tap=null;mode=null;choix=[];cartes={};C.raz();$('duJeu').innerHTML='';$('duJeu').className='';$('duFx').innerHTML='';$('duJoueurs').innerHTML='';}
   // Ce qui suit l'animation : tour, boutons, fenêtres
   function apres(s,ms){
     var jeu=s.phase==='jeu',sal=s.phase==='salon';$('duAbandon').style.visibility=jeu&&!s.vue?'':'hidden';$('duSmile').style.display=sal||s.vue?'none':'grid';$('duVue').style.display=jeu&&s.vue?'block':'none';
     manches(s);if(sal){tiroir(false);salon();fin(null);return;}
     setTimeout(function(){if(vu!==s)return;temps(s);if(jeu)fin(null);else fin(s);},ms);
   }
-  function manches(s){var h='';if(s&&s.phase!=='salon')for(var i=0;i<R.MANCHES;i++)h+='<i'+(i<s.hist.length+(s.phase==='jeu'?1:0)?' class="on"':'')+'></i>';$('duManche').innerHTML=h;}
+  function manches(s){var h='';if(s&&s.jeu!=='chaine'&&s.phase!=='salon')for(var i=0;i<R.MANCHES;i++)h+='<i'+(i<s.hist.length+(s.phase==='jeu'?1:0)?' class="on"':'')+'></i>';$('duManche').innerHTML=h;}
 
   // ── Mes gestes ────────────────────────────────────────
   function agir(fn){if(!mp)return;mp.act(function(s){var n=fn(s);if(n)n.par=moi;return n;},fini);}
@@ -260,6 +274,11 @@
     if(a&&!robotT){var tid=robotTid=s.tid;robotT=setTimeout(function(){robotT=null;mp.act(function(x){return x.tid===tid&&x.pl?R.robot(x):null;},fini);},duree(s)*VIT+380+Math.random()*480+(s.par===moi?0:6000));}
   }
 
+  var C=window.ChaineVue({$:$,VIT:VIT,nouveau:nouveau,fichier:fichier,nom:nom,vibre:vibre,plus:plus,pop:pop,bulle:bulle,dire:dire,H:function(){return H;},moi:function(){return moi;},
+    libre:function(s){return !occupe&&vu===s;},relancer:function(){if(vu)temps(vu);},
+    pret:function(f){if(!S||S.vue)return null;if(!libre()){tap={t:Date.now(),f:f};return null;}return aMoi(S)?S:null;},
+    jouer:function(l){va(function(x){return CH.jouer(x,moi,l);});}});
+
   // ── Écran d'attente ───────────────────────────────────
   function salon(){
     if(!ouvert)return;var z=$('duSalon'),pat=S?S.patate:patateVoulue,seul=!enLigne,hors=pat&&enLigne&&sans,la=ailleurs(),choix=pat&&enLigne&&!la;z.style.display='block';$('duAbandon').style.visibility='hidden';$('duSmile').style.display='none';
@@ -274,6 +293,7 @@
         if(!vide)e.querySelector('img').src=photo(p);e.querySelector('b').textContent=nom(p);
         e.querySelector('small').innerHTML=p===autre?(hors?'Ajouter':'<i></i>'+(la?(autreSans?'Joue sans toi':'Avec la patate'):seul?'Pas encore là':'En ligne')):p==='patate'?(vide?'Ajouter':seul||hors||la?'Joue avec toi':'Joue avec vous'):'Toi';
         g.appendChild(e);if(p==='patate'&&pat&&avant==='0')pop(e.firstChild);});}
+    [].forEach.call($('duChoix').children,function(c){var o=c.dataset.j===jeu();c.classList.toggle('oui',o);c.setAttribute('aria-pressed',o);});
     var b=$('duLancer'),v=$('duInviter'),cp=contrePatate();
     v.style.display=la?'block':'none';v.disabled=!!invite;v.textContent=invite===2?nom(autre)+' continue sans toi':invite?'Demande envoyée':'Demander à rejoindre';
     b.style.display=la&&!cp?'none':'block';b.style.top=parseFloat($('duInviter').style.top)+(la?56:8)+'px';
@@ -281,9 +301,10 @@
   }
 
   // ── Partie contre la patate seule, messages directs, rejoindre en cours ──
+  function jeu(){return S&&S.phase==='salon'?S.jeu||'paires':jeuVoulu;}
   function contrePatate(){return (S?S.patate&&S.phase==='salon':patateVoulue)&&(!enLigne||sans||ailleurs());}
   function jouerSeul(g){
-    var reseau=mp,e=R.salon(true),rien=function(){};
+    var reseau=mp,e=Object.assign(R.salon(true),{jeu:g?g.jeu:jeu()}),rien=function(){};
     mp={act:function(fn,cb){var n=e&&fn(JSON.parse(JSON.stringify(e)));if(!n)return;n.seq=e.seq+1;n.sig='solo'+n.seq;e=n;recevoir(n);if(cb)cb(n);},
       abandonNow:function(cb){e=null;cb();},leave:function(){e=null;},deleteGame:rien,stopAll:rien,resetState:rien,enterLobby:rien,upsertPresence:rien,deletePresence:rien,refreshRates:rien};
     if(reseau)reseau.leave();raz();agir(function(s){return g?R.reprendre(s,moi,g):R.lancer(s,moi);});
@@ -303,7 +324,7 @@
   }
   function seTaire(){clearInterval(battement);if(!canal)return;dire('fin');var c=canal;canal=null;try{window._yamRT.removeChannel(c);}catch(e){}}
   function entendre(m){
-    if(!ouvert||m.de!==autre)return;var solo=S&&S.solo;
+    if(!ouvert||m.de!==autre)return;if(m.e==='coup'){if(S&&S.jeu==='chaine'&&m.s)C.coup(m.s);return;}var solo=S&&S.solo;
     if(solo)arrivee(m.e==='ici'||m.e==='invite');
     if(m.e==='etat'){regarder(m.s);return;}
     if(m.e==='entre'){if(S&&S.vue){clearTimeout(vueT);vueT=setTimeout(finVue,15000);soloAutre=0;entree=true;message('Tu entres dans la partie',[]);}return;}
@@ -327,7 +348,7 @@
     spect=true;arrivee(true);dire('etat',S);
   }
   function faireEntrer(){
-    reprise={phase:S.phase,totaux:S.totaux,hist:S.hist};dire('entre');mp.leave();raz();
+    reprise={jeu:S.jeu,phase:S.phase,totaux:S.totaux,hist:S.hist};dire('entre');mp.leave();raz();
     sans=enLigne=autreSans=false;soloAutre=invite=0;entree=true;salon();message(nom(autre)+' entre dans la partie',[]);connecter();clearTimeout(entreT);entreT=setTimeout(seulFinalement,14000);
   }
   function seulFinalement(){
@@ -336,7 +357,7 @@
   }
   // Spectateur : je suis ajouté à la partie reçue avec une main vide ; rien ne part d'ici.
   function regarder(s){
-    if(!s||s.v!==20||!s.ordre||entree||S&&!S.vue)return;
+    if(!s||s.v!==20&&s.v!==21||!s.ordre||entree||S&&!S.vue)return;
     clearTimeout(vueT);vueT=setTimeout(finVue,22000);if(S&&s.debut===S.debut&&s.seq<=S.seq)return;
     s.solo=false;s.vue=true;s.ordre.push(moi);s.pts[moi]=0;s.pouv[moi]=[];s.totaux[moi]=0;invite=0;soloAutre=Date.now();recevoir(s);
   }
@@ -354,7 +375,7 @@
   // Points de la manche (fini) ou totaux en cours
   function tableau(s,fini,tete){
     var l=s.vue?adversaires(s):[moi].concat(adversaires(s)),h=s.hist[s.hist.length-1]||{};
-    return '<div class="oc-scores">'+l.map(function(p){return '<div data-p="'+p+'" class="'+(tete&&tete.indexOf(p)>=0?'g':'')+'"><img alt=""><span></span><b>'+(s.phase==='fin'||!fini?s.totaux[p]:h[p])+'</b><small>'+(!fini?'':s.phase==='fin'?'points':'Total '+s.totaux[p])+'</small></div>';}).join('')+'</div>';
+    return '<div class="oc-scores">'+l.map(function(p){return '<div data-p="'+p+'" class="'+(tete&&tete.indexOf(p)>=0?'g':'')+'"><img alt=""><span></span><b>'+(s.phase==='fin'||!fini||s.jeu==='chaine'?s.totaux[p]:h[p])+'</b><small>'+(s.jeu==='chaine'?(s.totaux[p]>1?'manches':'manche'):!fini?'':s.phase==='fin'?'points':'Total '+s.totaux[p])+'</small></div>';}).join('')+'</div>';
   }
   function noms(z,s){[].forEach.call($(z).querySelectorAll('.oc-scores>div'),function(d){var p=d.dataset.p;d.querySelector('img').src=photo(p);d.querySelector('span').textContent=nom(p);});}
   function fin(s){
@@ -363,7 +384,7 @@
     var f=s.phase==='fin',pt=f?s.totaux:s.hist[s.hist.length-1],max=Math.max.apply(0,s.ordre.filter(function(p){return !s.vue||p!==moi;}).map(function(p){return pt[p];})),tete=s.ordre.filter(function(p){return(!s.vue||p!==moi)&&pt[p]===max;});
     var q=tete.length>1?null:tete[0],t=!q?'Égalité !':(q===moi?'Tu gagnes ':nom(q)+' gagne ')+(f?'la partie':'la manche'),n=s.hist.length;
     boite('duFin',t,s.vue?[]:f?[['Quitter','sobre',function(){mp.deleteGame();quitter();}],['Rejouer','',function(){if(spect)faireEntrer();else agir(s.solo?function(x){x=R.rejouer(x);return x&&R.lancer(x,moi);}:R.rejouer);}]]
-      :[['Manche suivante','',function(){if(spect)faireEntrer();else agir(function(x){return x.hist.length===n?R.suite(x):null;});}]],tableau(s,true,tete)+(s.vue?'<p>Tu entres à la prochaine manche</p>':''));
+      :[['Manche suivante','',function(){if(spect)faireEntrer();else agir(function(x){return x.hist.length===n?R.suite(x):null;});}]],(s.jeu==='chaine'?C.resume(s):'')+tableau(s,true,tete)+(s.vue?'<p>Tu entres à la prochaine manche</p>':''));
     noms('duFin',s);if(q===moi)eclats(196,H*.35,TOUTES,28,220);else if(q==='patate')bulle('patate','rire');
     if(f&&!s.solo&&!s.vue&&typeof window.yamFlameActivity==='function')window.yamFlameActivity('memory_together');
   }
@@ -373,8 +394,8 @@
     var u=typeof yamGetUser==='function'?yamGetUser():null;if(!u||!u.couple_id||typeof sb2Post!=='function')return;
     var l=s.hist.slice(s.depuis||0),v={girl:0,boy:0};l.forEach(function(h){v.girl+=h.girl;v.boy+=h.boy;});   // seulement les manches jouées ensemble
     var sec=Math.round((Date.now()-s.debut)/1000);
-    // memory_classic : nom attendu par les quêtes côté serveur (M01, L01)
-    ['girl','boy'].forEach(function(r){sb2Post('game_scores',{couple_id:u.couple_id,game_id:'memory_classic',player_role:r,score:v[r],moves:l.length,time_seconds:Math.max(0,sec),winner_role:v.girl===v.boy?null:v.girl>v.boy?'girl':'boy',user_id:u.id}).catch(function(){});});
+    // memory_classic, memory_echo : noms attendus par les quêtes côté serveur (M01, L01)
+    ['girl','boy'].forEach(function(r){sb2Post('game_scores',{couple_id:u.couple_id,game_id:s.jeu==='chaine'?'memory_echo':'memory_classic',player_role:r,score:v[r],moves:l.length,time_seconds:Math.max(0,sec),winner_role:v.girl===v.boy?null:v.girl>v.boy?'girl':'boy',user_id:u.id}).catch(function(){});});
   }
 
   // ── Ouverture, fermeture ──────────────────────────────
@@ -407,10 +428,11 @@
   function connecter(){
     // un moteur quitté (page fermée, partie contre la patate) dont une réponse arrive en retard est coupé
     var m,si=function(f){return function(){if(ouvert&&mp===m)return f.apply(null,arguments);setTimeout(function(){m.leave();},0);};},conf={gameTable:'memory_games',presenceTable:'memory_presence',waitModalId:'duelWaitModal',countdownModalId:'duelCountdownModal',deleteOnLeave:true,staleGameMinutes:30,lobbyInterval:1200,
-      buildInitialState:function(){return R.salon(patateVoulue);},
+      buildInitialState:function(){return Object.assign(R.salon(patateVoulue),{jeu:jeuVoulu});},
       onWaiting:function(){if(S&&S.vue)return;S=null;salon();},
       onLobbyTick:function(g,b){var o=autre==='girl'?g:b;if(o!==enLigne){enLigne=o;salon2();}},
-      onMatchFound:function(r){clearTimeout(vueT);clearTimeout(entreT);var g=reprise;reprise=null;raz();enLigne=true;recevoir(r.state);if(g){agir(function(s){return R.reprendre(s,null,g);});return;}if(patateVoulue&&r.state.phase==='salon'&&!r.state.patate)agir(function(s){return R.inviter(s,true);});},
+      onMatchFound:function(r){clearTimeout(vueT);clearTimeout(entreT);var g=reprise;reprise=null;raz();enLigne=true;recevoir(r.state);if(g){agir(function(s){return R.reprendre(s,null,g);});return;}if(r.state.phase!=='salon')return;
+        var pv=patateVoulue&&!r.state.patate,jv=jeuChoisi&&(r.state.jeu||'paires')!==jeuVoulu;if(pv||jv)agir(function(s){if(pv)s=R.inviter(s,true)||s;if(jv)s=R.choisir(s,jeuVoulu)||s;return s;});},
       onStateUpdate:function(r){recevoir(r.state);},
       onPresenceUpdate:function(o){o=!!o;if(o===enLigne)return;enLigne=o;presence();if(o&&horsT===1){horsT=0;$('duMsg').style.display='none';}},
       onOpponentOffline:function(n){if(!S||S.phase!=='jeu'||Date.now()-horsT<60000)return;horsT=1;message(n+' est hors ligne',[['Attendre','bleu',function(){horsT=Date.now();}],['Quitter','sobre',quitter]]);},
@@ -432,5 +454,5 @@
     if(typeof window._corePresenceResume==='function')window._corePresenceResume();
   }
   page();   // dès le chargement : l'appli surveille les pages de jeu présentes au démarrage pour remettre la barre du bas
-  window.__duel=function(){return{S:S,vu:vu,occupe:occupe,mode:mode,cartes:Object.keys(cartes).length,ou:function(id){return place(vu,vu.pl.indexOf(id));},el:function(id){return cartes[id]&&cartes[id].e;},controle:controle};};
+  window.__duel=function(){return{S:S,vu:vu,occupe:occupe,mode:mode,cartes:Object.keys(cartes).length,ou:function(id){return place(vu,vu.pl.indexOf(id));},el:function(id){return vu&&vu.jeu==='chaine'?C.el(id):cartes[id]&&cartes[id].e;},controle:controle};};
 })();
